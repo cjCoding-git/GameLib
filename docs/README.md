@@ -30,3 +30,6 @@ The 3D engine makes WebGL development significantly easier.
 [Getting Started](3D/GETTING_STARTED.md)
 
 [API Refrence](3D/API.md)
+
+## Demos
+- **Rotating Cube:** Download and open [rotating-cube.html](../demos/rotating-cube.html). Can run in file:// URLs without a web server.
