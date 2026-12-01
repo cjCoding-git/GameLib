@@ -3521,7 +3521,7 @@ ${nodesText}`;
       mat4.rotateX(matrix, matrix, this.rotation.x);
       mat4.rotateY(matrix, matrix, this.rotation.y);
       mat4.rotateZ(matrix, matrix, this.rotation.z);
-      mat4.scale(matrix, matrix, [this.scale.x, this.scale.y, this.scale.x]);
+      mat4.scale(matrix, matrix, [this.scale.x, this.scale.y, this.scale.z]);
       var groupTransform = this.getGroupTransform();
       if (groupTransform) {
         var groupMatrix = groupTransform.getModelMatrix();
