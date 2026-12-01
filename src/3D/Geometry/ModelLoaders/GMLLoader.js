@@ -1,4 +1,7 @@
 import { GameLibCore } from "../../../Core/index.js"
+import { Group } from "../../Group.js"
+import { Material } from "../../Material.js"
+import { Mesh } from "../../Mesh.js"
 class GMLLoader {
   constructor() {
     throw new GameLibCore.Error("Class GMLLoader may not be constructed!");
@@ -14,6 +17,25 @@ class GMLLoader {
       throw new GameLibCore.Error(`Failed to load model (${response.status} ${response.statusText}): ${url}`);
     }
     return GMLLoader.parse(await response.arrayBuffer());
+  }
+  static createGroup(gameLib, scene, model) {
+    if (!model || !Array.isArray(model.meshes)) {
+      throw new GameLibCore.Error("GMLLoader.createGroup expects a parsed GML model.");
+    }
+    const group = new Group(gameLib, scene);
+    for (const meshData of model.meshes) {
+      const material = new Material(gameLib);
+      material.setColor(meshData.material?.color || [1, 1, 1, 1]);
+      const mesh = new Mesh(gameLib, scene, {
+        positions: meshData.positions,
+        normals: meshData.normals,
+        uv: meshData.uv,
+        indices: meshData.indices
+      }, material);
+      mesh.name = meshData.name;
+      group.addObject(mesh);
+    }
+    return group;
   }
   static parse(input) {
     let buffer;
