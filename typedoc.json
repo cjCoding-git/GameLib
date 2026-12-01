@@ -1,6 +1,6 @@
 {
   "$schema": "https://typedoc.org",
-  "entryPoints": ["src/index.js"],
+  "entryPoints": ["src"],
   "out": "docs/API",
   "plugin": ["typedoc-plugin-markdown"],
   "entryFileName": "README.md",
