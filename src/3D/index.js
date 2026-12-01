@@ -1,6 +1,6 @@
 
 import { GameLibCore } from "../Core/index.js"
-import { Utils } from "./Utils.js"
+import { Utils } from "./Utils/index.js"
 import { Object } from "./Object.js"
 import { ShaderFactory } from "./ShaderFactory/index.js"
 import { GameLib } from "./GameLib.js"
