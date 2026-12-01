@@ -6,7 +6,7 @@
 
 # Class: Node
 
-Defined in: [src/3D/ShaderFactory/Node.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Node.js#L2)
+Defined in: [src/3D/ShaderFactory/Node.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Node.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/ShaderFactory/Node.js:2](https://github.com/cjCoding-git/Gam
 
 > **new Node**(): `Node`
 
-Defined in: [src/3D/ShaderFactory/Node.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Node.js#L3)
+Defined in: [src/3D/ShaderFactory/Node.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Node.js#L3)
 
 #### Returns
 
@@ -22,27 +22,11 @@ Defined in: [src/3D/ShaderFactory/Node.js:3](https://github.com/cjCoding-git/Gam
 
 ## Properties
 
-### \_nodes
-
-> **\_nodes**: `any`[]
-
-Defined in: [src/3D/ShaderFactory/Node.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Node.js#L8)
-
-***
-
-### \_parent
-
-> **\_parent**: `any`
-
-Defined in: [src/3D/ShaderFactory/Node.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Node.js#L9)
-
-***
-
 ### canAddHeader
 
 > **canAddHeader**: `boolean`
 
-Defined in: [src/3D/ShaderFactory/Node.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Node.js#L7)
+Defined in: [src/3D/ShaderFactory/Node.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Node.js#L7)
 
 ***
 
@@ -50,7 +34,7 @@ Defined in: [src/3D/ShaderFactory/Node.js:7](https://github.com/cjCoding-git/Gam
 
 > **canAddNode**: `boolean`
 
-Defined in: [src/3D/ShaderFactory/Node.js:5](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Node.js#L5)
+Defined in: [src/3D/ShaderFactory/Node.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Node.js#L5)
 
 ***
 
@@ -58,7 +42,7 @@ Defined in: [src/3D/ShaderFactory/Node.js:5](https://github.com/cjCoding-git/Gam
 
 > **canAddVar**: `boolean`
 
-Defined in: [src/3D/ShaderFactory/Node.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Node.js#L6)
+Defined in: [src/3D/ShaderFactory/Node.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Node.js#L6)
 
 ***
 
@@ -66,7 +50,7 @@ Defined in: [src/3D/ShaderFactory/Node.js:6](https://github.com/cjCoding-git/Gam
 
 > **canHaveChildren**: `boolean`
 
-Defined in: [src/3D/ShaderFactory/Node.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Node.js#L4)
+Defined in: [src/3D/ShaderFactory/Node.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Node.js#L4)
 
 ***
 
@@ -74,7 +58,7 @@ Defined in: [src/3D/ShaderFactory/Node.js:4](https://github.com/cjCoding-git/Gam
 
 > **text**: `any`
 
-Defined in: [src/3D/ShaderFactory/Node.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Node.js#L10)
+Defined in: [src/3D/ShaderFactory/Node.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Node.js#L10)
 
 ## Methods
 
@@ -82,7 +66,7 @@ Defined in: [src/3D/ShaderFactory/Node.js:10](https://github.com/cjCoding-git/Ga
 
 > **addNode**(`node`): `void`
 
-Defined in: [src/3D/ShaderFactory/Node.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Node.js#L12)
+Defined in: [src/3D/ShaderFactory/Node.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Node.js#L12)
 
 #### Parameters
 

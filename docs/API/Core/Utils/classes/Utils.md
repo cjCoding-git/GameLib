@@ -6,7 +6,7 @@
 
 # Class: Utils
 
-Defined in: [src/Core/Utils.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Utils.js#L2)
+Defined in: [src/Core/Utils.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Utils.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/Utils.js:2](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **new Utils**(): `Utils`
 
-Defined in: [src/Core/Utils.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Utils.js#L3)
+Defined in: [src/Core/Utils.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Utils.js#L3)
 
 #### Returns
 
@@ -26,7 +26,7 @@ Defined in: [src/Core/Utils.js:3](https://github.com/cjCoding-git/GameLib/blob/2
 
 > `static` **createCanvas**(`width`, `height`): `HTMLCanvasElement`
 
-Defined in: [src/Core/Utils.js:13](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Utils.js#L13)
+Defined in: [src/Core/Utils.js:13](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Utils.js#L13)
 
 #### Parameters
 
@@ -48,7 +48,7 @@ Defined in: [src/Core/Utils.js:13](https://github.com/cjCoding-git/GameLib/blob/
 
 > `static` **getPreciseTimestamp**(): `number`
 
-Defined in: [src/Core/Utils.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Utils.js#L6)
+Defined in: [src/Core/Utils.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Utils.js#L6)
 
 #### Returns
 
@@ -60,7 +60,7 @@ Defined in: [src/Core/Utils.js:6](https://github.com/cjCoding-git/GameLib/blob/2
 
 > `static` **getRandomDigits**(`numberOfDigits`): `string`
 
-Defined in: [src/Core/Utils.js:26](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Utils.js#L26)
+Defined in: [src/Core/Utils.js:26](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Utils.js#L26)
 
 #### Parameters
 
@@ -78,7 +78,7 @@ Defined in: [src/Core/Utils.js:26](https://github.com/cjCoding-git/GameLib/blob/
 
 > `static` **getRandomInt**(`min`, `max`): `any`
 
-Defined in: [src/Core/Utils.js:23](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Utils.js#L23)
+Defined in: [src/Core/Utils.js:23](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Utils.js#L23)
 
 #### Parameters
 
@@ -100,7 +100,7 @@ Defined in: [src/Core/Utils.js:23](https://github.com/cjCoding-git/GameLib/blob/
 
 > `static` **getRandomListItem**(`list`): `any`
 
-Defined in: [src/Core/Utils.js:19](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Utils.js#L19)
+Defined in: [src/Core/Utils.js:19](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Utils.js#L19)
 
 #### Parameters
 
@@ -118,7 +118,7 @@ Defined in: [src/Core/Utils.js:19](https://github.com/cjCoding-git/GameLib/blob/
 
 > `static` **UUID**(): `` `${string}-${string}-${string}-${string}-${string}` ``
 
-Defined in: [src/Core/Utils.js:36](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Utils.js#L36)
+Defined in: [src/Core/Utils.js:36](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Utils.js#L36)
 
 #### Returns
 

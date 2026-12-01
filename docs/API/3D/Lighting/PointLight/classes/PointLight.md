@@ -6,7 +6,7 @@
 
 # Class: PointLight
 
-Defined in: [src/3D/Lighting/PointLight.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Lighting/PointLight.js#L3)
+Defined in: [src/3D/Lighting/PointLight.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Lighting/PointLight.js#L3)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/3D/Lighting/PointLight.js:3](https://github.com/cjCoding-git/Ga
 
 > **new PointLight**(`gameLib`, `scene`, `position`, `__namedParameters`): `PointLight`
 
-Defined in: [src/3D/Lighting/PointLight.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Lighting/PointLight.js#L4)
+Defined in: [src/3D/Lighting/PointLight.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Lighting/PointLight.js#L4)
 
 #### Parameters
 
@@ -40,13 +40,13 @@ Defined in: [src/3D/Lighting/PointLight.js:4](https://github.com/cjCoding-git/Ga
 
 `number`[] = `...`
 
-###### direction?
-
-[`Rotation`](../../../Rotation/classes/Rotation.md) = `...`
-
 ###### intensity?
 
 `number` = `1`
+
+###### direction?
+
+[`Rotation`](../../../Rotation/classes/Rotation.md) = `...`
 
 ###### range?
 
@@ -62,35 +62,11 @@ Defined in: [src/3D/Lighting/PointLight.js:4](https://github.com/cjCoding-git/Ga
 
 ## Properties
 
-### \_gameLib
-
-> **\_gameLib**: `any`
-
-Defined in: [src/3D/Object.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L3)
-
-#### Inherited from
-
-[`Object`](../../../Object/classes/Object.md).[`_gameLib`](../../../Object/classes/Object.md#_gamelib)
-
-***
-
-### \_gl
-
-> **\_gl**: `any`
-
-Defined in: [src/3D/Object.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L4)
-
-#### Inherited from
-
-[`Object`](../../../Object/classes/Object.md).[`_gl`](../../../Object/classes/Object.md#_gl)
-
-***
-
 ### color
 
 > **color**: `number`[]
 
-Defined in: [src/3D/Lighting/PointLight.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Lighting/PointLight.js#L9)
+Defined in: [src/3D/Lighting/PointLight.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Lighting/PointLight.js#L9)
 
 ***
 
@@ -98,7 +74,7 @@ Defined in: [src/3D/Lighting/PointLight.js:9](https://github.com/cjCoding-git/Ga
 
 > **direction**: [`Rotation`](../../../Rotation/classes/Rotation.md)
 
-Defined in: [src/3D/Lighting/PointLight.js:11](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Lighting/PointLight.js#L11)
+Defined in: [src/3D/Lighting/PointLight.js:11](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Lighting/PointLight.js#L11)
 
 ***
 
@@ -106,7 +82,7 @@ Defined in: [src/3D/Lighting/PointLight.js:11](https://github.com/cjCoding-git/G
 
 > **group**: `any`
 
-Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L6)
+Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L6)
 
 #### Inherited from
 
@@ -118,7 +94,7 @@ Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **intensity**: `number`
 
-Defined in: [src/3D/Lighting/PointLight.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Lighting/PointLight.js#L10)
+Defined in: [src/3D/Lighting/PointLight.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Lighting/PointLight.js#L10)
 
 ***
 
@@ -126,7 +102,7 @@ Defined in: [src/3D/Lighting/PointLight.js:10](https://github.com/cjCoding-git/G
 
 > **isLight**: `boolean`
 
-Defined in: [src/3D/Lighting/PointLight.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Lighting/PointLight.js#L6)
+Defined in: [src/3D/Lighting/PointLight.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Lighting/PointLight.js#L6)
 
 ***
 
@@ -134,7 +110,7 @@ Defined in: [src/3D/Lighting/PointLight.js:6](https://github.com/cjCoding-git/Ga
 
 > **position**: `any`
 
-Defined in: [src/3D/Lighting/PointLight.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Lighting/PointLight.js#L8)
+Defined in: [src/3D/Lighting/PointLight.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Lighting/PointLight.js#L8)
 
 ***
 
@@ -142,7 +118,7 @@ Defined in: [src/3D/Lighting/PointLight.js:8](https://github.com/cjCoding-git/Ga
 
 > **range**: `number`
 
-Defined in: [src/3D/Lighting/PointLight.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Lighting/PointLight.js#L12)
+Defined in: [src/3D/Lighting/PointLight.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Lighting/PointLight.js#L12)
 
 ***
 
@@ -150,7 +126,7 @@ Defined in: [src/3D/Lighting/PointLight.js:12](https://github.com/cjCoding-git/G
 
 > **scene**: `any`
 
-Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L5)
+Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L5)
 
 #### Inherited from
 
@@ -162,7 +138,7 @@ Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **type**: `string`
 
-Defined in: [src/3D/Lighting/PointLight.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Lighting/PointLight.js#L7)
+Defined in: [src/3D/Lighting/PointLight.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Lighting/PointLight.js#L7)
 
 ## Methods
 
@@ -170,7 +146,7 @@ Defined in: [src/3D/Lighting/PointLight.js:7](https://github.com/cjCoding-git/Ga
 
 > **draw**(`camera`): `void`
 
-Defined in: [src/3D/Object.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L10)
+Defined in: [src/3D/Object.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L10)
 
 #### Parameters
 
@@ -192,7 +168,7 @@ Defined in: [src/3D/Object.js:10](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **setup**(): `void`
 
-Defined in: [src/3D/Object.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L8)
+Defined in: [src/3D/Object.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L8)
 
 #### Returns
 
@@ -208,7 +184,7 @@ Defined in: [src/3D/Object.js:8](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **update**(`camera`): `void`
 
-Defined in: [src/3D/Object.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L9)
+Defined in: [src/3D/Object.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L9)
 
 #### Parameters
 

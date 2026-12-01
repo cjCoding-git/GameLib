@@ -6,7 +6,7 @@
 
 # Class: AssetManager
 
-Defined in: [src/Core/AssetManager.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L2)
+Defined in: [src/Core/AssetManager.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L2)
 
 ## Constructors
 
@@ -14,35 +14,11 @@ Defined in: [src/Core/AssetManager.js:2](https://github.com/cjCoding-git/GameLib
 
 > **new AssetManager**(): `AssetManager`
 
-Defined in: [src/Core/AssetManager.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L10)
+Defined in: [src/Core/AssetManager.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L10)
 
 #### Returns
 
 `AssetManager`
-
-## Properties
-
-### \_cache
-
-> **\_cache**: `Map`\<`any`, `any`\>
-
-Defined in: [src/Core/AssetManager.js:11](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L11)
-
-***
-
-### \_loaders
-
-> **\_loaders**: `Map`\<`any`, `any`\>
-
-Defined in: [src/Core/AssetManager.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L12)
-
-***
-
-### \_shared
-
-> `static` **\_shared**: `null` = `null`
-
-Defined in: [src/Core/AssetManager.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L3)
 
 ## Accessors
 
@@ -52,7 +28,7 @@ Defined in: [src/Core/AssetManager.js:3](https://github.com/cjCoding-git/GameLib
 
 > **get** `static` **shared**(): `null`
 
-Defined in: [src/Core/AssetManager.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L4)
+Defined in: [src/Core/AssetManager.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L4)
 
 ##### Returns
 
@@ -64,7 +40,7 @@ Defined in: [src/Core/AssetManager.js:4](https://github.com/cjCoding-git/GameLib
 
 > **clear**(): `void`
 
-Defined in: [src/Core/AssetManager.js:110](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L110)
+Defined in: [src/Core/AssetManager.js:110](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L110)
 
 #### Returns
 
@@ -76,7 +52,7 @@ Defined in: [src/Core/AssetManager.js:110](https://github.com/cjCoding-git/GameL
 
 > **has**(`type`, `url`): `boolean`
 
-Defined in: [src/Core/AssetManager.js:104](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L104)
+Defined in: [src/Core/AssetManager.js:104](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L104)
 
 #### Parameters
 
@@ -98,7 +74,7 @@ Defined in: [src/Core/AssetManager.js:104](https://github.com/cjCoding-git/GameL
 
 > **load**(`type`, `url`, `options?`): `any`
 
-Defined in: [src/Core/AssetManager.js:53](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L53)
+Defined in: [src/Core/AssetManager.js:53](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L53)
 
 #### Parameters
 
@@ -124,7 +100,7 @@ Defined in: [src/Core/AssetManager.js:53](https://github.com/cjCoding-git/GameLi
 
 > **loadArrayBuffer**(`url`, `options`): `any`
 
-Defined in: [src/Core/AssetManager.js:80](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L80)
+Defined in: [src/Core/AssetManager.js:80](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L80)
 
 #### Parameters
 
@@ -146,7 +122,7 @@ Defined in: [src/Core/AssetManager.js:80](https://github.com/cjCoding-git/GameLi
 
 > **loadBatch**(`manifest`, `onProgress?`): `Promise`\<\{\[`k`: `string`\]: `any`; \}\>
 
-Defined in: [src/Core/AssetManager.js:83](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L83)
+Defined in: [src/Core/AssetManager.js:83](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L83)
 
 #### Parameters
 
@@ -168,7 +144,7 @@ Defined in: [src/Core/AssetManager.js:83](https://github.com/cjCoding-git/GameLi
 
 > **loadImage**(`url`, `options`): `any`
 
-Defined in: [src/Core/AssetManager.js:71](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L71)
+Defined in: [src/Core/AssetManager.js:71](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L71)
 
 #### Parameters
 
@@ -190,7 +166,7 @@ Defined in: [src/Core/AssetManager.js:71](https://github.com/cjCoding-git/GameLi
 
 > **loadJSON**(`url`, `options`): `any`
 
-Defined in: [src/Core/AssetManager.js:74](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L74)
+Defined in: [src/Core/AssetManager.js:74](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L74)
 
 #### Parameters
 
@@ -212,7 +188,7 @@ Defined in: [src/Core/AssetManager.js:74](https://github.com/cjCoding-git/GameLi
 
 > **loadText**(`url`, `options`): `any`
 
-Defined in: [src/Core/AssetManager.js:77](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L77)
+Defined in: [src/Core/AssetManager.js:77](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L77)
 
 #### Parameters
 
@@ -234,7 +210,7 @@ Defined in: [src/Core/AssetManager.js:77](https://github.com/cjCoding-git/GameLi
 
 > **registerLoader**(`type`, `loader`): `AssetManager`
 
-Defined in: [src/Core/AssetManager.js:46](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L46)
+Defined in: [src/Core/AssetManager.js:46](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L46)
 
 #### Parameters
 
@@ -256,7 +232,7 @@ Defined in: [src/Core/AssetManager.js:46](https://github.com/cjCoding-git/GameLi
 
 > **unload**(`type`, `url`): `boolean`
 
-Defined in: [src/Core/AssetManager.js:107](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AssetManager.js#L107)
+Defined in: [src/Core/AssetManager.js:107](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AssetManager.js#L107)
 
 #### Parameters
 

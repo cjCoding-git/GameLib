@@ -6,7 +6,7 @@
 
 # Class: Rotation
 
-Defined in: [src/2D/Rotation.js:1](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L1)
+Defined in: [src/2D/Rotation.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Rotation.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/2D/Rotation.js:1](https://github.com/cjCoding-git/GameLib/blob/
 
 > **new Rotation**(`deg`): `Rotation`
 
-Defined in: [src/2D/Rotation.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L2)
+Defined in: [src/2D/Rotation.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Rotation.js#L2)
 
 #### Parameters
 
@@ -26,14 +26,6 @@ Defined in: [src/2D/Rotation.js:2](https://github.com/cjCoding-git/GameLib/blob/
 
 `Rotation`
 
-## Properties
-
-### \_deg
-
-> **\_deg**: `any`
-
-Defined in: [src/2D/Rotation.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L3)
-
 ## Accessors
 
 ### degrees
@@ -42,7 +34,7 @@ Defined in: [src/2D/Rotation.js:3](https://github.com/cjCoding-git/GameLib/blob/
 
 > **get** **degrees**(): `any`
 
-Defined in: [src/2D/Rotation.js:27](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L27)
+Defined in: [src/2D/Rotation.js:27](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Rotation.js#L27)
 
 ##### Returns
 
@@ -56,7 +48,7 @@ Defined in: [src/2D/Rotation.js:27](https://github.com/cjCoding-git/GameLib/blob
 
 > **get** **radians**(): `any`
 
-Defined in: [src/2D/Rotation.js:30](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L30)
+Defined in: [src/2D/Rotation.js:30](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Rotation.js#L30)
 
 ##### Returns
 
@@ -68,7 +60,7 @@ Defined in: [src/2D/Rotation.js:30](https://github.com/cjCoding-git/GameLib/blob
 
 > **getVelocityMod**(): `number`[]
 
-Defined in: [src/2D/Rotation.js:33](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L33)
+Defined in: [src/2D/Rotation.js:33](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Rotation.js#L33)
 
 #### Returns
 
@@ -80,7 +72,7 @@ Defined in: [src/2D/Rotation.js:33](https://github.com/cjCoding-git/GameLib/blob
 
 > **rotate**(`deg`): `void`
 
-Defined in: [src/2D/Rotation.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L12)
+Defined in: [src/2D/Rotation.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Rotation.js#L12)
 
 #### Parameters
 
@@ -98,7 +90,7 @@ Defined in: [src/2D/Rotation.js:12](https://github.com/cjCoding-git/GameLib/blob
 
 > **rotateTo**(`deg`): `void`
 
-Defined in: [src/2D/Rotation.js:15](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L15)
+Defined in: [src/2D/Rotation.js:15](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Rotation.js#L15)
 
 #### Parameters
 
@@ -116,7 +108,7 @@ Defined in: [src/2D/Rotation.js:15](https://github.com/cjCoding-git/GameLib/blob
 
 > **valueOf**(): `any`
 
-Defined in: [src/2D/Rotation.js:24](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L24)
+Defined in: [src/2D/Rotation.js:24](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Rotation.js#L24)
 
 #### Returns
 
@@ -128,7 +120,7 @@ Defined in: [src/2D/Rotation.js:24](https://github.com/cjCoding-git/GameLib/blob
 
 > `static` **d2r**(`deg`): `number`
 
-Defined in: [src/2D/Rotation.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L6)
+Defined in: [src/2D/Rotation.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Rotation.js#L6)
 
 #### Parameters
 
@@ -146,7 +138,7 @@ Defined in: [src/2D/Rotation.js:6](https://github.com/cjCoding-git/GameLib/blob/
 
 > `static` **r2d**(`rad`): `number`
 
-Defined in: [src/2D/Rotation.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Rotation.js#L9)
+Defined in: [src/2D/Rotation.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Rotation.js#L9)
 
 #### Parameters
 

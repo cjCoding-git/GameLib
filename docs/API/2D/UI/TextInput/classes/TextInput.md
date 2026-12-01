@@ -6,7 +6,7 @@
 
 # Class: TextInput
 
-Defined in: [src/2D/UI/TextInput.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L2)
+Defined in: [src/2D/UI/TextInput.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L2)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/2D/UI/TextInput.js:2](https://github.com/cjCoding-git/GameLib/b
 
 > **new TextInput**(`pos`, `size`, `scene`): `TextInput`
 
-Defined in: [src/2D/UI/TextInput.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L3)
+Defined in: [src/2D/UI/TextInput.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L3)
 
 #### Parameters
 
@@ -44,79 +44,11 @@ Defined in: [src/2D/UI/TextInput.js:3](https://github.com/cjCoding-git/GameLib/b
 
 ## Properties
 
-### \_active
-
-> **\_active**: `boolean`
-
-Defined in: [src/2D/UI/TextInput.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L12)
-
-#### Inherited from
-
-[`Renderable`](../../../Renderable/classes/Renderable.md).[`_active`](../../../Renderable/classes/Renderable.md#_active)
-
-***
-
-### \_box
-
-> **\_box**: `any`
-
-Defined in: [src/2D/UI/TextInput.js:11](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L11)
-
-***
-
-### \_canvas
-
-> **\_canvas**: `any`
-
-Defined in: [src/2D/UI/TextInput.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L6)
-
-#### Inherited from
-
-[`Renderable`](../../../Renderable/classes/Renderable.md).[`_canvas`](../../../Renderable/classes/Renderable.md#_canvas)
-
-***
-
-### \_canvasRect
-
-> **\_canvasRect**: `any`
-
-Defined in: [src/2D/UI/TextInput.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L7)
-
-***
-
-### \_ctx
-
-> **\_ctx**: `any`
-
-Defined in: [src/2D/UI/TextInput.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L10)
-
-#### Inherited from
-
-[`Renderable`](../../../Renderable/classes/Renderable.md).[`_ctx`](../../../Renderable/classes/Renderable.md#_ctx)
-
-***
-
-### \_element
-
-> **\_element**: `HTMLInputElement` \| `null`
-
-Defined in: [src/2D/UI/TextInput.js:14](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L14)
-
-***
-
-### \_value
-
-> **\_value**: `any`
-
-Defined in: [src/2D/UI/TextInput.js:13](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L13)
-
-***
-
 ### canvasX
 
 > **canvasX**: `any`
 
-Defined in: [src/2D/UI/TextInput.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L8)
+Defined in: [src/2D/UI/TextInput.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L8)
 
 ***
 
@@ -124,7 +56,7 @@ Defined in: [src/2D/UI/TextInput.js:8](https://github.com/cjCoding-git/GameLib/b
 
 > **canvasY**: `any`
 
-Defined in: [src/2D/UI/TextInput.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L9)
+Defined in: [src/2D/UI/TextInput.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L9)
 
 ***
 
@@ -132,7 +64,7 @@ Defined in: [src/2D/UI/TextInput.js:9](https://github.com/cjCoding-git/GameLib/b
 
 > **gameLib**: [`GameLib`](../../../GameLib/classes/GameLib.md)
 
-Defined in: [src/2D/Renderable.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Renderable.js#L4)
+Defined in: [src/2D/Renderable.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L4)
 
 #### Inherited from
 
@@ -144,7 +76,7 @@ Defined in: [src/2D/Renderable.js:4](https://github.com/cjCoding-git/GameLib/blo
 
 > **overlay**: `boolean`
 
-Defined in: [src/2D/UI/TextInput.js:5](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L5)
+Defined in: [src/2D/UI/TextInput.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L5)
 
 #### Inherited from
 
@@ -156,7 +88,7 @@ Defined in: [src/2D/UI/TextInput.js:5](https://github.com/cjCoding-git/GameLib/b
 
 > **scene**: `any`
 
-Defined in: [src/2D/Renderable.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Renderable.js#L10)
+Defined in: [src/2D/Renderable.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L10)
 
 #### Inherited from
 
@@ -170,7 +102,7 @@ Defined in: [src/2D/Renderable.js:10](https://github.com/cjCoding-git/GameLib/bl
 
 > **get** **height**(): `any`
 
-Defined in: [src/2D/UI/TextInput.js:71](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L71)
+Defined in: [src/2D/UI/TextInput.js:71](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L71)
 
 ##### Returns
 
@@ -184,7 +116,7 @@ Defined in: [src/2D/UI/TextInput.js:71](https://github.com/cjCoding-git/GameLib/
 
 > **get** **value**(): `string` \| `undefined`
 
-Defined in: [src/2D/UI/TextInput.js:37](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L37)
+Defined in: [src/2D/UI/TextInput.js:37](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L37)
 
 ##### Returns
 
@@ -198,7 +130,7 @@ Defined in: [src/2D/UI/TextInput.js:37](https://github.com/cjCoding-git/GameLib/
 
 > **get** **width**(): `any`
 
-Defined in: [src/2D/UI/TextInput.js:68](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L68)
+Defined in: [src/2D/UI/TextInput.js:68](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L68)
 
 ##### Returns
 
@@ -212,7 +144,7 @@ Defined in: [src/2D/UI/TextInput.js:68](https://github.com/cjCoding-git/GameLib/
 
 > **get** **x**(): `any`
 
-Defined in: [src/2D/UI/TextInput.js:62](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L62)
+Defined in: [src/2D/UI/TextInput.js:62](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L62)
 
 ##### Returns
 
@@ -226,7 +158,7 @@ Defined in: [src/2D/UI/TextInput.js:62](https://github.com/cjCoding-git/GameLib/
 
 > **get** **y**(): `any`
 
-Defined in: [src/2D/UI/TextInput.js:65](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L65)
+Defined in: [src/2D/UI/TextInput.js:65](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L65)
 
 ##### Returns
 
@@ -238,7 +170,7 @@ Defined in: [src/2D/UI/TextInput.js:65](https://github.com/cjCoding-git/GameLib/
 
 > **createElement**(): `void`
 
-Defined in: [src/2D/UI/TextInput.js:16](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L16)
+Defined in: [src/2D/UI/TextInput.js:16](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L16)
 
 #### Returns
 
@@ -250,7 +182,7 @@ Defined in: [src/2D/UI/TextInput.js:16](https://github.com/cjCoding-git/GameLib/
 
 > **draw**(): `void`
 
-Defined in: [src/2D/UI/TextInput.js:25](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L25)
+Defined in: [src/2D/UI/TextInput.js:25](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L25)
 
 #### Returns
 
@@ -266,7 +198,7 @@ Defined in: [src/2D/UI/TextInput.js:25](https://github.com/cjCoding-git/GameLib/
 
 > **getStyle**(): `string`
 
-Defined in: [src/2D/UI/TextInput.js:22](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L22)
+Defined in: [src/2D/UI/TextInput.js:22](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L22)
 
 #### Returns
 
@@ -278,7 +210,7 @@ Defined in: [src/2D/UI/TextInput.js:22](https://github.com/cjCoding-git/GameLib/
 
 > **isActive**(): `boolean`
 
-Defined in: [src/2D/Renderable.js:21](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Renderable.js#L21)
+Defined in: [src/2D/Renderable.js:21](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L21)
 
 #### Returns
 
@@ -294,7 +226,7 @@ Defined in: [src/2D/Renderable.js:21](https://github.com/cjCoding-git/GameLib/bl
 
 > **makeOverlay**(): `void`
 
-Defined in: [src/2D/Renderable.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Renderable.js#L12)
+Defined in: [src/2D/Renderable.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L12)
 
 #### Returns
 
@@ -310,7 +242,7 @@ Defined in: [src/2D/Renderable.js:12](https://github.com/cjCoding-git/GameLib/bl
 
 > **moveTo**(`x`, `y`): `void`
 
-Defined in: [src/2D/UI/TextInput.js:59](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L59)
+Defined in: [src/2D/UI/TextInput.js:59](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L59)
 
 #### Parameters
 
@@ -332,7 +264,7 @@ Defined in: [src/2D/UI/TextInput.js:59](https://github.com/cjCoding-git/GameLib/
 
 > **overlaySkipped**(): `void`
 
-Defined in: [src/2D/UI/TextInput.js:42](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L42)
+Defined in: [src/2D/UI/TextInput.js:42](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L42)
 
 #### Returns
 
@@ -348,7 +280,7 @@ Defined in: [src/2D/UI/TextInput.js:42](https://github.com/cjCoding-git/GameLib/
 
 > **removeElement**(): `void`
 
-Defined in: [src/2D/UI/TextInput.js:47](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L47)
+Defined in: [src/2D/UI/TextInput.js:47](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L47)
 
 #### Returns
 
@@ -360,7 +292,7 @@ Defined in: [src/2D/UI/TextInput.js:47](https://github.com/cjCoding-git/GameLib/
 
 > **setActive**(`active`): `void`
 
-Defined in: [src/2D/UI/TextInput.js:51](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/UI/TextInput.js#L51)
+Defined in: [src/2D/UI/TextInput.js:51](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/TextInput.js#L51)
 
 #### Parameters
 
@@ -382,7 +314,7 @@ Defined in: [src/2D/UI/TextInput.js:51](https://github.com/cjCoding-git/GameLib/
 
 > **shouldRender**(): `boolean`
 
-Defined in: [src/2D/Renderable.js:18](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Renderable.js#L18)
+Defined in: [src/2D/Renderable.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L18)
 
 #### Returns
 

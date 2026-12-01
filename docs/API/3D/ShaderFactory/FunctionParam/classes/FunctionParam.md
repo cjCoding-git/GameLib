@@ -6,7 +6,7 @@
 
 # Class: FunctionParam
 
-Defined in: [src/3D/ShaderFactory/FunctionParam.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/FunctionParam.js#L2)
+Defined in: [src/3D/ShaderFactory/FunctionParam.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/FunctionParam.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/ShaderFactory/FunctionParam.js:2](https://github.com/cjCodin
 
 > **new FunctionParam**(`type`, `name`, `modifiers`): `FunctionParam`
 
-Defined in: [src/3D/ShaderFactory/FunctionParam.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/FunctionParam.js#L3)
+Defined in: [src/3D/ShaderFactory/FunctionParam.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/FunctionParam.js#L3)
 
 #### Parameters
 
@@ -36,32 +36,8 @@ Defined in: [src/3D/ShaderFactory/FunctionParam.js:3](https://github.com/cjCodin
 
 ## Properties
 
-### \_modifiers
-
-> **\_modifiers**: `any`
-
-Defined in: [src/3D/ShaderFactory/FunctionParam.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/FunctionParam.js#L8)
-
-***
-
-### \_name
-
-> **\_name**: `any`
-
-Defined in: [src/3D/ShaderFactory/FunctionParam.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/FunctionParam.js#L7)
-
-***
-
-### \_type
-
-> **\_type**: `any`
-
-Defined in: [src/3D/ShaderFactory/FunctionParam.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/FunctionParam.js#L6)
-
-***
-
 ### text
 
 > **text**: `string`
 
-Defined in: [src/3D/ShaderFactory/FunctionParam.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/FunctionParam.js#L9)
+Defined in: [src/3D/ShaderFactory/FunctionParam.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/FunctionParam.js#L9)

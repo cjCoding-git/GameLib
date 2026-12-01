@@ -6,7 +6,7 @@
 
 # Class: Camera
 
-Defined in: [src/3D/Camera.js:5](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Camera.js#L5)
+Defined in: [src/3D/Camera.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Camera.js#L5)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Camera.js:5](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **new Camera**(`fovDegrees?`, `near?`, `far?`): `Camera`
 
-Defined in: [src/3D/Camera.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Camera.js#L6)
+Defined in: [src/3D/Camera.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Camera.js#L6)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ Defined in: [src/3D/Camera.js:6](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **far**: `number`
 
-Defined in: [src/3D/Camera.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Camera.js#L10)
+Defined in: [src/3D/Camera.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Camera.js#L10)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/3D/Camera.js:10](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **fov**: `number`
 
-Defined in: [src/3D/Camera.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Camera.js#L8)
+Defined in: [src/3D/Camera.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Camera.js#L8)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [src/3D/Camera.js:8](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **near**: `number`
 
-Defined in: [src/3D/Camera.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Camera.js#L9)
+Defined in: [src/3D/Camera.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Camera.js#L9)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [src/3D/Camera.js:9](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **transform**: [`Transform`](../../Transform/classes/Transform.md)
 
-Defined in: [src/3D/Camera.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Camera.js#L7)
+Defined in: [src/3D/Camera.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Camera.js#L7)
 
 ## Methods
 
@@ -72,7 +72,7 @@ Defined in: [src/3D/Camera.js:7](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **getProjectionMatrix**(`aspectRatio`): `Float32Array`\<`ArrayBuffer`\>
 
-Defined in: [src/3D/Camera.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Camera.js#L12)
+Defined in: [src/3D/Camera.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Camera.js#L12)
 
 #### Parameters
 
@@ -90,7 +90,7 @@ Defined in: [src/3D/Camera.js:12](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **getViewMatrix**(): `Float32Array`\<`ArrayBuffer`\>
 
-Defined in: [src/3D/Camera.js:17](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Camera.js#L17)
+Defined in: [src/3D/Camera.js:17](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Camera.js#L17)
 
 #### Returns
 

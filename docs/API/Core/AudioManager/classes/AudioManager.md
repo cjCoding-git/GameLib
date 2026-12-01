@@ -6,7 +6,7 @@
 
 # Class: AudioManager
 
-Defined in: [src/Core/AudioManager.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L2)
+Defined in: [src/Core/AudioManager.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L2)
 
 ## Constructors
 
@@ -14,91 +14,11 @@ Defined in: [src/Core/AudioManager.js:2](https://github.com/cjCoding-git/GameLib
 
 > **new AudioManager**(): `AudioManager`
 
-Defined in: [src/Core/AudioManager.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L3)
+Defined in: [src/Core/AudioManager.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L3)
 
 #### Returns
 
 `AudioManager`
-
-## Properties
-
-### \_activeLoopingSoundPool
-
-> **\_activeLoopingSoundPool**: \{ \} \| `undefined`
-
-Defined in: [src/Core/AudioManager.js:11](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L11)
-
-***
-
-### \_audioCtx
-
-> **\_audioCtx**: `AudioContext` \| `undefined`
-
-Defined in: [src/Core/AudioManager.js:17](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L17)
-
-***
-
-### \_currentMusic
-
-> **\_currentMusic**: `any`
-
-Defined in: [src/Core/AudioManager.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L12)
-
-***
-
-### \_loopingSoundPool
-
-> **\_loopingSoundPool**: \{ \} \| `undefined`
-
-Defined in: [src/Core/AudioManager.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L9)
-
-***
-
-### \_musicOffset
-
-> **\_musicOffset**: `number` \| `undefined`
-
-Defined in: [src/Core/AudioManager.js:15](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L15)
-
-***
-
-### \_musicPaused
-
-> **\_musicPaused**: `boolean` \| `undefined`
-
-Defined in: [src/Core/AudioManager.js:13](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L13)
-
-***
-
-### \_musicPool
-
-> **\_musicPool**: `any`[] \| `undefined`
-
-Defined in: [src/Core/AudioManager.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L8)
-
-***
-
-### \_musicSource
-
-> **\_musicSource**: `AudioBufferSourceNode` \| `null`
-
-Defined in: [src/Core/AudioManager.js:14](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L14)
-
-***
-
-### \_musicStartedAt
-
-> **\_musicStartedAt**: `number` \| `undefined`
-
-Defined in: [src/Core/AudioManager.js:16](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L16)
-
-***
-
-### \_sfxPool
-
-> **\_sfxPool**: \{ \} \| `undefined`
-
-Defined in: [src/Core/AudioManager.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L10)
 
 ## Methods
 
@@ -106,7 +26,7 @@ Defined in: [src/Core/AudioManager.js:10](https://github.com/cjCoding-git/GameLi
 
 > **addSong**(`url`): `Promise`\<`void`\>
 
-Defined in: [src/Core/AudioManager.js:55](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L55)
+Defined in: [src/Core/AudioManager.js:55](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L55)
 
 #### Parameters
 
@@ -124,7 +44,7 @@ Defined in: [src/Core/AudioManager.js:55](https://github.com/cjCoding-git/GameLi
 
 > **bindEvents**(): `void`
 
-Defined in: [src/Core/AudioManager.js:22](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L22)
+Defined in: [src/Core/AudioManager.js:22](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L22)
 
 #### Returns
 
@@ -136,7 +56,7 @@ Defined in: [src/Core/AudioManager.js:22](https://github.com/cjCoding-git/GameLi
 
 > **loadLoopingSound**(`name`, `url`): `Promise`\<`void`\>
 
-Defined in: [src/Core/AudioManager.js:33](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L33)
+Defined in: [src/Core/AudioManager.js:33](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L33)
 
 #### Parameters
 
@@ -158,7 +78,7 @@ Defined in: [src/Core/AudioManager.js:33](https://github.com/cjCoding-git/GameLi
 
 > **loadSfx**(`name`, `url`): `Promise`\<`void`\>
 
-Defined in: [src/Core/AudioManager.js:130](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L130)
+Defined in: [src/Core/AudioManager.js:130](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L130)
 
 #### Parameters
 
@@ -180,7 +100,7 @@ Defined in: [src/Core/AudioManager.js:130](https://github.com/cjCoding-git/GameL
 
 > **nextSong**(): `void`
 
-Defined in: [src/Core/AudioManager.js:90](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L90)
+Defined in: [src/Core/AudioManager.js:90](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L90)
 
 #### Returns
 
@@ -192,7 +112,7 @@ Defined in: [src/Core/AudioManager.js:90](https://github.com/cjCoding-git/GameLi
 
 > **pauseMusic**(): `void`
 
-Defined in: [src/Core/AudioManager.js:122](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L122)
+Defined in: [src/Core/AudioManager.js:122](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L122)
 
 #### Returns
 
@@ -204,7 +124,7 @@ Defined in: [src/Core/AudioManager.js:122](https://github.com/cjCoding-git/GameL
 
 > **playLoopingSound**(`name`): `void`
 
-Defined in: [src/Core/AudioManager.js:37](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L37)
+Defined in: [src/Core/AudioManager.js:37](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L37)
 
 #### Parameters
 
@@ -222,7 +142,7 @@ Defined in: [src/Core/AudioManager.js:37](https://github.com/cjCoding-git/GameLi
 
 > **playMusic**(): `Promise`\<`void`\>
 
-Defined in: [src/Core/AudioManager.js:99](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L99)
+Defined in: [src/Core/AudioManager.js:99](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L99)
 
 #### Returns
 
@@ -234,7 +154,7 @@ Defined in: [src/Core/AudioManager.js:99](https://github.com/cjCoding-git/GameLi
 
 > **playSfx**(`name`, `speed?`, `gain?`): `void`
 
-Defined in: [src/Core/AudioManager.js:134](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L134)
+Defined in: [src/Core/AudioManager.js:134](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L134)
 
 #### Parameters
 
@@ -260,7 +180,7 @@ Defined in: [src/Core/AudioManager.js:134](https://github.com/cjCoding-git/GameL
 
 > **resumeMusic**(): `Promise`\<`void`\>
 
-Defined in: [src/Core/AudioManager.js:114](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L114)
+Defined in: [src/Core/AudioManager.js:114](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L114)
 
 #### Returns
 
@@ -272,7 +192,7 @@ Defined in: [src/Core/AudioManager.js:114](https://github.com/cjCoding-git/GameL
 
 > **startCurrentMusic**(): `void`
 
-Defined in: [src/Core/AudioManager.js:70](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L70)
+Defined in: [src/Core/AudioManager.js:70](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L70)
 
 #### Returns
 
@@ -284,7 +204,7 @@ Defined in: [src/Core/AudioManager.js:70](https://github.com/cjCoding-git/GameLi
 
 > **stopCurrentMusicSource**(): `void`
 
-Defined in: [src/Core/AudioManager.js:60](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L60)
+Defined in: [src/Core/AudioManager.js:60](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L60)
 
 #### Returns
 
@@ -296,7 +216,7 @@ Defined in: [src/Core/AudioManager.js:60](https://github.com/cjCoding-git/GameLi
 
 > **stopLoopingSound**(`name`): `void`
 
-Defined in: [src/Core/AudioManager.js:49](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L49)
+Defined in: [src/Core/AudioManager.js:49](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L49)
 
 #### Parameters
 
@@ -314,7 +234,7 @@ Defined in: [src/Core/AudioManager.js:49](https://github.com/cjCoding-git/GameLi
 
 > **visibilityChange**(): `void`
 
-Defined in: [src/Core/AudioManager.js:26](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/AudioManager.js#L26)
+Defined in: [src/Core/AudioManager.js:26](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/AudioManager.js#L26)
 
 #### Returns
 

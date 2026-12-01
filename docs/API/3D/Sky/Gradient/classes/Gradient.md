@@ -6,7 +6,7 @@
 
 # Class: Gradient
 
-Defined in: [src/3D/Sky/Gradient.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L7)
+Defined in: [src/3D/Sky/Gradient.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L7)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/3D/Sky/Gradient.js:7](https://github.com/cjCoding-git/GameLib/b
 
 > **new Gradient**(`gameLib`, `options?`): `Gradient`
 
-Defined in: [src/3D/Sky/Gradient.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L8)
+Defined in: [src/3D/Sky/Gradient.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L8)
 
 #### Parameters
 
@@ -40,59 +40,11 @@ Defined in: [src/3D/Sky/Gradient.js:8](https://github.com/cjCoding-git/GameLib/b
 
 ## Properties
 
-### \_gameLib
-
-> **\_gameLib**: `any`
-
-Defined in: [src/3D/Sky/Skybox.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Skybox.js#L7)
-
-#### Inherited from
-
-[`Skybox`](../../Skybox/classes/Skybox.md).[`_gameLib`](../../Skybox/classes/Skybox.md#_gamelib)
-
-***
-
-### \_gl
-
-> **\_gl**: `any`
-
-Defined in: [src/3D/Sky/Skybox.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Skybox.js#L8)
-
-#### Inherited from
-
-[`Skybox`](../../Skybox/classes/Skybox.md).[`_gl`](../../Skybox/classes/Skybox.md#_gl)
-
-***
-
-### \_program
-
-> **\_program**: `any`
-
-Defined in: [src/3D/Sky/Skybox.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Skybox.js#L10)
-
-#### Inherited from
-
-[`Skybox`](../../Skybox/classes/Skybox.md).[`_program`](../../Skybox/classes/Skybox.md#_program)
-
-***
-
-### \_vbo
-
-> **\_vbo**: `any`
-
-Defined in: [src/3D/Sky/Skybox.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Skybox.js#L9)
-
-#### Inherited from
-
-[`Skybox`](../../Skybox/classes/Skybox.md).[`_vbo`](../../Skybox/classes/Skybox.md#_vbo)
-
-***
-
 ### groundColor
 
 > **groundColor**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:15](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L15)
+Defined in: [src/3D/Sky/Gradient.js:15](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L15)
 
 ***
 
@@ -100,7 +52,7 @@ Defined in: [src/3D/Sky/Gradient.js:15](https://github.com/cjCoding-git/GameLib/
 
 > **horizonColor**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:14](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L14)
+Defined in: [src/3D/Sky/Gradient.js:14](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L14)
 
 ***
 
@@ -108,7 +60,7 @@ Defined in: [src/3D/Sky/Gradient.js:14](https://github.com/cjCoding-git/GameLib/
 
 > **sunColor**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:17](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L17)
+Defined in: [src/3D/Sky/Gradient.js:17](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L17)
 
 ***
 
@@ -116,7 +68,7 @@ Defined in: [src/3D/Sky/Gradient.js:17](https://github.com/cjCoding-git/GameLib/
 
 > **sunDirection**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:16](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L16)
+Defined in: [src/3D/Sky/Gradient.js:16](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L16)
 
 ***
 
@@ -124,7 +76,7 @@ Defined in: [src/3D/Sky/Gradient.js:16](https://github.com/cjCoding-git/GameLib/
 
 > **sunExponent**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:18](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L18)
+Defined in: [src/3D/Sky/Gradient.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L18)
 
 ***
 
@@ -132,83 +84,15 @@ Defined in: [src/3D/Sky/Gradient.js:18](https://github.com/cjCoding-git/GameLib/
 
 > **zenithColor**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:13](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L13)
+Defined in: [src/3D/Sky/Gradient.js:13](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L13)
 
 ## Methods
-
-### \_bindUniforms()
-
-> **\_bindUniforms**(`projectionMatrix`, `viewNoTranslation`): `void`
-
-Defined in: [src/3D/Sky/Gradient.js:32](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L32)
-
-#### Parameters
-
-##### projectionMatrix
-
-`any`
-
-##### viewNoTranslation
-
-`any`
-
-#### Returns
-
-`void`
-
-#### Overrides
-
-[`Skybox`](../../Skybox/classes/Skybox.md).[`_bindUniforms`](../../Skybox/classes/Skybox.md#_binduniforms)
-
-***
-
-### \_initBuffers()
-
-> **\_initBuffers**(): `void`
-
-Defined in: [src/3D/Sky/Skybox.js:16](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Skybox.js#L16)
-
-#### Returns
-
-`void`
-
-#### Inherited from
-
-[`Skybox`](../../Skybox/classes/Skybox.md).[`_initBuffers`](../../Skybox/classes/Skybox.md#_initbuffers)
-
-***
-
-### \_initProgram()
-
-> **\_initProgram**(`vsSource`, `fsSource`): `void`
-
-Defined in: [src/3D/Sky/Skybox.js:30](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Skybox.js#L30)
-
-#### Parameters
-
-##### vsSource
-
-`any`
-
-##### fsSource
-
-`any`
-
-#### Returns
-
-`void`
-
-#### Inherited from
-
-[`Skybox`](../../Skybox/classes/Skybox.md).[`_initProgram`](../../Skybox/classes/Skybox.md#_initprogram)
-
-***
 
 ### getEnvironmentTexture()
 
 > **getEnvironmentTexture**(): `null`
 
-Defined in: [src/3D/Sky/Gradient.js:42](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L42)
+Defined in: [src/3D/Sky/Gradient.js:42](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L42)
 
 #### Returns
 
@@ -224,7 +108,7 @@ Defined in: [src/3D/Sky/Gradient.js:42](https://github.com/cjCoding-git/GameLib/
 
 > **render**(`projectionMatrix`, `viewMatrix`): `void`
 
-Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Skybox.js#L41)
+Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Skybox.js#L41)
 
 #### Parameters
 
@@ -250,13 +134,13 @@ Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/bl
 
 > **setColors**(`__namedParameters`): `Gradient`
 
-Defined in: [src/3D/Sky/Gradient.js:20](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L20)
+Defined in: [src/3D/Sky/Gradient.js:20](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L20)
 
 #### Parameters
 
 ##### \_\_namedParameters
 
-###### ground
+###### zenith
 
 `any`
 
@@ -264,7 +148,7 @@ Defined in: [src/3D/Sky/Gradient.js:20](https://github.com/cjCoding-git/GameLib/
 
 `any`
 
-###### zenith
+###### ground
 
 `any`
 
@@ -278,7 +162,7 @@ Defined in: [src/3D/Sky/Gradient.js:20](https://github.com/cjCoding-git/GameLib/
 
 > **setSun**(`direction`, `color?`, `exponent?`): `Gradient`
 
-Defined in: [src/3D/Sky/Gradient.js:26](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Sky/Gradient.js#L26)
+Defined in: [src/3D/Sky/Gradient.js:26](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L26)
 
 #### Parameters
 

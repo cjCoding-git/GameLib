@@ -6,7 +6,7 @@
 
 # Class: Sprite
 
-Defined in: [src/2D/Sprite.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L3)
+Defined in: [src/2D/Sprite.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L3)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/2D/Sprite.js:3](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **new Sprite**(`pos`, `size`, `scene`): `Sprite`
 
-Defined in: [src/2D/Sprite.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L4)
+Defined in: [src/2D/Sprite.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L4)
 
 #### Parameters
 
@@ -48,7 +48,7 @@ Defined in: [src/2D/Sprite.js:4](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **coord**: `any`
 
-Defined in: [src/2D/Box.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L3)
+Defined in: [src/2D/Box.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L3)
 
 #### Inherited from
 
@@ -60,7 +60,7 @@ Defined in: [src/2D/Box.js:3](https://github.com/cjCoding-git/GameLib/blob/294c8
 
 > **ctx**: `any`
 
-Defined in: [src/2D/Sprite.js:11](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L11)
+Defined in: [src/2D/Sprite.js:11](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L11)
 
 ***
 
@@ -68,7 +68,7 @@ Defined in: [src/2D/Sprite.js:11](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **fillColor**: `string`
 
-Defined in: [src/2D/Sprite.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L8)
+Defined in: [src/2D/Sprite.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L8)
 
 ***
 
@@ -76,7 +76,7 @@ Defined in: [src/2D/Sprite.js:8](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **gameLib**: [`GameLib`](../../GameLib/classes/GameLib.md)
 
-Defined in: [src/2D/Sprite.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L9)
+Defined in: [src/2D/Sprite.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L9)
 
 ***
 
@@ -84,7 +84,7 @@ Defined in: [src/2D/Sprite.js:9](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **image**: `any`
 
-Defined in: [src/2D/Sprite.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L7)
+Defined in: [src/2D/Sprite.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L7)
 
 ***
 
@@ -92,7 +92,7 @@ Defined in: [src/2D/Sprite.js:7](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **scene**: `any`
 
-Defined in: [src/2D/Sprite.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L6)
+Defined in: [src/2D/Sprite.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L6)
 
 ***
 
@@ -100,7 +100,7 @@ Defined in: [src/2D/Sprite.js:6](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **size**: `any`
 
-Defined in: [src/2D/Box.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L4)
+Defined in: [src/2D/Box.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L4)
 
 #### Inherited from
 
@@ -112,7 +112,7 @@ Defined in: [src/2D/Box.js:4](https://github.com/cjCoding-git/GameLib/blob/294c8
 
 > **triggers**: `any`[]
 
-Defined in: [src/2D/Sprite.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L12)
+Defined in: [src/2D/Sprite.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L12)
 
 ## Accessors
 
@@ -122,7 +122,7 @@ Defined in: [src/2D/Sprite.js:12](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **get** **height**(): `any`
 
-Defined in: [src/2D/Box.js:27](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L27)
+Defined in: [src/2D/Box.js:27](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L27)
 
 ##### Returns
 
@@ -140,7 +140,7 @@ Defined in: [src/2D/Box.js:27](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **get** **width**(): `any`
 
-Defined in: [src/2D/Box.js:24](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L24)
+Defined in: [src/2D/Box.js:24](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L24)
 
 ##### Returns
 
@@ -158,7 +158,7 @@ Defined in: [src/2D/Box.js:24](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **get** **x**(): `any`
 
-Defined in: [src/2D/Box.js:18](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L18)
+Defined in: [src/2D/Box.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L18)
 
 ##### Returns
 
@@ -176,7 +176,7 @@ Defined in: [src/2D/Box.js:18](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **get** **y**(): `any`
 
-Defined in: [src/2D/Box.js:21](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L21)
+Defined in: [src/2D/Box.js:21](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L21)
 
 ##### Returns
 
@@ -192,7 +192,7 @@ Defined in: [src/2D/Box.js:21](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **addTrigger**(`triggerID`, `callback`): `void`
 
-Defined in: [src/2D/Sprite.js:49](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L49)
+Defined in: [src/2D/Sprite.js:49](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L49)
 
 #### Parameters
 
@@ -214,7 +214,7 @@ Defined in: [src/2D/Sprite.js:49](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **checkBounds**(): `void`
 
-Defined in: [src/2D/Sprite.js:57](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L57)
+Defined in: [src/2D/Sprite.js:57](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L57)
 
 #### Returns
 
@@ -226,7 +226,7 @@ Defined in: [src/2D/Sprite.js:57](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **checkCollision**(`otherBox`): `boolean`
 
-Defined in: [src/2D/Box.js:30](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L30)
+Defined in: [src/2D/Box.js:30](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L30)
 
 #### Parameters
 
@@ -248,7 +248,7 @@ Defined in: [src/2D/Box.js:30](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **draw**(): `void`
 
-Defined in: [src/2D/Sprite.js:41](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L41)
+Defined in: [src/2D/Sprite.js:41](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L41)
 
 #### Returns
 
@@ -260,7 +260,7 @@ Defined in: [src/2D/Sprite.js:41](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **drawHitbox**(): `void`
 
-Defined in: [src/2D/Sprite.js:75](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L75)
+Defined in: [src/2D/Sprite.js:75](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L75)
 
 #### Returns
 
@@ -272,7 +272,7 @@ Defined in: [src/2D/Sprite.js:75](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **move**(`dx`, `dy`): `void`
 
-Defined in: [src/2D/Box.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L6)
+Defined in: [src/2D/Box.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L6)
 
 #### Parameters
 
@@ -298,7 +298,7 @@ Defined in: [src/2D/Box.js:6](https://github.com/cjCoding-git/GameLib/blob/294c8
 
 > **moveAway**(`other`, `speed`): `void`
 
-Defined in: [src/2D/Sprite.js:27](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L27)
+Defined in: [src/2D/Sprite.js:27](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L27)
 
 #### Parameters
 
@@ -320,7 +320,7 @@ Defined in: [src/2D/Sprite.js:27](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **moveTo**(`x`, `y`): `void`
 
-Defined in: [src/2D/Box.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L9)
+Defined in: [src/2D/Box.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L9)
 
 #### Parameters
 
@@ -346,7 +346,7 @@ Defined in: [src/2D/Box.js:9](https://github.com/cjCoding-git/GameLib/blob/294c8
 
 > **moveToward**(`other`, `speed`): `void`
 
-Defined in: [src/2D/Sprite.js:14](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L14)
+Defined in: [src/2D/Sprite.js:14](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L14)
 
 #### Parameters
 
@@ -368,7 +368,7 @@ Defined in: [src/2D/Sprite.js:14](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **resize**(`dw`, `dh`): `void`
 
-Defined in: [src/2D/Box.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L12)
+Defined in: [src/2D/Box.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L12)
 
 #### Parameters
 
@@ -394,7 +394,7 @@ Defined in: [src/2D/Box.js:12](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **resizeTo**(`w`, `h`): `void`
 
-Defined in: [src/2D/Box.js:15](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Box.js#L15)
+Defined in: [src/2D/Box.js:15](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L15)
 
 #### Parameters
 
@@ -420,7 +420,7 @@ Defined in: [src/2D/Box.js:15](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **trigger**(`triggerID`): `void`
 
-Defined in: [src/2D/Sprite.js:52](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L52)
+Defined in: [src/2D/Sprite.js:52](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L52)
 
 #### Parameters
 
@@ -438,7 +438,7 @@ Defined in: [src/2D/Sprite.js:52](https://github.com/cjCoding-git/GameLib/blob/2
 
 > **update**(): `void`
 
-Defined in: [src/2D/Sprite.js:40](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/2D/Sprite.js#L40)
+Defined in: [src/2D/Sprite.js:40](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Sprite.js#L40)
 
 #### Returns
 

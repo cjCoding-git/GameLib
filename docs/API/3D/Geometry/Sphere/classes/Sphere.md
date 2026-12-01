@@ -6,7 +6,7 @@
 
 # Class: Sphere
 
-Defined in: [src/3D/Geometry/Sphere.js:1](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Sphere.js#L1)
+Defined in: [src/3D/Geometry/Sphere.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Sphere.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Geometry/Sphere.js:1](https://github.com/cjCoding-git/GameLi
 
 > **new Sphere**(`radius?`, `latBands?`, `longBands?`): `Sphere`
 
-Defined in: [src/3D/Geometry/Sphere.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Sphere.js#L2)
+Defined in: [src/3D/Geometry/Sphere.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Sphere.js#L2)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ Defined in: [src/3D/Geometry/Sphere.js:2](https://github.com/cjCoding-git/GameLi
 
 > **indices**: `number`[]
 
-Defined in: [src/3D/Geometry/Sphere.js:32](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Sphere.js#L32)
+Defined in: [src/3D/Geometry/Sphere.js:32](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Sphere.js#L32)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/3D/Geometry/Sphere.js:32](https://github.com/cjCoding-git/GameL
 
 > **normals**: `number`[]
 
-Defined in: [src/3D/Geometry/Sphere.js:30](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Sphere.js#L30)
+Defined in: [src/3D/Geometry/Sphere.js:30](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Sphere.js#L30)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [src/3D/Geometry/Sphere.js:30](https://github.com/cjCoding-git/GameL
 
 > **positions**: `number`[]
 
-Defined in: [src/3D/Geometry/Sphere.js:29](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Sphere.js#L29)
+Defined in: [src/3D/Geometry/Sphere.js:29](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Sphere.js#L29)
 
 ***
 
@@ -64,4 +64,4 @@ Defined in: [src/3D/Geometry/Sphere.js:29](https://github.com/cjCoding-git/GameL
 
 > **uv**: `number`[]
 
-Defined in: [src/3D/Geometry/Sphere.js:31](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Sphere.js#L31)
+Defined in: [src/3D/Geometry/Sphere.js:31](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Sphere.js#L31)

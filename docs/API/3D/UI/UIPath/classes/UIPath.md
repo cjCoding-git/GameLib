@@ -6,7 +6,7 @@
 
 # Class: UIPath
 
-Defined in: [src/3D/UI/UIPath.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIPath.js#L2)
+Defined in: [src/3D/UI/UIPath.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIPath.js#L2)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/3D/UI/UIPath.js:2](https://github.com/cjCoding-git/GameLib/blob
 
 > **new UIPath**(`gameLib`, `scene`, `x`, `y`, `width`, `height`, `pathData`, `options?`): `UIPath`
 
-Defined in: [src/3D/UI/UIPath.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIPath.js#L3)
+Defined in: [src/3D/UI/UIPath.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIPath.js#L3)
 
 #### Parameters
 
@@ -64,23 +64,11 @@ Defined in: [src/3D/UI/UIPath.js:3](https://github.com/cjCoding-git/GameLib/blob
 
 ## Properties
 
-### \_gameLib
-
-> **\_gameLib**: `any`
-
-Defined in: [src/3D/UI/UIObject.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIObject.js#L3)
-
-#### Inherited from
-
-[`UIObject`](../../UIObject/classes/UIObject.md).[`_gameLib`](../../UIObject/classes/UIObject.md#_gamelib)
-
-***
-
 ### color
 
 > **color**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIObject.js#L9)
+Defined in: [src/3D/UI/UIObject.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L9)
 
 #### Inherited from
 
@@ -92,7 +80,7 @@ Defined in: [src/3D/UI/UIObject.js:9](https://github.com/cjCoding-git/GameLib/bl
 
 > **height**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIObject.js#L8)
+Defined in: [src/3D/UI/UIObject.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L8)
 
 #### Inherited from
 
@@ -104,7 +92,7 @@ Defined in: [src/3D/UI/UIObject.js:8](https://github.com/cjCoding-git/GameLib/bl
 
 > **isTexturedUI**: `boolean`
 
-Defined in: [src/3D/UI/UIPath.js:5](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIPath.js#L5)
+Defined in: [src/3D/UI/UIPath.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIPath.js#L5)
 
 ***
 
@@ -112,7 +100,7 @@ Defined in: [src/3D/UI/UIPath.js:5](https://github.com/cjCoding-git/GameLib/blob
 
 > **scene**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIObject.js#L4)
+Defined in: [src/3D/UI/UIObject.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L4)
 
 #### Inherited from
 
@@ -124,7 +112,7 @@ Defined in: [src/3D/UI/UIObject.js:4](https://github.com/cjCoding-git/GameLib/bl
 
 > **source**: `HTMLCanvasElement`
 
-Defined in: [src/3D/UI/UIPath.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIPath.js#L6)
+Defined in: [src/3D/UI/UIPath.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIPath.js#L6)
 
 ***
 
@@ -132,7 +120,7 @@ Defined in: [src/3D/UI/UIPath.js:6](https://github.com/cjCoding-git/GameLib/blob
 
 > **textureDirty**: `boolean`
 
-Defined in: [src/3D/UI/UIPath.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIPath.js#L9)
+Defined in: [src/3D/UI/UIPath.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIPath.js#L9)
 
 ***
 
@@ -140,7 +128,7 @@ Defined in: [src/3D/UI/UIPath.js:9](https://github.com/cjCoding-git/GameLib/blob
 
 > **visible**: `boolean`
 
-Defined in: [src/3D/UI/UIObject.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIObject.js#L10)
+Defined in: [src/3D/UI/UIObject.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L10)
 
 #### Inherited from
 
@@ -152,7 +140,7 @@ Defined in: [src/3D/UI/UIObject.js:10](https://github.com/cjCoding-git/GameLib/b
 
 > **width**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIObject.js#L7)
+Defined in: [src/3D/UI/UIObject.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L7)
 
 #### Inherited from
 
@@ -164,7 +152,7 @@ Defined in: [src/3D/UI/UIObject.js:7](https://github.com/cjCoding-git/GameLib/bl
 
 > **x**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:5](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIObject.js#L5)
+Defined in: [src/3D/UI/UIObject.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L5)
 
 #### Inherited from
 
@@ -176,7 +164,7 @@ Defined in: [src/3D/UI/UIObject.js:5](https://github.com/cjCoding-git/GameLib/bl
 
 > **y**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIObject.js#L6)
+Defined in: [src/3D/UI/UIObject.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L6)
 
 #### Inherited from
 
@@ -188,7 +176,7 @@ Defined in: [src/3D/UI/UIObject.js:6](https://github.com/cjCoding-git/GameLib/bl
 
 > **update**(): `void`
 
-Defined in: [src/3D/UI/UIObject.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/UI/UIObject.js#L12)
+Defined in: [src/3D/UI/UIObject.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L12)
 
 #### Returns
 

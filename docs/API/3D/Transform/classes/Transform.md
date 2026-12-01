@@ -6,7 +6,7 @@
 
 # Class: Transform
 
-Defined in: [src/3D/Transform.js:5](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L5)
+Defined in: [src/3D/Transform.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L5)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Transform.js:5](https://github.com/cjCoding-git/GameLib/blob
 
 > **new Transform**(`position?`, `rotation?`, `scale?`): `Transform`
 
-Defined in: [src/3D/Transform.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L6)
+Defined in: [src/3D/Transform.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L6)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ Defined in: [src/3D/Transform.js:6](https://github.com/cjCoding-git/GameLib/blob
 
 > **group**: `any`
 
-Defined in: [src/3D/Transform.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L10)
+Defined in: [src/3D/Transform.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L10)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/3D/Transform.js:10](https://github.com/cjCoding-git/GameLib/blo
 
 > **position**: [`Position`](../../Position/classes/Position.md)
 
-Defined in: [src/3D/Transform.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L7)
+Defined in: [src/3D/Transform.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L7)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [src/3D/Transform.js:7](https://github.com/cjCoding-git/GameLib/blob
 
 > **rotation**: [`Rotation`](../../Rotation/classes/Rotation.md)
 
-Defined in: [src/3D/Transform.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L8)
+Defined in: [src/3D/Transform.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L8)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [src/3D/Transform.js:8](https://github.com/cjCoding-git/GameLib/blob
 
 > **scale**: [`Scale`](../../Scale/classes/Scale.md)
 
-Defined in: [src/3D/Transform.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L9)
+Defined in: [src/3D/Transform.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L9)
 
 ## Methods
 
@@ -72,7 +72,7 @@ Defined in: [src/3D/Transform.js:9](https://github.com/cjCoding-git/GameLib/blob
 
 > **clone**(): `Transform`
 
-Defined in: [src/3D/Transform.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L12)
+Defined in: [src/3D/Transform.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L12)
 
 #### Returns
 
@@ -84,7 +84,7 @@ Defined in: [src/3D/Transform.js:12](https://github.com/cjCoding-git/GameLib/blo
 
 > **getGroupTransform**(): `any`
 
-Defined in: [src/3D/Transform.js:22](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L22)
+Defined in: [src/3D/Transform.js:22](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L22)
 
 #### Returns
 
@@ -96,7 +96,7 @@ Defined in: [src/3D/Transform.js:22](https://github.com/cjCoding-git/GameLib/blo
 
 > **getModelMatrix**(): `Float32Array`\<`ArrayBuffer`\>
 
-Defined in: [src/3D/Transform.js:32](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L32)
+Defined in: [src/3D/Transform.js:32](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L32)
 
 #### Returns
 
@@ -108,7 +108,7 @@ Defined in: [src/3D/Transform.js:32](https://github.com/cjCoding-git/GameLib/blo
 
 > **getNormalMatrix**(`modelViewMatrix`): `Float32Array`\<`ArrayBuffer`\>
 
-Defined in: [src/3D/Transform.js:48](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L48)
+Defined in: [src/3D/Transform.js:48](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L48)
 
 #### Parameters
 
@@ -126,7 +126,7 @@ Defined in: [src/3D/Transform.js:48](https://github.com/cjCoding-git/GameLib/blo
 
 > **rotate**(`x`, `y`, `z`): `void`
 
-Defined in: [src/3D/Transform.js:29](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L29)
+Defined in: [src/3D/Transform.js:29](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L29)
 
 #### Parameters
 
@@ -152,7 +152,7 @@ Defined in: [src/3D/Transform.js:29](https://github.com/cjCoding-git/GameLib/blo
 
 > **setGroup**(`group`): `void`
 
-Defined in: [src/3D/Transform.js:19](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L19)
+Defined in: [src/3D/Transform.js:19](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L19)
 
 #### Parameters
 
@@ -170,7 +170,7 @@ Defined in: [src/3D/Transform.js:19](https://github.com/cjCoding-git/GameLib/blo
 
 > **translate**(`x`, `y`, `z`): `void`
 
-Defined in: [src/3D/Transform.js:26](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Transform.js#L26)
+Defined in: [src/3D/Transform.js:26](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Transform.js#L26)
 
 #### Parameters
 

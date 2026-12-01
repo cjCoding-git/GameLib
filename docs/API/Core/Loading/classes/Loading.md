@@ -6,7 +6,7 @@
 
 # Class: Loading
 
-Defined in: [src/Core/Loading.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Loading.js#L2)
+Defined in: [src/Core/Loading.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Loading.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/Loading.js:2](https://github.com/cjCoding-git/GameLib/blob
 
 > **new Loading**(): `Loading`
 
-Defined in: [src/Core/Loading.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Loading.js#L3)
+Defined in: [src/Core/Loading.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Loading.js#L3)
 
 #### Returns
 
@@ -26,67 +26,47 @@ Defined in: [src/Core/Loading.js:3](https://github.com/cjCoding-git/GameLib/blob
 
 > `static` **DEFAULT\_CONFIG**: `object`
 
-Defined in: [src/Core/Loading.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Loading.js#L6)
-
-#### accentColor
-
-> **accentColor**: `string` = `"#78e0a3"`
+Defined in: [src/Core/Loading.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Loading.js#L6)
 
 #### background
 
 > **background**: `string` = `"#10131c"`
 
-#### font
-
-> **font**: `string` = `"16px sans-serif"`
-
 #### logo
 
 > **logo**: `null` = `null`
-
-#### logoHeight
-
-> **logoHeight**: `number` = `96`
-
-#### logoWidth
-
-> **logoWidth**: `number` = `96`
-
-#### mutedTextColor
-
-> **mutedTextColor**: `string` = `"#aab3c5"`
-
-#### padding
-
-> **padding**: `number` = `24`
-
-#### progress
-
-> **progress**: `null` = `null`
-
-#### progressColor
-
-> **progressColor**: `string` = `"#78e0a3"`
-
-#### progressHeight
-
-> **progressHeight**: `number` = `12`
-
-#### progressTrackColor
-
-> **progressTrackColor**: `string` = `"#343b4d"`
-
-#### progressWidth
-
-> **progressWidth**: `number` = `280`
 
 #### status
 
 > **status**: `string` = `"Loading…"`
 
+#### progress
+
+> **progress**: `null` = `null`
+
 #### textColor
 
 > **textColor**: `string` = `"#ffffff"`
+
+#### mutedTextColor
+
+> **mutedTextColor**: `string` = `"#aab3c5"`
+
+#### progressTrackColor
+
+> **progressTrackColor**: `string` = `"#343b4d"`
+
+#### progressColor
+
+> **progressColor**: `string` = `"#78e0a3"`
+
+#### accentColor
+
+> **accentColor**: `string` = `"#78e0a3"`
+
+#### font
+
+> **font**: `string` = `"16px sans-serif"`
 
 #### title
 
@@ -96,13 +76,33 @@ Defined in: [src/Core/Loading.js:6](https://github.com/cjCoding-git/GameLib/blob
 
 > **titleFont**: `string` = `"bold 36px sans-serif"`
 
+#### progressWidth
+
+> **progressWidth**: `number` = `280`
+
+#### progressHeight
+
+> **progressHeight**: `number` = `12`
+
+#### logoWidth
+
+> **logoWidth**: `number` = `96`
+
+#### logoHeight
+
+> **logoHeight**: `number` = `96`
+
+#### padding
+
+> **padding**: `number` = `24`
+
 ## Methods
 
 ### render()
 
 > `static` **render**(`canvas`, `ctx`, `config?`): `void`
 
-Defined in: [src/Core/Loading.js:25](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Loading.js#L25)
+Defined in: [src/Core/Loading.js:25](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Loading.js#L25)
 
 #### Parameters
 

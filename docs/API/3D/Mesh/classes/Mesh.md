@@ -6,7 +6,7 @@
 
 # Class: Mesh
 
-Defined in: [src/3D/Mesh.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Mesh.js#L4)
+Defined in: [src/3D/Mesh.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Mesh.js#L4)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/3D/Mesh.js:4](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **new Mesh**(`gameLib`, `scene`, `geometryData`, `material`): `Mesh`
 
-Defined in: [src/3D/Mesh.js:5](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Mesh.js#L5)
+Defined in: [src/3D/Mesh.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Mesh.js#L5)
 
 #### Parameters
 
@@ -48,35 +48,11 @@ Defined in: [src/3D/Mesh.js:5](https://github.com/cjCoding-git/GameLib/blob/294c
 
 ## Properties
 
-### \_gameLib
-
-> **\_gameLib**: `any`
-
-Defined in: [src/3D/Object.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L3)
-
-#### Inherited from
-
-[`Object`](../../Object/classes/Object.md).[`_gameLib`](../../Object/classes/Object.md#_gamelib)
-
-***
-
-### \_gl
-
-> **\_gl**: `any`
-
-Defined in: [src/3D/Object.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L4)
-
-#### Inherited from
-
-[`Object`](../../Object/classes/Object.md).[`_gl`](../../Object/classes/Object.md#_gl)
-
-***
-
 ### buffers
 
 > **buffers**: `object`
 
-Defined in: [src/3D/Mesh.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Mesh.js#L10)
+Defined in: [src/3D/Mesh.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Mesh.js#L10)
 
 ***
 
@@ -84,7 +60,7 @@ Defined in: [src/3D/Mesh.js:10](https://github.com/cjCoding-git/GameLib/blob/294
 
 > **geometry**: `any`
 
-Defined in: [src/3D/Mesh.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Mesh.js#L9)
+Defined in: [src/3D/Mesh.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Mesh.js#L9)
 
 ***
 
@@ -92,7 +68,7 @@ Defined in: [src/3D/Mesh.js:9](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **group**: `any`
 
-Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L6)
+Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L6)
 
 #### Inherited from
 
@@ -104,7 +80,7 @@ Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **indexCount**: `any`
 
-Defined in: [src/3D/Mesh.js:34](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Mesh.js#L34)
+Defined in: [src/3D/Mesh.js:34](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Mesh.js#L34)
 
 ***
 
@@ -112,7 +88,7 @@ Defined in: [src/3D/Mesh.js:34](https://github.com/cjCoding-git/GameLib/blob/294
 
 > **material**: `any`
 
-Defined in: [src/3D/Mesh.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Mesh.js#L8)
+Defined in: [src/3D/Mesh.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Mesh.js#L8)
 
 ***
 
@@ -120,7 +96,7 @@ Defined in: [src/3D/Mesh.js:8](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **scene**: `any`
 
-Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L5)
+Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L5)
 
 #### Inherited from
 
@@ -132,7 +108,7 @@ Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/29
 
 > **transform**: [`Transform`](../../Transform/classes/Transform.md)
 
-Defined in: [src/3D/Mesh.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Mesh.js#L7)
+Defined in: [src/3D/Mesh.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Mesh.js#L7)
 
 ## Methods
 
@@ -140,7 +116,7 @@ Defined in: [src/3D/Mesh.js:7](https://github.com/cjCoding-git/GameLib/blob/294c
 
 > **draw**(`camera`): `void`
 
-Defined in: [src/3D/Mesh.js:36](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Mesh.js#L36)
+Defined in: [src/3D/Mesh.js:36](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Mesh.js#L36)
 
 #### Parameters
 
@@ -162,7 +138,7 @@ Defined in: [src/3D/Mesh.js:36](https://github.com/cjCoding-git/GameLib/blob/294
 
 > **setup**(): `void`
 
-Defined in: [src/3D/Mesh.js:12](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Mesh.js#L12)
+Defined in: [src/3D/Mesh.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Mesh.js#L12)
 
 #### Returns
 
@@ -178,7 +154,7 @@ Defined in: [src/3D/Mesh.js:12](https://github.com/cjCoding-git/GameLib/blob/294
 
 > **update**(`camera`): `void`
 
-Defined in: [src/3D/Object.js:9](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Object.js#L9)
+Defined in: [src/3D/Object.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L9)
 
 #### Parameters
 

@@ -8,13 +8,9 @@
 
 > **PrecisionTypes**: `object`
 
-Defined in: [src/3D/ShaderFactory/PrecisionTypes.js:1](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/PrecisionTypes.js#L1)
+Defined in: [src/3D/ShaderFactory/PrecisionTypes.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/PrecisionTypes.js#L1)
 
 ## Type Declaration
-
-### HIGH
-
-> **HIGH**: `string` = `"highp"`
 
 ### LOW
 
@@ -23,3 +19,7 @@ Defined in: [src/3D/ShaderFactory/PrecisionTypes.js:1](https://github.com/cjCodi
 ### MEDIUM
 
 > **MEDIUM**: `string` = `"mediump"`
+
+### HIGH
+
+> **HIGH**: `string` = `"highp"`

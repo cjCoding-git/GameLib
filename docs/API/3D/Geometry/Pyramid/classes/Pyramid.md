@@ -6,7 +6,7 @@
 
 # Class: Pyramid
 
-Defined in: [src/3D/Geometry/Pyramid.js:1](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Pyramid.js#L1)
+Defined in: [src/3D/Geometry/Pyramid.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Pyramid.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Geometry/Pyramid.js:1](https://github.com/cjCoding-git/GameL
 
 > **new Pyramid**(`width?`, `height?`, `depth?`, `sides?`): `Pyramid`
 
-Defined in: [src/3D/Geometry/Pyramid.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Pyramid.js#L2)
+Defined in: [src/3D/Geometry/Pyramid.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Pyramid.js#L2)
 
 #### Parameters
 
@@ -44,7 +44,7 @@ Defined in: [src/3D/Geometry/Pyramid.js:2](https://github.com/cjCoding-git/GameL
 
 > **indices**: `number`[]
 
-Defined in: [src/3D/Geometry/Pyramid.js:50](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Pyramid.js#L50)
+Defined in: [src/3D/Geometry/Pyramid.js:50](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Pyramid.js#L50)
 
 ***
 
@@ -52,7 +52,7 @@ Defined in: [src/3D/Geometry/Pyramid.js:50](https://github.com/cjCoding-git/Game
 
 > **normals**: `number`[]
 
-Defined in: [src/3D/Geometry/Pyramid.js:48](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Pyramid.js#L48)
+Defined in: [src/3D/Geometry/Pyramid.js:48](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Pyramid.js#L48)
 
 ***
 
@@ -60,7 +60,7 @@ Defined in: [src/3D/Geometry/Pyramid.js:48](https://github.com/cjCoding-git/Game
 
 > **positions**: `number`[]
 
-Defined in: [src/3D/Geometry/Pyramid.js:47](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Pyramid.js#L47)
+Defined in: [src/3D/Geometry/Pyramid.js:47](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Pyramid.js#L47)
 
 ***
 
@@ -68,4 +68,4 @@ Defined in: [src/3D/Geometry/Pyramid.js:47](https://github.com/cjCoding-git/Game
 
 > **uv**: `number`[]
 
-Defined in: [src/3D/Geometry/Pyramid.js:49](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/Pyramid.js#L49)
+Defined in: [src/3D/Geometry/Pyramid.js:49](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Pyramid.js#L49)

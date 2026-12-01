@@ -6,7 +6,7 @@
 
 # Class: Program
 
-Defined in: [src/3D/ShaderFactory/Program.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L2)
+Defined in: [src/3D/ShaderFactory/Program.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Program.js#L2)
 
 ## Constructors
 
@@ -14,35 +14,11 @@ Defined in: [src/3D/ShaderFactory/Program.js:2](https://github.com/cjCoding-git/
 
 > **new Program**(): `Program`
 
-Defined in: [src/3D/ShaderFactory/Program.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L3)
+Defined in: [src/3D/ShaderFactory/Program.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Program.js#L3)
 
 #### Returns
 
 `Program`
-
-## Properties
-
-### \_header
-
-> **\_header**: `any`[]
-
-Defined in: [src/3D/ShaderFactory/Program.js:4](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L4)
-
-***
-
-### \_nodes
-
-> **\_nodes**: `any`[]
-
-Defined in: [src/3D/ShaderFactory/Program.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L6)
-
-***
-
-### \_vars
-
-> **\_vars**: `any`[]
-
-Defined in: [src/3D/ShaderFactory/Program.js:5](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L5)
 
 ## Accessors
 
@@ -52,7 +28,7 @@ Defined in: [src/3D/ShaderFactory/Program.js:5](https://github.com/cjCoding-git/
 
 > **get** **header**(): `any`[]
 
-Defined in: [src/3D/ShaderFactory/Program.js:8](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L8)
+Defined in: [src/3D/ShaderFactory/Program.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Program.js#L8)
 
 ##### Returns
 
@@ -66,7 +42,7 @@ Defined in: [src/3D/ShaderFactory/Program.js:8](https://github.com/cjCoding-git/
 
 > **get** **nodes**(): `any`[]
 
-Defined in: [src/3D/ShaderFactory/Program.js:14](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L14)
+Defined in: [src/3D/ShaderFactory/Program.js:14](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Program.js#L14)
 
 ##### Returns
 
@@ -80,7 +56,7 @@ Defined in: [src/3D/ShaderFactory/Program.js:14](https://github.com/cjCoding-git
 
 > **get** **vars**(): `any`[]
 
-Defined in: [src/3D/ShaderFactory/Program.js:11](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L11)
+Defined in: [src/3D/ShaderFactory/Program.js:11](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Program.js#L11)
 
 ##### Returns
 
@@ -92,7 +68,7 @@ Defined in: [src/3D/ShaderFactory/Program.js:11](https://github.com/cjCoding-git
 
 > **addHeader**(`node`): `void`
 
-Defined in: [src/3D/ShaderFactory/Program.js:31](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L31)
+Defined in: [src/3D/ShaderFactory/Program.js:31](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Program.js#L31)
 
 #### Parameters
 
@@ -110,7 +86,7 @@ Defined in: [src/3D/ShaderFactory/Program.js:31](https://github.com/cjCoding-git
 
 > **addNode**(`node`): `void`
 
-Defined in: [src/3D/ShaderFactory/Program.js:17](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L17)
+Defined in: [src/3D/ShaderFactory/Program.js:17](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Program.js#L17)
 
 #### Parameters
 
@@ -128,7 +104,7 @@ Defined in: [src/3D/ShaderFactory/Program.js:17](https://github.com/cjCoding-git
 
 > **addVar**(`node`): `void`
 
-Defined in: [src/3D/ShaderFactory/Program.js:24](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/ShaderFactory/Program.js#L24)
+Defined in: [src/3D/ShaderFactory/Program.js:24](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/Program.js#L24)
 
 #### Parameters
 

@@ -6,7 +6,7 @@
 
 # Class: mat4
 
-Defined in: [src/Core/Matrix/mat4.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L2)
+Defined in: [src/Core/Matrix/mat4.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L2)
 
 ## Constructors
 
@@ -24,7 +24,7 @@ Defined in: [src/Core/Matrix/mat4.js:2](https://github.com/cjCoding-git/GameLib/
 
 > `static` **EPSILON**: `number` = `1e-6`
 
-Defined in: [src/Core/Matrix/mat4.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L6)
+Defined in: [src/Core/Matrix/mat4.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L6)
 
 ## Methods
 
@@ -32,7 +32,7 @@ Defined in: [src/Core/Matrix/mat4.js:6](https://github.com/cjCoding-git/GameLib/
 
 > **varructor**(): `void`
 
-Defined in: [src/Core/Matrix/mat4.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L3)
+Defined in: [src/Core/Matrix/mat4.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L3)
 
 #### Returns
 
@@ -44,7 +44,7 @@ Defined in: [src/Core/Matrix/mat4.js:3](https://github.com/cjCoding-git/GameLib/
 
 > `static` **blank**(): `Float32Array`\<`ArrayBuffer`\>
 
-Defined in: [src/Core/Matrix/mat4.js:7](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L7)
+Defined in: [src/Core/Matrix/mat4.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L7)
 
 #### Returns
 
@@ -56,7 +56,7 @@ Defined in: [src/Core/Matrix/mat4.js:7](https://github.com/cjCoding-git/GameLib/
 
 > `static` **create**(`out?`): `Float32Array`\<`ArrayBuffer`\>
 
-Defined in: [src/Core/Matrix/mat4.js:10](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L10)
+Defined in: [src/Core/Matrix/mat4.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L10)
 
 #### Parameters
 
@@ -74,7 +74,7 @@ Defined in: [src/Core/Matrix/mat4.js:10](https://github.com/cjCoding-git/GameLib
 
 > `static` **invert**(`out`, `a`): `any`
 
-Defined in: [src/Core/Matrix/mat4.js:120](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L120)
+Defined in: [src/Core/Matrix/mat4.js:120](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L120)
 
 #### Parameters
 
@@ -96,7 +96,7 @@ Defined in: [src/Core/Matrix/mat4.js:120](https://github.com/cjCoding-git/GameLi
 
 > `static` **multiply**(`out`, `a`, `b`): `any`
 
-Defined in: [src/Core/Matrix/mat4.js:17](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L17)
+Defined in: [src/Core/Matrix/mat4.js:17](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L17)
 
 #### Parameters
 
@@ -122,7 +122,7 @@ Defined in: [src/Core/Matrix/mat4.js:17](https://github.com/cjCoding-git/GameLib
 
 > `static` **perspective**(`out`, `fovy`, `aspect`, `near`, `far`): `any`
 
-Defined in: [src/Core/Matrix/mat4.js:158](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L158)
+Defined in: [src/Core/Matrix/mat4.js:158](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L158)
 
 #### Parameters
 
@@ -156,7 +156,7 @@ Defined in: [src/Core/Matrix/mat4.js:158](https://github.com/cjCoding-git/GameLi
 
 > `static` **rotateX**(`out`, `a`, `rad`): `any`
 
-Defined in: [src/Core/Matrix/mat4.js:42](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L42)
+Defined in: [src/Core/Matrix/mat4.js:42](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L42)
 
 #### Parameters
 
@@ -182,7 +182,7 @@ Defined in: [src/Core/Matrix/mat4.js:42](https://github.com/cjCoding-git/GameLib
 
 > `static` **rotateY**(`out`, `a`, `rad`): `any`
 
-Defined in: [src/Core/Matrix/mat4.js:61](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L61)
+Defined in: [src/Core/Matrix/mat4.js:61](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L61)
 
 #### Parameters
 
@@ -208,7 +208,7 @@ Defined in: [src/Core/Matrix/mat4.js:61](https://github.com/cjCoding-git/GameLib
 
 > `static` **rotateZ**(`out`, `a`, `rad`): `any`
 
-Defined in: [src/Core/Matrix/mat4.js:80](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L80)
+Defined in: [src/Core/Matrix/mat4.js:80](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L80)
 
 #### Parameters
 
@@ -234,7 +234,7 @@ Defined in: [src/Core/Matrix/mat4.js:80](https://github.com/cjCoding-git/GameLib
 
 > `static` **scale**(`out`, `a`, `v`): `any`
 
-Defined in: [src/Core/Matrix/mat4.js:99](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L99)
+Defined in: [src/Core/Matrix/mat4.js:99](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L99)
 
 #### Parameters
 
@@ -260,7 +260,7 @@ Defined in: [src/Core/Matrix/mat4.js:99](https://github.com/cjCoding-git/GameLib
 
 > `static` **translate**(`out`, `a`, `v`): `any`
 
-Defined in: [src/Core/Matrix/mat4.js:31](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L31)
+Defined in: [src/Core/Matrix/mat4.js:31](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L31)
 
 #### Parameters
 
@@ -286,7 +286,7 @@ Defined in: [src/Core/Matrix/mat4.js:31](https://github.com/cjCoding-git/GameLib
 
 > `static` **transpose**(`out`, `a`): `any`
 
-Defined in: [src/Core/Matrix/mat4.js:111](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/Core/Matrix/mat4.js#L111)
+Defined in: [src/Core/Matrix/mat4.js:111](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Matrix/mat4.js#L111)
 
 #### Parameters
 

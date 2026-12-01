@@ -6,7 +6,7 @@
 
 # Class: GLBLoader
 
-Defined in: [src/3D/Geometry/ModelLoaders/GLBLoader.js:2](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/ModelLoaders/GLBLoader.js#L2)
+Defined in: [src/3D/Geometry/ModelLoaders/GLBLoader.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/ModelLoaders/GLBLoader.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Geometry/ModelLoaders/GLBLoader.js:2](https://github.com/cjC
 
 > **new GLBLoader**(): `GLBLoader`
 
-Defined in: [src/3D/Geometry/ModelLoaders/GLBLoader.js:3](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/ModelLoaders/GLBLoader.js#L3)
+Defined in: [src/3D/Geometry/ModelLoaders/GLBLoader.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/ModelLoaders/GLBLoader.js#L3)
 
 #### Returns
 
@@ -26,7 +26,7 @@ Defined in: [src/3D/Geometry/ModelLoaders/GLBLoader.js:3](https://github.com/cjC
 
 > `static` **load**(`url`, `options?`): `void`
 
-Defined in: [src/3D/Geometry/ModelLoaders/GLBLoader.js:6](https://github.com/cjCoding-git/GameLib/blob/294c844fca85e7316e56841547450fff188e51f9/src/3D/Geometry/ModelLoaders/GLBLoader.js#L6)
+Defined in: [src/3D/Geometry/ModelLoaders/GLBLoader.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/ModelLoaders/GLBLoader.js#L6)
 
 #### Parameters
 
