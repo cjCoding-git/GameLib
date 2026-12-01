@@ -3,7 +3,10 @@
   "entryPoints": ["src"],
   "entryPointStrategy": "expand",
   "out": "docs/API",
-  "plugin": ["typedoc-plugin-markdown"],
+  "plugin": [
+    "typedoc-plugin-markdown",
+    "./typedoc-property-filter.mjs"
+  ],
   "entryFileName": "README.md",
   "readme": "none",
   "compilerOptions": {
