@@ -15,21 +15,21 @@ The core engine includes common code like input and audio.
 
 [Getting Started](Core/GETTING_STARTED.md)
 
-[API Docs](API/Core/README.md)
+[API Docs](API/Core)
 
 ## 2D Engine
 The 2D engine is the part of the game engine for creating graphics with the 2D canvas API.
 
 [Getting Started](2D/GETTING_STARTED.md)
 
-[API Docs](API/2D/README.md)
+[API Docs](API/2D)
 
 ## 3D Engine
 The 3D engine makes WebGL development significantly easier.
 
 [Getting Started](3D/GETTING_STARTED.md)
 
-[API Docs](API/3D/README.md)
+[API Docs](API/3D)
 
 ## Demos
 - **Rotating Cube:** Download and open [rotating-cube.html](../demos/rotating-cube.html). Can run on file:// URLs without a web server.
