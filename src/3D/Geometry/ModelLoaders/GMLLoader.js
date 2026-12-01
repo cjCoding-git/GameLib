@@ -24,9 +24,17 @@ class GMLLoader {
       throw new GameLibCore.Error("GMLLoader.createGroup expects a parsed GML model.");
     }
     const group = new Group(gameLib, scene);
+    // Reuse materials for meshes with the same color within this model only.
+    const materials = new Map();
     for (const meshData of model.meshes) {
-      const material = new Material(gameLib);
-      material.setColor(meshData.material?.color || [1, 1, 1, 1]);
+      const color = Array.from(meshData.material?.color || [1, 1, 1, 1]);
+      const materialKey = JSON.stringify(color);
+      let material = materials.get(materialKey);
+      if (!material) {
+        material = new Material(gameLib);
+        material.setColor(color);
+        materials.set(materialKey, material);
+      }
       const mesh = new Mesh(gameLib, scene, {
         positions: meshData.positions,
         normals: meshData.normals,
@@ -78,7 +86,11 @@ class GMLLoader {
       const color = readFloat32Array(4), positions = readFloat32Array(vertexCount * 3), normals = readFloat32Array(vertexCount * 3), uv = readFloat32Array(vertexCount * 2);
       ensure(indexCount * 4);
       const indices = new Uint32Array(indexCount);
-      for (let i = 0; i < indexCount; i++) { const index = readUint32(); if (index >= vertexCount) throw new GameLibCore.Error(`GML1 mesh ${meshIndex} contains an out-of-range index.`); indices[i] = index; }
+      for (let i = 0; i < indexCount; i++) {
+        const index = readUint32();
+        if (index >= vertexCount) throw new GameLibCore.Error(`GML1 mesh ${meshIndex} contains an out-of-range index.`);
+        indices[i] = index;
+      }
       meshes.push({ name, positions, normals, uv, indices, material: { color } });
     }
     if (offset !== view.byteLength) throw new GameLibCore.Error("Unexpected trailing bytes in GML1 model data.");
