@@ -1,0 +1,12 @@
+{
+  "$schema": "https://typedoc.org",
+  "entryPoints": ["src/**/*.js"],
+  "out": "docs/api",
+  "plugin": ["typedoc-plugin-markdown"],
+  "entryFileName": "README.md",
+  "readme": "none",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": false
+  }
+}
