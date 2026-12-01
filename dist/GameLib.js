@@ -4769,9 +4769,16 @@ ${nodesText}`;
         throw new GameLibCore2.Error("GMLLoader.createGroup expects a parsed GML model.");
       }
       const group = new Group(gameLib, scene);
+      const materials = /* @__PURE__ */ new Map();
       for (const meshData of model.meshes) {
-        const material = new Material(gameLib);
-        material.setColor(meshData.material?.color || [1, 1, 1, 1]);
+        const color = Array.from(meshData.material?.color || [1, 1, 1, 1]);
+        const materialKey = JSON.stringify(color);
+        let material = materials.get(materialKey);
+        if (!material) {
+          material = new Material(gameLib);
+          material.setColor(color);
+          materials.set(materialKey, material);
+        }
         const mesh = new Mesh(gameLib, scene, {
           positions: meshData.positions,
           normals: meshData.normals,
