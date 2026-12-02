@@ -1439,6 +1439,8 @@
     }
     send(event) {
       console.log("[GameLib] Sending event:", event);
+      var eventString = JSON.stringify({ type: EVENT, data: event });
+      this._socket.send(eventString);
     }
   };
 
