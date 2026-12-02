@@ -1,3 +1,4 @@
+import { Utils } from "../Utils.js"
 // Protocol for reporting game analytics to global server
 import { GlobalCollector } from "./GlobalCollector.js"
 // Base event type class
@@ -12,7 +13,8 @@ import { CustomCollector } from "./CustomCollector.js"
 import { GlobalHooks } from "./GlobalHooks.js"
 class Analytics {
   constructor() {
-    this._globalCollector = new GlobalCollector();
+    this._sessionId = Utils.getRandomValues(256);
+    this._globalCollector = new GlobalCollector(this._sessionId);
     this._globalHooks = new GlobalHooks(this._globalCollector);
     this._config = null;
     this.customCollector = null;
