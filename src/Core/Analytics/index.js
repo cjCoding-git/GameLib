@@ -18,6 +18,7 @@ class Analytics {
     this.customCollector = null;
   }
   setConfig(config) {
+    this._globalCollector.setConfig(config);
     this._config = config;
   }
   _reportGlobalEvent(event) {
