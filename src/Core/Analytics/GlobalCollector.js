@@ -17,7 +17,9 @@ class GlobalCollector {
   _processQueue() {
     if(this._socket.readyState === 1) {
       var item = this._eventQueue.shift();
-      this._socket.send(item);
+      if(typeof item !== "undefined") {
+        this._socket.send(item);
+      }
     }
   }
   send(event) {
