@@ -39,7 +39,7 @@ void main() {
     starHash(starCell + vec3(17.0, 3.0, 11.0)),
     starHash(starCell + vec3(5.0, 19.0, 7.0))
   ) - 0.5;
-  float starRadius = mix(0.08, 0.20, starHash(starCell + vec3(13.0, 23.0, 29.0)));
+  float starRadius = mix(0.20, 0.32, starHash(starCell + vec3(13.0, 23.0, 29.0)));
   vec2 cellPosition = fract(dir.xy * 240.0) - 0.5;
   float starShape = 1.0 - smoothstep(starRadius - 0.025, starRadius + 0.025, length(cellPosition - starOffset));
   float stars = step(0.995, starRandom) * starShape * uNightFactor;
