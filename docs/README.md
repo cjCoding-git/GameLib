@@ -1,6 +1,8 @@
 # GameLib Documentation
 GameLib has multiple components, each with a different API.
 
+[Full API Docs](API/Readme.md)
+
 ## Loading GameLib
 GameLib can be hosted from your own server, inlined in the page, or loaded from a CDN. There are two different versions provided:
 - **Unminified:** Good for writing a game, still has all variable and parameter names intact.
