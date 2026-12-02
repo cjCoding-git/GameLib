@@ -12,6 +12,9 @@ class GlobalCollector {
   get sessionId() {
     return this._sessionId;
   }
+  send(event) {
+    console.log("[GameLib] Sending event:", event);
+  }
 }
 export {
   GlobalCollector
