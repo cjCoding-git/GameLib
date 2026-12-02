@@ -36,6 +36,24 @@ class Utils {
   static UUID() {
     return crypto.randomUUID();
   }
+  static getGraphicsSupport() {
+    const canvas = document.createElement('canvas');
+    var hasContext = (type) => {
+      try {
+        return !!(canvas.getContext && canvas.getContext(type));
+      } catch (e) {
+        return false;
+      }
+    };
+    return {
+      canvas2d: hasContext('2d'),
+      webgl1: !!window.WebGLRenderingContext && (hasContext('webgl') || hasContext('experimental-webgl')),
+      webgl2: !!window.WebGL2RenderingContext && hasContext('webgl2'),
+      offscreenCanvas: typeof OffscreenCanvas !== 'undefined',
+      webgpu: 'gpu' in navigator,
+      htmlInCanvas: 'content' in canvas && typeof canvas.drawElementImage === 'function'
+    };
+  }
 }
 export {
   Utils
