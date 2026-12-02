@@ -30,6 +30,7 @@ class GameLib extends GameLibCore.GameLibBase {
       this._lastTimestampMS = Date.now();
       this._deltaTime = 0;
       this.fps = 0;
+      this.analytics = new GameLibCore.Analytics();
       this.registerMainloop();
       this._gl.clearColor(...this._clearColor);
       GameLib3D.GameLib._instance = this;
