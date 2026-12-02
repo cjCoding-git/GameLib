@@ -1,7 +1,7 @@
 import { Event } from "../Event.js"
 class LoadFinished extends Event {
   constructor() {
-    super();
+    super("LoadFinished");
   }
 }
 export {
