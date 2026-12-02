@@ -9,13 +9,10 @@ class GlobalHooks {
     this._collector.send(event);
   }
   report(eventId) {
-    if(eventId === "loadFinished") {
-      this._report(new EventTypes.LoadFinish());
-    } else if(eventId === "loadStarted") {
-      this._report(new EventTypes.LoadStart());
-    }
+    if (eventId === "loadFinished") this._report(new EventTypes.LoadFinish());
+    else if (eventId === "loadStarted") this._report(new EventTypes.LoadStart());
+    else if (eventId instanceof EventTypes.ConfigChanged) this._report(eventId);
+    else if (eventId instanceof EventTypes.EngineError) this._report(eventId);
   }
 }
-export {
-  GlobalHooks
-}
+export { GlobalHooks }
