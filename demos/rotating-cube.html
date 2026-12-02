@@ -29,7 +29,7 @@
                 window.gl.setCamera(camera);
                 window.mouseSensitivity = 0.002;
                 window.addEventListener('mousemove', function(event) {
-                    if (document.pointerLockElement !== window.canvas) return;
+                    if (document.pointerLockElement == null) return;
 
                     window.camera.transform.rotate(
                         event.movementY * window.mouseSensitivity,
