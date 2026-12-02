@@ -54,6 +54,11 @@ class Utils {
       htmlInCanvas: 'content' in canvas && typeof canvas.drawElementImage === 'function'
     };
   }
+  static getRandomValues(length) {
+    var values = new Uint32Array(length);
+    crypto.getRandomValues(values);
+    return Array.from(values);
+  }
 }
 export {
   Utils
