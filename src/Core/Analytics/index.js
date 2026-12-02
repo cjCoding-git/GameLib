@@ -24,8 +24,8 @@ class Analytics {
     this._config = config;
     this._reportGlobalEvent(new EventTypes.ConfigChanged(config));
   }
-  _reportGlobalEvent(event) {
-    this._globalHooks.report(event);
+  _reportGlobalEvent(eventId) {
+    this._globalHooks.report(eventId);
   }
   static GlobalCollector = GlobalCollector;
   static Event = Event;
