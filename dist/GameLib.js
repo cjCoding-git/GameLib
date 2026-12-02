@@ -1440,33 +1440,69 @@
 
   // src/Core/Analytics/GlobalCollector.js
   var SOCKET_URL = "wss://gamelib.jagercha000.workers.dev/analytics";
+  var MAX_QUEUE_SIZE = 200;
   var GlobalCollector = class {
     constructor(sessionId) {
       this._sessionId = sessionId;
-      this._config = null;
-      this._socketURL = SOCKET_URL;
-      this._socket = new WebSocket(this._socketURL);
+      this._socket = null;
       this._eventQueue = [];
-      setInterval(this._processQueue.bind(this), 1e3);
-    }
-    _setConfig(config) {
-      this._config = config;
+      this._closed = false;
+      this._retryDelay = 1e3;
+      this._connect();
     }
     get sessionId() {
       return this._sessionId;
     }
-    _processQueue() {
-      if (this._socket.readyState === 1) {
-        var item = this._eventQueue.shift();
-        if (typeof item !== "undefined") {
-          this._socket.send(item);
-        }
+    _setConfig(config) {
+      this._config = config;
+    }
+    _connect() {
+      if (this._closed || typeof WebSocket !== "function") return;
+      try {
+        this._socket = new WebSocket(SOCKET_URL);
+        this._socket.addEventListener("open", () => {
+          this._retryDelay = 1e3;
+          while (this._eventQueue.length && this._socket.readyState === WebSocket.OPEN) {
+            this._socket.send(this._eventQueue.shift());
+          }
+        });
+        this._socket.addEventListener("close", () => this._scheduleReconnect());
+        this._socket.addEventListener("error", () => {
+          try {
+            this._socket.close();
+          } catch (error) {
+          }
+        });
+      } catch (error) {
+        this._scheduleReconnect();
       }
     }
+    _scheduleReconnect() {
+      if (this._closed || this._reconnectTimer) return;
+      const delay = this._retryDelay;
+      this._retryDelay = Math.min(this._retryDelay * 2, 3e4);
+      this._reconnectTimer = setTimeout(() => {
+        this._reconnectTimer = null;
+        this._connect();
+      }, delay);
+    }
     send(event) {
-      console.log("[GameLib] Sending event:", event);
-      var eventString = JSON.stringify({ type: "EVENT", data: event });
-      this._eventQueue.push(eventString);
+      try {
+        const message = JSON.stringify({ type: "EVENT", data: event });
+        if (this._socket && this._socket.readyState === WebSocket.OPEN) {
+          this._socket.send(message);
+        } else if (this._eventQueue.length < MAX_QUEUE_SIZE) {
+          this._eventQueue.push(message);
+        }
+      } catch (error) {
+      }
+    }
+    close() {
+      this._closed = true;
+      if (this._reconnectTimer) clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = null;
+      this._eventQueue.length = 0;
+      if (this._socket) this._socket.close();
     }
   };
 
@@ -1514,6 +1550,24 @@
     }
   };
 
+  // src/Core/Analytics/EventTypes/CustomEvent.js
+  var CustomEvent = class extends Event {
+    constructor(name, properties = {}) {
+      super("CustomEvent");
+      this.eventName = name;
+      this.properties = properties;
+    }
+  };
+
+  // src/Core/Analytics/EventTypes/EngineError.js
+  var EngineError = class extends Event {
+    constructor(error, component = "engine") {
+      super("EngineError");
+      this.component = component;
+      this.message = error && error.message ? String(error.message).slice(0, 1e3) : String(error).slice(0, 1e3);
+    }
+  };
+
   // src/Core/Analytics/EventTypes/index.js
   var EventTypes = class {
     constructor() {
@@ -1523,17 +1577,70 @@
     static LoadFinish = LoadFinish;
     static LoadStart = LoadStart;
     static ConfigChanged = ConfigChanged;
+    static CustomEvent = CustomEvent;
+    static EngineError = EngineError;
   };
 
   // src/Core/Analytics/Config.js
   var Config = class {
-    constructor() {
+    constructor(options = {}) {
+      if (typeof options === "string") options = { gameName: options };
+      const gameName = typeof options.gameName === "string" ? options.gameName.trim() : "";
+      const customServer = typeof options.customServer === "string" ? options.customServer.trim() : "";
+      if (!gameName) throw new TypeError("Analytics.Config requires a non-empty gameName.");
+      if (!customServer) throw new TypeError("Analytics.Config requires a customServer URL.");
+      let parsed;
+      try {
+        parsed = new URL(customServer);
+      } catch (error) {
+        throw new TypeError("Analytics.Config customServer must be a valid URL.");
+      }
+      if (parsed.protocol !== "ws:" && parsed.protocol !== "wss:") {
+        throw new TypeError("Analytics.Config customServer must use ws:// or wss://.");
+      }
+      if (parsed.username || parsed.password) throw new TypeError("Do not put credentials in customServer.");
+      this.gameName = gameName;
+      this.customServer = parsed.toString();
     }
   };
 
   // src/Core/Analytics/CustomCollector.js
   var CustomCollector = class {
-    constructor() {
+    constructor(config, sessionId) {
+      this._config = config;
+      this._sessionId = sessionId;
+      this._queue = [];
+      this._socket = null;
+      this._connect();
+    }
+    _connect() {
+      if (typeof WebSocket !== "function") return;
+      try {
+        this._socket = new WebSocket(this._config.customServer);
+        this._socket.addEventListener("open", () => {
+          this._socket.send(JSON.stringify({ type: "CONNECT", protocol: "gamelib-analytics-v1", gameName: this._config.gameName, sessionId: this._sessionId }));
+          while (this._queue.length && this._socket.readyState === WebSocket.OPEN) this._socket.send(this._queue.shift());
+        });
+      } catch (error) {
+        this._socket = null;
+      }
+    }
+    send(event) {
+      const message = JSON.stringify({ type: "EVENT", protocol: "gamelib-analytics-v1", gameName: this._config.gameName, sessionId: this._sessionId, data: event });
+      if (this._socket && this._socket.readyState === WebSocket.OPEN) {
+        try {
+          this._socket.send(message);
+          return true;
+        } catch (error) {
+        }
+      }
+      if (this._queue.length < 100) this._queue.push(message);
+      return false;
+    }
+    close() {
+      this._queue.length = 0;
+      if (this._socket) this._socket.close();
+      this._socket = null;
     }
   };
 
@@ -1548,30 +1655,48 @@
       this._collector.send(event);
     }
     report(eventId) {
-      if (eventId === "loadFinished") {
-        this._report(new EventTypes.LoadFinish());
-      } else if (eventId === "loadStarted") {
-        this._report(new EventTypes.LoadStart());
-      }
+      if (eventId === "loadFinished") this._report(new EventTypes.LoadFinish());
+      else if (eventId === "loadStarted") this._report(new EventTypes.LoadStart());
+      else if (eventId instanceof EventTypes.ConfigChanged) this._report(eventId);
+      else if (eventId instanceof EventTypes.EngineError) this._report(eventId);
     }
   };
 
   // src/Core/Analytics/index.js
   var Analytics = class {
     constructor() {
-      this._sessionId = Utils.getRandomString(256);
+      this._sessionId = Utils.getRandomString(40);
       this._globalCollector = new GlobalCollector(this._sessionId);
       this._globalHooks = new GlobalHooks(this._globalCollector);
       this._config = null;
       this.customCollector = null;
     }
     setConfig(config) {
-      this._globalCollector._setConfig(config);
-      this._config = config;
-      this._reportGlobalEvent(new EventTypes.ConfigChanged(config));
+      const validatedConfig = config instanceof Config ? config : new Config(config);
+      if (this.customCollector) this.customCollector.close();
+      this._config = validatedConfig;
+      this._globalCollector._setConfig(validatedConfig);
+      this.customCollector = new CustomCollector(validatedConfig, this._sessionId);
+      this._reportGlobalEvent(new EventTypes.ConfigChanged(validatedConfig));
+      return this;
+    }
+    reportCustomEvent(name, properties = {}) {
+      if (!this._config || !this.customCollector) throw new Error("Custom analytics requires setConfig({ gameName, customServer }) first.");
+      if (typeof name !== "string" || !/^[a-zA-Z0-9_.-]{1,100}$/.test(name)) throw new TypeError("Invalid custom event name.");
+      if (!properties || typeof properties !== "object" || Array.isArray(properties)) throw new TypeError("Custom event properties must be an object.");
+      const event = new EventTypes.CustomEvent(name, properties);
+      event.sessionId = this._sessionId;
+      return this.customCollector.send(event);
+    }
+    reportEngineError(error, component = "engine") {
+      this._reportGlobalEvent(new EventTypes.EngineError(error, component));
     }
     _reportGlobalEvent(eventId) {
       this._globalHooks.report(eventId);
+    }
+    close() {
+      this._globalCollector.close();
+      if (this.customCollector) this.customCollector.close();
     }
     static GlobalCollector = GlobalCollector;
     static Event = Event;
