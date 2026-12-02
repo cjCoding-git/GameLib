@@ -1,4 +1,6 @@
-class Config {}
+class Config {
+  constructor() {}
+}
 export {
   Config
 }
