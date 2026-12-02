@@ -1,7 +1,7 @@
 # GameLib Documentation
 GameLib has multiple components, each with a different API.
 
-[Full API Docs](API/Readme.md)
+[Full API Docs](API/README.md)
 
 ## Loading GameLib
 GameLib can be hosted from your own server, inlined in the page, or loaded from a CDN. There are two different versions provided:
