@@ -13,7 +13,7 @@ import { GlobalHooks } from "./GlobalHooks.js"
 class Analytics {
   constructor() {
     this._globalCollector = new GlobalCollector();
-    this._globalHooks = new GlobalHooks(this.globalCollector);
+    this._globalHooks = new GlobalHooks(this._globalCollector);
     this._config = null;
     this.customCollector = null;
   }
