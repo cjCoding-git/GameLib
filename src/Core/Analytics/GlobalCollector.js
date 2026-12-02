@@ -6,6 +6,9 @@ class GlobalCollector {
     this._socketURL = SOCKET_URL;
     this._socket = new WebSocket(this._socketURL);
   }
+  _setConfig(config) {
+    this._config = config;
+  }
   get sessionId() {
     return this._sessionId;
   }
