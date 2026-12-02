@@ -216,6 +216,7 @@ class GameLib extends GameLibCore.GameLibBase {
   }
   setScene(scene) {
     this._scene = scene;
+    if(this._scene === "loading") this.analytics._reportGlobalEvent("loadStarted");
   }
   listen(type, callback) {
     if(!this._listeners[type]) this._listeners[type] = [];
