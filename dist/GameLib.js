@@ -1399,6 +1399,68 @@
     static mat4 = mat4;
   };
 
+  // src/Core/Analytics/GlobalCollector.js
+  var GlobalCollector = class {
+    constructor() {
+    }
+  };
+
+  // src/Core/Analytics/Event.js
+  var Event = class {
+    constructor() {
+    }
+  };
+
+  // src/Core/Analytics/EventTypes/index.js
+  var EventTypes = class {
+    constructor() {
+      throw new GameLibError("Class EventTypes may not be constructed!");
+    }
+  };
+
+  // src/Core/Analytics/Config.js
+  var Config = class {
+    constructor() {
+    }
+  };
+
+  // src/Core/Analytics/CustomCollector.js
+  var CustomCollector = class {
+    constructor() {
+    }
+  };
+
+  // src/Core/Analytics/GlobalHooks.js
+  var GlobalHooks = class {
+    constructor(collector) {
+      this._collector = collector;
+    }
+    report(event) {
+    }
+  };
+
+  // src/Core/Analytics/index.js
+  var Analytics = class {
+    constructor() {
+      this._globalCollector = new GlobalCollector();
+      this._globalHooks = new GlobalHooks(this.globalCollector);
+      this._config = null;
+      this.customCollector = null;
+    }
+    setConfig(config) {
+      this._config = config;
+    }
+    _reportGlobalEvent(event) {
+      this._globalHooks.report(event);
+    }
+    static GlobalCollector = GlobalCollector;
+    static Event = Event;
+    static EventTypes = EventTypes;
+    static Config = Config;
+    static CustomCollector = CustomCollector;
+    static GlobalEventHooks = GlobalEventHooks;
+  };
+
   // src/Core/index.js
   var GameLibCore2 = class {
     constructor() {
@@ -1415,6 +1477,7 @@
     static Multiplayer = Multiplayer;
     static AssetManager = AssetManager;
     static Matrix = Matrix;
+    static Analytics = Analytics;
   };
 
   // src/2D/Coord.js
@@ -1749,6 +1812,7 @@
         this._listeners = {};
         this._lastTimestamp = GameLibCore2.Utils.getPreciseTimestamp();
         this.fps = 0;
+        this.analytics = new GameLibCore2.Analytics();
         this.registerMainloop();
         _GameLib._instance = this;
       }
@@ -3815,6 +3879,7 @@ ${nodesText}`;
         this._lastTimestampMS = Date.now();
         this._deltaTime = 0;
         this.fps = 0;
+        this.analytics = new GameLibCore2.Analytics();
         this.registerMainloop();
         this._gl.clearColor(...this._clearColor);
         GameLib3D.GameLib._instance = this;
