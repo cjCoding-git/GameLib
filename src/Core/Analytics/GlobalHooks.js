@@ -10,9 +10,9 @@ class GlobalHooks {
   }
   report(eventId) {
     if(eventId === "loadFinished") {
-      this._report(new EventTypes.LoadFinished());
+      this._report(new EventTypes.LoadFinish());
     } else if(eventId === "loadStarted") {
-      this._report(new EventTypes.LoadStarted());
+      this._report(new EventTypes.LoadStart());
     }
   }
 }
