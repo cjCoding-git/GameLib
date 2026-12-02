@@ -28,7 +28,7 @@ class Analytics {
   static EventTypes = EventTypes;
   static Config = Config;
   static CustomCollector = CustomCollector;
-  static GlobalEventHooks = GlobalEventHooks;
+  static GlobalHooks = GlobalHooks;
 }
 export {
   Analytics
