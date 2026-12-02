@@ -59,6 +59,22 @@ class Utils {
     crypto.getRandomValues(values);
     return Array.from(values);
   }
+  static getRandomString(length) {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    const charLen = chars.length;
+    const maxValidByte = 256 - (256 % charLen);
+    let result = '';
+    const buffer = new Uint8Array(length);
+    while (result.length < length) {
+      crypto.getRandomValues(buffer);
+      for (let i = 0; i < buffer.length && result.length < length; i++) {
+        if (buffer[i] < maxValidByte) {
+          result += chars[buffer[i] % charLen];
+        }
+      }
+    }
+    return result;
+  }
 }
 export {
   Utils
