@@ -5,6 +5,8 @@ class GlobalCollector {
     this._config = null;
     this._socketURL = SOCKET_URL;
     this._socket = new WebSocket(this._socketURL);
+    this._eventQueue = [];
+    setInterval(this._processQueue.bind(this), 1000);
   }
   _setConfig(config) {
     this._config = config;
@@ -12,10 +14,16 @@ class GlobalCollector {
   get sessionId() {
     return this._sessionId;
   }
+  _processQueue() {
+    if(this._socket.readyState === 1) {
+      var item = this._eventQueue.shift();
+      this._socket.send(item);
+    }
+  }
   send(event) {
     console.log("[GameLib] Sending event:", event);
     var eventString = JSON.stringify({ type: "EVENT", data: event });
-    this._socket.send(eventString);
+    this._eventQueue.push(eventString);
   }
 }
 export {
