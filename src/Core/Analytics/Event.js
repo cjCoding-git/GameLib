@@ -6,7 +6,8 @@ class Event {
     this.timestamp = Date.now();
     this.browser = {
       userAgent: navigator.userAgent,
-      platform: navigator.platform
+      platform: navigator.platform,
+      graphicsSupport: Utils.getGraphicsSupport()
     };
   }
 }
