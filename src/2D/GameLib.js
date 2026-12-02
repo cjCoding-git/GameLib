@@ -35,6 +35,7 @@ class GameLib extends GameLibCore.GameLibBase {
       this._listeners = {};
       this._lastTimestamp = GameLibCore.Utils.getPreciseTimestamp();
       this.fps = 0;
+      this.analytics = new GameLibCore.Analytics();
       this.registerMainloop();
       GameLib._instance = this;
     }
