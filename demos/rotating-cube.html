@@ -3,7 +3,7 @@
     <head>
         <meta charset="UTF-8" />
         <title>Rotating Cube</title>
-        <script src="https://cdn.jsdelivr.net/npm/@cjcoding-git/gamelib@latest"></script>
+        <script src="https://cdn.jsdelivr.net/gh/cjCoding-git/GameLib@1a47a1e/dist/GameLib.min.js"></script>
         <meta name="viewport" content="width=device-width,initial-scale=1.0" />
         <style>
             html, body {
@@ -27,7 +27,7 @@
                 window.camera = new GameLib3D.Camera();
                 window.camera.transform.translate(0, 0, 3);
                 window.gl.setCamera(camera);
-                window.sky = new GameLib3D.Sky.Gradient(window.gl);
+                window.sky = new GameLib3D.Sky.Gradient(window.gl, { timeScale: 1 });
                 window.sky.sunDirection = [-1.0, 3.0, -10.0];
                 window.sky.sunColor = [1.0, 0.6, 0.075];
                 window.sky.groundColor = [0.0, 0.0, 0.25];
@@ -39,14 +39,16 @@
                 window.boxMat.setMetallic(1.0);
                 window.boxMesh = new GameLib3D.Mesh(window.gl, "init", window.boxGeo, window.boxMat);
                 window.boxMesh.update = function() {
-                    window.boxMesh.transform.rotate(0.01, 0.01, 0.01);
+                    window.boxMesh.transform.rotate(window.gl.normalizeSpeed(0.01), window.gl.normalizeSpeed(0.01), window.gl.normalizeSpeed(0.01));
                 };
                 window.shapeGroup.addObject(window.boxMesh);
                 window.pyramidGeo = new GameLib3D.Geometry.Pyramid(0.5, 0.5, 0.5, 6);
                 window.pyramidMat = new GameLib3D.Material(window.gl);
                 window.pyramidMat.setColor([0, 1, 0, 1]);
+                window.pyramidMat.setMetallic(0.75);
                 window.pyramidMesh = new GameLib3D.Mesh(window.gl, "init", window.pyramidGeo, window.pyramidMat);
                 window.pyramidMesh.transform.translate(0, 0, 1.5);
+                window.pyramidMesh.transform.rotate(1.5, 0, 0);
                 window.shapeGroup.addObject(window.pyramidMesh);
                 window.gl.addObject(window.shapeGroup);
                 window.ambientLight = new GameLib3D.Lighting.AmbientLight(window.gl, "init", new GameLib3D.Position(0, 0, 0), { intensity: 0.25, color: [0, 0, 1] });
