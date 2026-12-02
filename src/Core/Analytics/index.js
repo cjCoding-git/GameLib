@@ -20,8 +20,9 @@ class Analytics {
     this.customCollector = null;
   }
   setConfig(config) {
-    this._globalCollector.setConfig(config);
+    this._globalCollector._setConfig(config);
     this._config = config;
+    this._reportGlobalEvent(new EventTypes.ConfigChanged(config));
   }
   _reportGlobalEvent(event) {
     this._globalHooks.report(event);
