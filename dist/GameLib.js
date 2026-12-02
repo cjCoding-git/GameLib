@@ -1427,12 +1427,12 @@
   var GlobalCollector = class {
     constructor(sessionId) {
       this._sessionId = sessionId;
-      this._config = config;
+      this._config = null;
       this._socketURL = SOCKET_URL;
       this._socket = new WebSocket(this._socketURL);
     }
-    _setConfig(config2) {
-      this._config = config2;
+    _setConfig(config) {
+      this._config = config;
     }
     get sessionId() {
       return this._sessionId;
@@ -1480,9 +1480,9 @@
 
   // src/Core/Analytics/EventTypes/ConfigChanged.js
   var ConfigChanged = class extends Event {
-    constructor(config2) {
+    constructor(config) {
       super("ConfigChanged");
-      this.config = config2;
+      this.config = config;
     }
   };
 
@@ -1537,10 +1537,10 @@
       this._config = null;
       this.customCollector = null;
     }
-    setConfig(config2) {
-      this._globalCollector._setConfig(config2);
-      this._config = config2;
-      this._reportGlobalEvent(new EventTypes.ConfigChanged(config2));
+    setConfig(config) {
+      this._globalCollector._setConfig(config);
+      this._config = config;
+      this._reportGlobalEvent(new EventTypes.ConfigChanged(config));
     }
     _reportGlobalEvent(eventId) {
       this._globalHooks.report(eventId);
@@ -1790,11 +1790,11 @@
       logoHeight: 96,
       padding: 24
     };
-    static render(canvas, ctx, config2 = {}) {
+    static render(canvas, ctx, config = {}) {
       if (!canvas || !ctx) {
         return;
       }
-      var options = { ..._Loading.DEFAULT_CONFIG, ...config2 || {} };
+      var options = { ..._Loading.DEFAULT_CONFIG, ...config || {} };
       var width = canvas.width;
       var height = canvas.height;
       var centerX = width / 2;
@@ -2169,8 +2169,8 @@
     registerMainloop() {
       window.requestAnimationFrame(this.mainloop.bind(this));
     }
-    setLoadingScreen(config2) {
-      this._loadingScreen = config2;
+    setLoadingScreen(config) {
+      this._loadingScreen = config;
     }
     listen(type, callback) {
       if (!this._listeners[type]) this._listeners[type] = [];
@@ -3782,8 +3782,8 @@ ${nodesText}`;
       this.setConfig(this.config);
       this.update();
     }
-    setConfig(config2) {
-      this.config = config2;
+    setConfig(config) {
+      this.config = config;
     }
     update() {
       Loading.render(this.source, this.source.getContext("2d"), this.config);
@@ -3998,9 +3998,9 @@ ${nodesText}`;
     getSkybox() {
       return this._skybox;
     }
-    setLoadingConfig(config2) {
-      this._loadingConfig = config2;
-      this._uiLoading.setConfig(config2);
+    setLoadingConfig(config) {
+      this._loadingConfig = config;
+      this._uiLoading.setConfig(config);
     }
     static getContext(canvas, webgl2 = true) {
       if (webgl2) {
