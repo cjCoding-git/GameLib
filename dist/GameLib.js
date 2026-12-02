@@ -395,6 +395,29 @@
     static UUID() {
       return crypto.randomUUID();
     }
+    static getGraphicsSupport() {
+      const canvas = document.createElement("canvas");
+      var hasContext = (type) => {
+        try {
+          return !!(canvas.getContext && canvas.getContext(type));
+        } catch (e) {
+          return false;
+        }
+      };
+      return {
+        canvas2d: hasContext("2d"),
+        webgl1: !!window.WebGLRenderingContext && (hasContext("webgl") || hasContext("experimental-webgl")),
+        webgl2: !!window.WebGL2RenderingContext && hasContext("webgl2"),
+        offscreenCanvas: typeof OffscreenCanvas !== "undefined",
+        webgpu: "gpu" in navigator,
+        htmlInCanvas: "content" in canvas && typeof canvas.drawElementImage === "function"
+      };
+    }
+    static getRandomValues(length) {
+      var values = new Uint32Array(length);
+      crypto.getRandomValues(values);
+      return Array.from(values);
+    }
   };
 
   // src/Core/GameLibBase.js
@@ -1400,14 +1423,66 @@
   };
 
   // src/Core/Analytics/GlobalCollector.js
+  var SOCKET_URL = "wss://gamelib.jagercha000.workers.dev/analytics";
   var GlobalCollector = class {
-    constructor() {
+    constructor(sessionId) {
+      this._sessionId = sessionId;
+      this._config = config;
+      this._socketURL = SOCKET_URL;
+      this._socket = new WebSocket(this._socketURL);
+    }
+    _setConfig(config2) {
+      this._config = config2;
+    }
+    get sessionId() {
+      return this._sessionId;
+    }
+    send(event) {
+      console.log("[GameLib] Sending event:", event);
     }
   };
 
   // src/Core/Analytics/Event.js
   var Event = class {
+    constructor(name) {
+      this.sessionId = null;
+      this.id = Utils.UUID();
+      this.name = name;
+      this.timestamp = Date.now();
+      this.browser = {
+        userAgent: navigator.userAgent,
+        platform: navigator.platform,
+        graphicsSupport: Utils.getGraphicsSupport()
+      };
+    }
+  };
+
+  // src/Core/Analytics/EventTypes/CreateEngine.js
+  var CreateEngine = class extends Event {
     constructor() {
+      super("CreateEngine");
+    }
+  };
+
+  // src/Core/Analytics/EventTypes/LoadFinish.js
+  var LoadFinish = class extends Event {
+    constructor() {
+      super("LoadFinish");
+    }
+  };
+
+  // src/Core/Analytics/EventTypes/LoadStart.js
+  var LoadStart = class extends Event {
+    constructor() {
+      super("LoadStart");
+    }
+  };
+
+  // src/Core/Analytics/EventTypes/ConfigChanged.js
+  var ConfigChanged = class extends Event {
+    constructor(config2) {
+      super("ConfigChanged");
+      this.config = config2;
     }
   };
 
@@ -1416,6 +1491,10 @@
     constructor() {
       throw new GameLibError("Class EventTypes may not be constructed!");
     }
+    static CreateEngine = CreateEngine;
+    static LoadFinish = LoadFinish;
+    static LoadStart = LoadStart;
+    static ConfigChanged = ConfigChanged;
   };
 
   // src/Core/Analytics/Config.js
@@ -1434,24 +1513,37 @@
   var GlobalHooks = class {
     constructor(collector) {
       this._collector = collector;
+      this._report(new EventTypes.CreateEngine());
     }
-    report(event) {
+    _report(event) {
+      event.sessionId = this._collector.sessionId;
+      this._collector.send(event);
+    }
+    report(eventId) {
+      if (eventId === "loadFinished") {
+        this._report(new EventTypes.LoadFinish());
+      } else if (eventId === "loadStarted") {
+        this._report(new EventTypes.LoadStart());
+      }
     }
   };
 
   // src/Core/Analytics/index.js
   var Analytics = class {
     constructor() {
-      this._globalCollector = new GlobalCollector();
-      this._globalHooks = new GlobalHooks(this.globalCollector);
+      this._sessionId = Utils.getRandomValues(256);
+      this._globalCollector = new GlobalCollector(this._sessionId);
+      this._globalHooks = new GlobalHooks(this._globalCollector);
       this._config = null;
       this.customCollector = null;
     }
-    setConfig(config) {
-      this._config = config;
+    setConfig(config2) {
+      this._globalCollector._setConfig(config2);
+      this._config = config2;
+      this._reportGlobalEvent(new EventTypes.ConfigChanged(config2));
     }
-    _reportGlobalEvent(event) {
-      this._globalHooks.report(event);
+    _reportGlobalEvent(eventId) {
+      this._globalHooks.report(eventId);
     }
     static GlobalCollector = GlobalCollector;
     static Event = Event;
@@ -1698,11 +1790,11 @@
       logoHeight: 96,
       padding: 24
     };
-    static render(canvas, ctx, config = {}) {
+    static render(canvas, ctx, config2 = {}) {
       if (!canvas || !ctx) {
         return;
       }
-      var options = { ..._Loading.DEFAULT_CONFIG, ...config || {} };
+      var options = { ..._Loading.DEFAULT_CONFIG, ...config2 || {} };
       var width = canvas.width;
       var height = canvas.height;
       var centerX = width / 2;
@@ -1876,6 +1968,7 @@
     setScene(scene) {
       this._scene = scene;
       _GameLib.cursor("default");
+      if (this._scene === "loading") this.analytics._reportGlobalEvent("loadStarted");
     }
     getScene() {
       return this._scene;
@@ -1982,6 +2075,7 @@
     }
     stopLoading() {
       this._scene = "init";
+      this.analytics._reportGlobalEvent("loadFinished");
     }
     update() {
       if (!this._active) {
@@ -2075,8 +2169,8 @@
     registerMainloop() {
       window.requestAnimationFrame(this.mainloop.bind(this));
     }
-    setLoadingScreen(config) {
-      this._loadingScreen = config;
+    setLoadingScreen(config2) {
+      this._loadingScreen = config2;
     }
     listen(type, callback) {
       if (!this._listeners[type]) this._listeners[type] = [];
@@ -3688,8 +3782,8 @@ ${nodesText}`;
       this.setConfig(this.config);
       this.update();
     }
-    setConfig(config) {
-      this.config = config;
+    setConfig(config2) {
+      this.config = config2;
     }
     update() {
       Loading.render(this.source, this.source.getContext("2d"), this.config);
@@ -3904,9 +3998,9 @@ ${nodesText}`;
     getSkybox() {
       return this._skybox;
     }
-    setLoadingConfig(config) {
-      this._loadingConfig = config;
-      this._uiLoading.setConfig(config);
+    setLoadingConfig(config2) {
+      this._loadingConfig = config2;
+      this._uiLoading.setConfig(config2);
     }
     static getContext(canvas, webgl2 = true) {
       if (webgl2) {
@@ -4061,9 +4155,11 @@ ${nodesText}`;
     }
     stopLoading() {
       this._scene = "init";
+      this.analytics._reportGlobalEvent("loadFinished");
     }
     setScene(scene) {
       this._scene = scene;
+      if (this._scene === "loading") this.analytics._reportGlobalEvent("loadStarted");
     }
     listen(type, callback) {
       if (!this._listeners[type]) this._listeners[type] = [];
@@ -8784,8 +8880,8 @@ ${nodesText}`;
           }
           subProtocols = subProtocols.replace(/^ +| +$/g, "").split(/ *, */);
           var opts = ENVIRONMENT_IS_NODE ? { "protocol": subProtocols.toString() } : subProtocols;
-          var WebSocket = ENVIRONMENT_IS_NODE ? __require("ws") : window["WebSocket"];
-          ws = new WebSocket(url, opts);
+          var WebSocket2 = ENVIRONMENT_IS_NODE ? __require("ws") : window["WebSocket"];
+          ws = new WebSocket2(url, opts);
           ws.binaryType = "arraybuffer";
         } catch (e) {
           throw new FS.ErrnoError(ERRNO_CODES.EHOSTUNREACH);
