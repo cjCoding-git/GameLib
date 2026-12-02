@@ -17,7 +17,7 @@ float starHash(vec3 position) {
 }
 void main() {
   vec3 dir = normalize(vTexCoords);
-  float y = dir.y
+  float y = dir.y;
   vec3 skyColor;
   if (y > 0.0) {
     skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));
@@ -34,9 +34,17 @@ void main() {
     moon = 0.0;
   }
   skyColor += vec3(0.75, 0.82, 1.0) * moon;
+
   vec3 starCell = floor(dir * 240.0);
   float starRandom = starHash(starCell);
-  float stars = step(0.995, starRandom) * uNightFactor;
+  vec2 starOffset = vec2(
+    starHash(starCell + vec3(17.0, 3.0, 11.0)),
+    starHash(starCell + vec3(5.0, 19.0, 7.0))
+  ) - 0.5;
+  float starRadius = mix(0.08, 0.20, starHash(starCell + vec3(13.0, 23.0, 29.0)));
+  vec2 cellPosition = fract(dir.xy * 240.0) - 0.5;
+  float starShape = 1.0 - smoothstep(starRadius - 0.025, starRadius + 0.025, length(cellPosition - starOffset));
+  float stars = step(0.995, starRandom) * starShape * uNightFactor;
   stars *= smoothstep(-0.12, 0.12, y);
   skyColor += vec3(stars);
   outColor = vec4(skyColor, 1.0);
