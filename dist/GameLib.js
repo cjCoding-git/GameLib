@@ -72573,24 +72573,98 @@ ${nodesText}`;
   var GL2_default11 = "#version 300 es\nin vec3 aPosition;\nuniform mat4 uProjectionMatrix;\nuniform mat4 uViewMatrix;\nout vec3 vTexCoords;\nvoid main() {\n  vTexCoords = aPosition;\n  vec4 pos = uProjectionMatrix * uViewMatrix * vec4(aPosition, 1.0);\n  gl_Position = pos.xyww;\n}\n";
 
   // src/Shaders/Sky/Gradient/Fragment/GL1.glsl
-  var GL1_default12 = "precision mediump float;\nvarying vec3 vTexCoords;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nvoid main() {\n  vec3 dir = normalize(vTexCoords);\n  float y = dir.y;\n  vec3 skyColor;\n  if (y > 0.0) {\n    skyColor = mix(uHorizonColor, uZenithColor, pow(y, 0.6));\n  } else {\n    skyColor = mix(uHorizonColor, uGroundColor, pow(-y, 0.6));\n  }\n  float sunDot = max(dot(dir, normalize(uSunDirection)), 0.0);\n  float sunGlow = pow(sunDot, uSunExponent);\n  skyColor += uSunColor * sunGlow;\n  gl_FragColor = vec4(skyColor, 1.0);\n}\n";
+  var GL1_default12 = "precision mediump float;\nvarying vec3 vTexCoords;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uMoonDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nuniform float uNightFactor;\nfloat starHash(vec3 position) {\n  position = fract(position * 0.1031);\n  position += dot(position, position.yzx + 33.33);\n  return fract((position.x + position.y) * position.z);\n}\nvoid main() {\n  vec3 dir = normalize(vTexCoords);\n  float y = dir.y;\n  vec3 skyColor;\n  if (y > 0.0) {\n    skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));\n  } else {\n    skyColor = mix(uHorizonColor, uGroundColor, pow(max(-y, 0.0), 0.6));\n  }\n  vec3 sunDir = normalize(uSunDirection);\n  float sunDot = max(dot(dir, sunDir), 0.0);\n  skyColor += uSunColor * pow(sunDot, uSunExponent);\n  vec3 moonDir = normalize(uMoonDirection);\n  float moonDot = max(dot(dir, moonDir), 0.0);\n  float moon = pow(moonDot, 1024.0) * uNightFactor;\n  if (dot(dir, sunDir) > 0.0) {\n    moon = 0.0;\n  }\n  skyColor += vec3(0.75, 0.82, 1.0) * moon;\n  vec3 starCell = floor(dir * 240.0);\n  float starRandom = starHash(starCell);\n  float stars = step(0.995, starRandom) * uNightFactor;\n  stars *= smoothstep(-0.12, 0.12, y);\n  skyColor += vec3(stars);\n  gl_FragColor = vec4(skyColor, 1.0);\n}\n";
 
   // src/Shaders/Sky/Gradient/Fragment/GL2.glsl
-  var GL2_default12 = "#version 300 es\nprecision mediump float;\nin vec3 vTexCoords;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nout vec4 outColor;\nvoid main() {\n  vec3 dir = normalize(vTexCoords);\n  float y = dir.y;\n  vec3 skyColor;\n  if (y > 0.0) {\n    skyColor = mix(uHorizonColor, uZenithColor, pow(y, 0.6));\n  } else {\n    skyColor = mix(uHorizonColor, uGroundColor, pow(-y, 0.6));\n  }\n  float sunDot = max(dot(dir, normalize(uSunDirection)), 0.0);\n  float sunGlow = pow(sunDot, uSunExponent);\n  skyColor += uSunColor * sunGlow;\n  outColor = vec4(skyColor, 1.0);\n}\n";
+  var GL2_default12 = "#version 300 es\nprecision mediump float;\nin vec3 vTexCoords;\nout vec4 outColor;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uMoonDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nuniform float uNightFactor;\nfloat starHash(vec3 position) {\n  position = fract(position * 0.1031);\n  position += dot(position, position.yzx + 33.33);\n  return fract((position.x + position.y) * position.z);\n}\nvoid main() {\n  vec3 dir = normalize(vTexCoords);\n  float y = dir.y\n  vec3 skyColor;\n  if (y > 0.0) {\n    skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));\n  } else {\n    skyColor = mix(uHorizonColor, uGroundColor, pow(max(-y, 0.0), 0.6));\n  }\n  vec3 sunDir = normalize(uSunDirection);\n  float sunDot = max(dot(dir, sunDir), 0.0);\n  skyColor += uSunColor * pow(sunDot, uSunExponent);\n  vec3 moonDir = normalize(uMoonDirection);\n  float moonDot = max(dot(dir, moonDir), 0.0);\n  float moon = pow(moonDot, 1024.0) * uNightFactor;\n  if (dot(dir, sunDir) > 0.0) {\n    moon = 0.0;\n  }\n  skyColor += vec3(0.75, 0.82, 1.0) * moon;\n  vec3 starCell = floor(dir * 240.0);\n  float starRandom = starHash(starCell);\n  float stars = step(0.995, starRandom) * uNightFactor;\n  stars *= smoothstep(-0.12, 0.12, y);\n  skyColor += vec3(stars);\n  outColor = vec4(skyColor, 1.0);\n}\n";
 
   // src/3D/Sky/Gradient.js
   var Gradient = class extends Skybox {
     constructor(gameLib, options = {}) {
       var webGL2 = gameLib.options && gameLib.options.webGL2 !== false;
-      var vsSource = webGL2 ? GL2_default11 : GL1_default11;
-      var fsSource = webGL2 ? GL2_default12 : GL1_default12;
-      super(gameLib, vsSource, fsSource);
-      this.zenithColor = options.zenith || [0.1, 0.35, 0.8];
-      this.horizonColor = options.horizon || [0.7, 0.85, 0.95];
-      this.groundColor = options.ground || [0.2, 0.2, 0.2];
-      this.sunDirection = options.sunDirection || [0.5, 0.5, -0.5];
-      this.sunColor = options.sunColor || [1, 0.9, 0.7];
-      this.sunExponent = options.sunExponent !== void 0 ? options.sunExponent : 256;
+      super(
+        gameLib,
+        webGL2 ? GL2_default11 : GL1_default11,
+        webGL2 ? GL2_default12 : GL1_default12
+      );
+      this.timeOfDay = options.timeOfDay ?? 12;
+      this.timeScale = options.timeScale ?? 0;
+      this.palettes = {
+        day: this._normalizePalette(options.day, {
+          zenith: [0.1, 0.35, 0.8],
+          horizon: [0.7, 0.85, 0.95],
+          ground: [0.2, 0.2, 0.2],
+          sun: [1, 0.9, 0.7]
+        }),
+        sunrise: this._normalizePalette(options.sunrise, {
+          zenith: [0.25, 0.45, 0.75],
+          horizon: [1, 0.55, 0.35],
+          ground: [0.2, 0.16, 0.14],
+          sun: [1, 0.75, 0.45]
+        }),
+        sunset: this._normalizePalette(options.sunset, {
+          zenith: [0.2, 0.28, 0.55],
+          horizon: [1, 0.38, 0.22],
+          ground: [0.18, 0.14, 0.12],
+          sun: [1, 0.45, 0.25]
+        }),
+        night: this._normalizePalette(options.night, {
+          zenith: [0.015, 0.025, 0.1],
+          horizon: [0.05, 0.07, 0.16],
+          ground: [0.015, 0.015, 0.025],
+          sun: [0.05, 0.08, 0.15]
+        })
+      };
+      this.setTimeOfDay(this.timeOfDay);
+    }
+    _normalizePalette(palette, defaults) {
+      palette = palette || {};
+      return {
+        zenith: palette.zenith || defaults.zenith,
+        horizon: palette.horizon || defaults.horizon,
+        ground: palette.ground || defaults.ground,
+        sun: palette.sun || palette.sunColor || defaults.sun
+      };
+    }
+    setTimeOfDay(hour) {
+      this.timeOfDay = ((Number(hour) || 0) % 24 + 24) % 24;
+      var angle = (this.timeOfDay - 6) / 24 * Math.PI * 2;
+      this.sunDirection = [
+        Math.cos(angle),
+        Math.sin(angle),
+        -0.35
+      ];
+      this.moonDirection = [
+        -this.sunDirection[0],
+        -this.sunDirection[1],
+        -this.sunDirection[2]
+      ];
+      var dayPhase = this.timeOfDay >= 6 && this.timeOfDay <= 18;
+      var nightHeight = Math.sin(angle);
+      this.nightFactor = Math.max(
+        0,
+        Math.min(1, (-nightHeight + 0.12) / 0.24)
+      );
+      var palette = this._getPaletteAtTime(this.timeOfDay);
+      this.zenithColor = palette.zenith;
+      this.horizonColor = palette.horizon;
+      this.groundColor = palette.ground;
+      this.sunColor = palette.sun;
+      this.sunExponent = 256;
+      this.starIntensity = this.nightFactor;
+      this.gradientParams = this;
+      return this;
+    }
+    setTimeScale(hoursPerSecond) {
+      this.timeScale = hoursPerSecond;
+      return this;
+    }
+    update(deltaSeconds) {
+      if (this.timeScale !== 0) {
+        this.setTimeOfDay(
+          this.timeOfDay + deltaSeconds * this.timeScale
+        );
+      }
     }
     setColors({ zenith, horizon, ground }) {
       if (zenith) this.zenithColor = zenith;
@@ -72604,6 +72678,48 @@ ${nodesText}`;
       this.sunExponent = exponent;
       return this;
     }
+    setDayColors(palette) {
+      this.palettes.day = this._normalizePalette(palette, this.palettes.day);
+      return this.setTimeOfDay(this.timeOfDay);
+    }
+    setSunriseColors(palette) {
+      this.palettes.sunrise = this._normalizePalette(palette, this.palettes.sunrise);
+      return this.setTimeOfDay(this.timeOfDay);
+    }
+    setSunsetColors(palette) {
+      this.palettes.sunset = this._normalizePalette(palette, this.palettes.sunset);
+      return this.setTimeOfDay(this.timeOfDay);
+    }
+    setNightColors(palette) {
+      this.palettes.night = this._normalizePalette(palette, this.palettes.night);
+      return this.setTimeOfDay(this.timeOfDay);
+    }
+    _mix(a, b, t) {
+      t = Math.max(0, Math.min(1, t));
+      return [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t,
+        a[2] + (b[2] - a[2]) * t
+      ];
+    }
+    _mixPalette(a, b, t) {
+      return {
+        zenith: this._mix(a.zenith, b.zenith, t),
+        horizon: this._mix(a.horizon, b.horizon, t),
+        ground: this._mix(a.ground, b.ground, t),
+        sun: this._mix(a.sun, b.sun, t)
+      };
+    }
+    _getPaletteAtTime(hour) {
+      var { night, sunrise, day, sunset } = this.palettes;
+      if (hour < 5) return night;
+      if (hour < 7) return this._mixPalette(night, sunrise, (hour - 5) / 2);
+      if (hour < 9) return this._mixPalette(sunrise, day, (hour - 7) / 2);
+      if (hour < 16) return day;
+      if (hour < 18) return this._mixPalette(day, sunset, (hour - 16) / 2);
+      if (hour < 20) return this._mixPalette(sunset, night, (hour - 18) / 2);
+      return night;
+    }
     _bindUniforms(projectionMatrix, viewNoTranslation) {
       super._bindUniforms(projectionMatrix, viewNoTranslation);
       var gl = this._gl;
@@ -72611,8 +72727,10 @@ ${nodesText}`;
       gl.uniform3fv(gl.getUniformLocation(this._program, "uHorizonColor"), this.horizonColor);
       gl.uniform3fv(gl.getUniformLocation(this._program, "uGroundColor"), this.groundColor);
       gl.uniform3fv(gl.getUniformLocation(this._program, "uSunDirection"), this.sunDirection);
+      gl.uniform3fv(gl.getUniformLocation(this._program, "uMoonDirection"), this.moonDirection);
       gl.uniform3fv(gl.getUniformLocation(this._program, "uSunColor"), this.sunColor);
       gl.uniform1f(gl.getUniformLocation(this._program, "uSunExponent"), this.sunExponent);
+      gl.uniform1f(gl.getUniformLocation(this._program, "uNightFactor"), this.nightFactor);
     }
     getEnvironmentTexture() {
       return null;
