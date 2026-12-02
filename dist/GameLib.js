@@ -3947,7 +3947,7 @@ ${nodesText}`;
         this._objects[i2].update(this._camera);
       }
       if (this._skybox && typeof this._skybox.update === "function") {
-        this._skybox.update(this._lastTimestampMS);
+        this._skybox.update(this._deltaTime);
       }
       this.callHook("post-update");
     }
