@@ -418,6 +418,22 @@
       crypto.getRandomValues(values);
       return Array.from(values);
     }
+    static getRandomString(length) {
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+      const charLen = chars.length;
+      const maxValidByte = 256 - 256 % charLen;
+      let result = "";
+      const buffer = new Uint8Array(length);
+      while (result.length < length) {
+        crypto.getRandomValues(buffer);
+        for (let i2 = 0; i2 < buffer.length && result.length < length; i2++) {
+          if (buffer[i2] < maxValidByte) {
+            result += chars[buffer[i2] % charLen];
+          }
+        }
+      }
+      return result;
+    }
   };
 
   // src/Core/GameLibBase.js
@@ -1543,7 +1559,7 @@
   // src/Core/Analytics/index.js
   var Analytics = class {
     constructor() {
-      this._sessionId = Utils.getRandomValues(256);
+      this._sessionId = Utils.getRandomString(256);
       this._globalCollector = new GlobalCollector(this._sessionId);
       this._globalHooks = new GlobalHooks(this._globalCollector);
       this._config = null;
