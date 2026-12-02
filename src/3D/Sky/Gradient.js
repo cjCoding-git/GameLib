@@ -83,10 +83,11 @@ class Gradient extends Skybox {
     this.timeScale = hoursPerSecond;
     return this;
   }
-  update(deltaSeconds) {
+  update(deltaMilliseconds) {
     if (this.timeScale !== 0) {
+      // GameLib supplies frame delta in milliseconds; timeScale is hours per second.
       this.setTimeOfDay(
-        this.timeOfDay + deltaSeconds * this.timeScale
+        this.timeOfDay + (deltaMilliseconds / 1000) * this.timeScale
       );
     }
   }
