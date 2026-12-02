@@ -27,7 +27,8 @@ class GameLib extends GameLibCore.GameLibBase {
       this._listeners = {};
       this._skybox = null;
       this._lastTimestamp = GameLibCore.Utils.getPreciseTimestamp();
-      this._deltaTime = null;
+      this._lastTimestampMS = Date.now();
+      this._deltaTime = 0;
       this.fps = 0;
       this.registerMainloop();
       this._gl.clearColor(...this._clearColor);
@@ -38,7 +39,9 @@ class GameLib extends GameLibCore.GameLibBase {
     var currentTime = GameLibCore.Utils.getPreciseTimestamp();
     var deltaTime = currentTime - this._lastTimestamp;
     this.fps = 1000 / deltaTime;
-    this._deltaTime = deltaTime;
+    var currentMS = Date.now();
+    this._deltaTime = currentMS - this._lastTimestampMS;
+    this._lastTimestampMS = currentMS;
     this._lastTimestamp = currentTime;
   }
   normalizeSpeed(speed, expectedFramerate=60) {
@@ -159,7 +162,7 @@ class GameLib extends GameLibCore.GameLibBase {
       this._objects[i].update(this._camera);
     }
     if(this._skybox && typeof this._skybox.update === "function") {
-      this._skybox.update();
+      this._skybox.update(this._lastTimestampMS);
     }
     this.callHook('post-update');
   }
