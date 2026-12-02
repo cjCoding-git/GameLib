@@ -27,6 +27,20 @@
                 window.camera = new GameLib3D.Camera();
                 window.camera.transform.translate(0, 0, 3);
                 window.gl.setCamera(camera);
+                window.mouseSensitivity = 0.002;
+                window.addEventListener('mousemove', function(event) {
+                    if (document.pointerLockElement !== window.canvas) return;
+
+                    window.camera.transform.rotate(
+                        event.movementY * window.mouseSensitivity,
+                        event.movementX * window.mouseSensitivity,
+                        0
+                    );
+                    window.camera.transform.rotation.x = Math.max(
+                        -Math.PI / 2,
+                        Math.min(Math.PI / 2, window.camera.transform.rotation.x)
+                    );
+                });
                 window.sky = new GameLib3D.Sky.Gradient(window.gl, { timeScale: 1 });
                 window.sky.sunDirection = [-1.0, 3.0, -10.0];
                 window.sky.sunColor = [1.0, 0.6, 0.075];
