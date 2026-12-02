@@ -3812,6 +3812,7 @@ ${nodesText}`;
         this._listeners = {};
         this._skybox = null;
         this._lastTimestamp = GameLibCore2.Utils.getPreciseTimestamp();
+        this._deltaTime = null;
         this.fps = 0;
         this.registerMainloop();
         this._gl.clearColor(...this._clearColor);
@@ -3822,6 +3823,7 @@ ${nodesText}`;
       var currentTime = GameLibCore2.Utils.getPreciseTimestamp();
       var deltaTime = currentTime - this._lastTimestamp;
       this.fps = 1e3 / deltaTime;
+      this._deltaTime = deltaTime;
       this._lastTimestamp = currentTime;
     }
     normalizeSpeed(speed, expectedFramerate = 60) {
@@ -3940,6 +3942,9 @@ ${nodesText}`;
       this.callHook("pre-update");
       for (var i2 = 0; i2 < this._objects.length; i2++) {
         this._objects[i2].update(this._camera);
+      }
+      if (this._skybox && typeof this._skybox.update === "function") {
+        this._skybox.update(this._deltaTime);
       }
       this.callHook("post-update");
     }
