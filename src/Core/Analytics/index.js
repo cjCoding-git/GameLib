@@ -13,7 +13,7 @@ import { CustomCollector } from "./CustomCollector.js"
 import { GlobalHooks } from "./GlobalHooks.js"
 class Analytics {
   constructor() {
-    this._sessionId = Utils.getRandomValues(256);
+    this._sessionId = Utils.getRandomString(256);
     this._globalCollector = new GlobalCollector(this._sessionId);
     this._globalHooks = new GlobalHooks(this._globalCollector);
     this._config = null;
