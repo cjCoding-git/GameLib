@@ -1,6 +1,7 @@
 import { GameLibError } from "../../Error.js"
 import { CreateEngine } from "./CreateEngine.js"
 import { LoadFinish } from "./LoadFinish.js"
+import { LoadStart } from "./LoadStart.js"
 import { ConfigChanged } from "./ConfigChanged.js"
 class EventTypes {
   constructor() {
@@ -8,6 +9,7 @@ class EventTypes {
   }
   static CreateEngine = CreateEngine;
   static LoadFinish = LoadFinish;
+  static LoadStart = LoadStart;
   static ConfigChanged = ConfigChanged;
 }
 export {
