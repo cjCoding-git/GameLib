@@ -4,12 +4,29 @@ import { number } from "./utils.js"
 
 class World {
   constructor(options={}) {
+    this._mode = "custom"
+    this.gravity = { x: 0, y: 0 }
+    this.mode = options.mode == null ? "custom" : options.mode
     var gravity = options.gravity || {}
-    this.gravity = { x: number(gravity.x, 0), y: number(gravity.y, 0) }
+    this.gravity = {
+      x: number(gravity.x, this.gravity.x),
+      y: number(gravity.y, this.gravity.y)
+    }
     this.bodies = []
     this.collisions = []
     this._previousContacts = new Map()
     this.listeners = { collision: [], collisionenter: [], collisionstay: [], collisionexit: [] }
+  }
+  get mode() { return this._mode }
+  set mode(value) {
+    var mode = String(value).toLowerCase()
+    if(mode === "top-down" || mode === "topdown") mode = "topdown"
+    if(mode !== "custom" && mode !== "topdown" && mode !== "side") throw new TypeError("Physics world mode must be 'custom', 'topdown', or 'side'.")
+    this._mode = mode
+    if(this.gravity) {
+      this.gravity.x = 0
+      this.gravity.y = mode === "side" ? 900 : 0
+    }
   }
   addBody(body) {
     if(!(body instanceof RigidBody)) body = new RigidBody(body)
@@ -44,10 +61,17 @@ class World {
         body.syncPositionFromTarget()
         continue
       }
+      if(this.mode === "topdown") {
+        var drag = Math.exp(-body.friction * dt)
+        body.velocity.x *= drag
+        body.velocity.y *= drag
+        body.angularVelocity *= drag
+      }
       body.velocity.x += (this.gravity.x + body.acceleration.x) * dt
       body.velocity.y += (this.gravity.y + body.acceleration.y) * dt
       body.position.x += body.velocity.x * dt
       body.position.y += body.velocity.y * dt
+      body.rotation += body.angularVelocity * dt
       body.syncTarget()
     }
     var contacts = new Map()
@@ -96,18 +120,59 @@ class World {
     bodyB.position.y -= result.normal.y * correctionB
     bodyA.syncTarget()
     bodyB.syncTarget()
-    var rvx = bodyB.velocity.x - bodyA.velocity.x
-    var rvy = bodyB.velocity.y - bodyA.velocity.y
+    var centerA = bodyA.getCenter()
+    var centerB = bodyB.getCenter()
+    var point = result.point || { x: (centerA.x + centerB.x) / 2, y: (centerA.y + centerB.y) / 2 }
+    var rAx = point.x - centerA.x
+    var rAy = point.y - centerA.y
+    var rBx = point.x - centerB.x
+    var rBy = point.y - centerB.y
+    var normalA = rAx * result.normal.y - rAy * result.normal.x
+    var normalB = rBx * result.normal.y - rBy * result.normal.x
+    var normalDenominator = inverseSum +
+      normalA * normalA * bodyA.inverseInertia +
+      normalB * normalB * bodyB.inverseInertia
+    var angularVelocityA = bodyA.angularVelocity
+    var angularVelocityB = bodyB.angularVelocity
+    var rvx = bodyB.velocity.x - angularVelocityB * rBy - bodyA.velocity.x + angularVelocityA * rAy
+    var rvy = bodyB.velocity.y + angularVelocityB * rBx - bodyA.velocity.y - angularVelocityA * rAx
     var velocityAlongNormal = rvx * result.normal.x + rvy * result.normal.y
     if(velocityAlongNormal < 0) return
     var restitution = Math.min(bodyA.restitution, bodyB.restitution)
-    var impulseMagnitude = (1 + restitution) * velocityAlongNormal / inverseSum
-    var ix = impulseMagnitude * result.normal.x
-    var iy = impulseMagnitude * result.normal.y
+    var normalImpulse = (1 + restitution) * velocityAlongNormal / normalDenominator
+    var ix = normalImpulse * result.normal.x
+    var iy = normalImpulse * result.normal.y
     bodyA.velocity.x += ix * invA
     bodyA.velocity.y += iy * invA
+    bodyA.angularVelocity += (rAx * iy - rAy * ix) * bodyA.inverseInertia
     bodyB.velocity.x -= ix * invB
     bodyB.velocity.y -= iy * invB
+    bodyB.angularVelocity -= (rBx * iy - rBy * ix) * bodyB.inverseInertia
+
+    rvx = bodyB.velocity.x - bodyB.angularVelocity * rBy - bodyA.velocity.x + bodyA.angularVelocity * rAy
+    rvy = bodyB.velocity.y + bodyB.angularVelocity * rBx - bodyA.velocity.y - bodyA.angularVelocity * rAx
+    var tangentX = rvx - (rvx * result.normal.x + rvy * result.normal.y) * result.normal.x
+    var tangentY = rvy - (rvx * result.normal.x + rvy * result.normal.y) * result.normal.y
+    var tangentLength = Math.hypot(tangentX, tangentY)
+    if(tangentLength === 0 || normalImpulse === 0) return
+    tangentX /= tangentLength
+    tangentY /= tangentLength
+    var tangentCrossA = rAx * tangentY - rAy * tangentX
+    var tangentCrossB = rBx * tangentY - rBy * tangentX
+    var tangentDenominator = inverseSum +
+      tangentCrossA * tangentCrossA * bodyA.inverseInertia +
+      tangentCrossB * tangentCrossB * bodyB.inverseInertia
+    var tangentImpulse = (rvx * tangentX + rvy * tangentY) / tangentDenominator
+    var friction = Math.sqrt(bodyA.friction * bodyB.friction)
+    tangentImpulse = Math.max(-normalImpulse * friction, Math.min(normalImpulse * friction, tangentImpulse))
+    var tx = tangentImpulse * tangentX
+    var ty = tangentImpulse * tangentY
+    bodyA.velocity.x += tx * invA
+    bodyA.velocity.y += ty * invA
+    bodyA.angularVelocity += (rAx * ty - rAy * tx) * bodyA.inverseInertia
+    bodyB.velocity.x -= tx * invB
+    bodyB.velocity.y -= ty * invB
+    bodyB.angularVelocity -= (rBx * ty - rBy * tx) * bodyB.inverseInertia
   }
   overlap(colliderOrPoint, y) {
     if(typeof colliderOrPoint === "number") {

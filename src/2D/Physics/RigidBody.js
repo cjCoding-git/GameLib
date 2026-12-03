@@ -1,5 +1,6 @@
 import { BoxCollider } from "./BoxCollider.js"
 import { CircleCollider } from "./CircleCollider.js"
+import { PhysicsMaterial } from "./PhysicsMaterial.js"
 import { number, positionOf } from "./utils.js"
 
 class RigidBody {
@@ -27,7 +28,11 @@ class RigidBody {
     this.isStatic = options.isStatic === true
     this.isTrigger = options.isTrigger === true
     this.restitution = Math.max(0, Math.min(1, number(options.restitution, 0)))
-    this.friction = Math.max(0, number(options.friction, 0))
+    this.material = options.material instanceof PhysicsMaterial
+      ? options.material
+      : new PhysicsMaterial(options.material || { friction: options.friction })
+    this.rotation = number(options.rotation, number(this.target && this.target.rotation, 0))
+    this.angularVelocity = number(options.angularVelocity, 0)
     this.colliders = []
     this.onCollision = options.onCollision
     if(options.collider) {
@@ -42,6 +47,9 @@ class RigidBody {
       if(options.offsetY != null) colliderOptions.offsetY = options.offsetY
       this.addCollider(shape === "circle" ? new CircleCollider(this, colliderOptions) : new BoxCollider(this, colliderOptions))
     }
+    this.inertia = this.isStatic ? Infinity : number(options.inertia, this._calculateInertia())
+    if(this.inertia <= 0) this.inertia = this._calculateInertia()
+    this.inverseInertia = this.isStatic ? 0 : 1 / this.inertia
   }
   addCollider(collider) {
     collider.target = this
@@ -63,6 +71,30 @@ class RigidBody {
     this.velocity.x += ix * this.inverseMass
     this.velocity.y += iy * this.inverseMass
   }
+  applyAngularImpulse(impulse) {
+    if(this.isStatic) return
+    this.angularVelocity += impulse * this.inverseInertia
+  }
+  get friction() { return this.material.friction }
+  set friction(value) { this.material.friction = Math.max(0, number(value, 0)) }
+  getCenter() {
+    var collider = this.colliders[0]
+    if(collider instanceof CircleCollider) return collider.getCenter()
+    if(collider instanceof BoxCollider) {
+      var bounds = collider.getBounds()
+      return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
+    }
+    return this.position
+  }
+  _calculateInertia() {
+    var collider = this.colliders[0]
+    if(collider instanceof CircleCollider) return 0.5 * this.mass * collider.radius * collider.radius
+    if(collider instanceof BoxCollider) {
+      var bounds = collider.getBounds()
+      return this.mass * (bounds.width * bounds.width + bounds.height * bounds.height) / 12
+    }
+    return this.mass
+  }
   syncPositionFromTarget() {
     var target = this.target
     if(!target || !(target.position || typeof target.x === "number" && typeof target.y === "number")) return
@@ -80,6 +112,7 @@ class RigidBody {
       if(typeof this.target.x === "number") this.target.x = this.position.x
       if(typeof this.target.y === "number") this.target.y = this.position.y
     }
+    if(typeof this.target.rotation === "number") this.target.rotation = this.rotation
   }
 }
 

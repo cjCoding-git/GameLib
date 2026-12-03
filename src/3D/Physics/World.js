@@ -42,6 +42,7 @@ class World {
     for(var body of this.bodies) {
       if(body.isStatic) {
         body.syncPositionFromTarget()
+        body.syncRotationFromTarget()
         continue
       }
       body.velocity.x += (this.gravity.x + body.acceleration.x) * dt
@@ -50,6 +51,9 @@ class World {
       body.position.x += body.velocity.x * dt
       body.position.y += body.velocity.y * dt
       body.position.z += body.velocity.z * dt
+      body.rotation.x += body.angularVelocity.x * dt
+      body.rotation.y += body.angularVelocity.y * dt
+      body.rotation.z += body.angularVelocity.z * dt
       body.syncTarget()
     }
     var contacts = new Map()
@@ -97,19 +101,102 @@ class World {
     bodyB.position.z -= result.normal.z * correctionB
     bodyA.syncTarget()
     bodyB.syncTarget()
-    var rvx = bodyB.velocity.x - bodyA.velocity.x
-    var rvy = bodyB.velocity.y - bodyA.velocity.y
-    var rvz = bodyB.velocity.z - bodyA.velocity.z
+    var centerA = bodyA.getCenter()
+    var centerB = bodyB.getCenter()
+    var point = result.point || {
+      x: (centerA.x + centerB.x) / 2,
+      y: (centerA.y + centerB.y) / 2,
+      z: (centerA.z + centerB.z) / 2
+    }
+    var rA = { x: point.x - centerA.x, y: point.y - centerA.y, z: point.z - centerA.z }
+    var rB = { x: point.x - centerB.x, y: point.y - centerB.y, z: point.z - centerB.z }
+    var cross = function(a, b) {
+      return {
+        x: a.y * b.z - a.z * b.y,
+        y: a.z * b.x - a.x * b.z,
+        z: a.x * b.y - a.y * b.x
+      }
+    }
+    var angularTerm = function(radius, direction, inverseInertia) {
+      var arm = cross(radius, direction)
+      return arm.x * arm.x * inverseInertia.x +
+        arm.y * arm.y * inverseInertia.y +
+        arm.z * arm.z * inverseInertia.z
+    }
+    var contactVelocity = function(body, radius) {
+      var angular = cross(body.angularVelocity, radius)
+      return { x: body.velocity.x + angular.x, y: body.velocity.y + angular.y, z: body.velocity.z + angular.z }
+    }
+    var velocityA = contactVelocity(bodyA, rA)
+    var velocityB = contactVelocity(bodyB, rB)
+    var rvx = velocityB.x - velocityA.x
+    var rvy = velocityB.y - velocityA.y
+    var rvz = velocityB.z - velocityA.z
     var velocityAlongNormal = rvx * result.normal.x + rvy * result.normal.y + rvz * result.normal.z
     if(velocityAlongNormal < 0) return
     var restitution = Math.min(bodyA.restitution, bodyB.restitution)
-    var impulseMagnitude = (1 + restitution) * velocityAlongNormal / inverseSum
-    bodyA.velocity.x += impulseMagnitude * result.normal.x * invA
-    bodyA.velocity.y += impulseMagnitude * result.normal.y * invA
-    bodyA.velocity.z += impulseMagnitude * result.normal.z * invA
-    bodyB.velocity.x -= impulseMagnitude * result.normal.x * invB
-    bodyB.velocity.y -= impulseMagnitude * result.normal.y * invB
-    bodyB.velocity.z -= impulseMagnitude * result.normal.z * invB
+    var normalDenominator = inverseSum + angularTerm(rA, result.normal, bodyA.inverseInertia) +
+      angularTerm(rB, result.normal, bodyB.inverseInertia)
+    var normalImpulse = (1 + restitution) * velocityAlongNormal / normalDenominator
+    var impulse = {
+      x: normalImpulse * result.normal.x,
+      y: normalImpulse * result.normal.y,
+      z: normalImpulse * result.normal.z
+    }
+    var torqueA = cross(rA, impulse)
+    var torqueB = cross(rB, impulse)
+    bodyA.velocity.x += impulse.x * invA
+    bodyA.velocity.y += impulse.y * invA
+    bodyA.velocity.z += impulse.z * invA
+    bodyA.angularVelocity.x += torqueA.x * bodyA.inverseInertia.x
+    bodyA.angularVelocity.y += torqueA.y * bodyA.inverseInertia.y
+    bodyA.angularVelocity.z += torqueA.z * bodyA.inverseInertia.z
+    bodyB.velocity.x -= impulse.x * invB
+    bodyB.velocity.y -= impulse.y * invB
+    bodyB.velocity.z -= impulse.z * invB
+    bodyB.angularVelocity.x -= torqueB.x * bodyB.inverseInertia.x
+    bodyB.angularVelocity.y -= torqueB.y * bodyB.inverseInertia.y
+    bodyB.angularVelocity.z -= torqueB.z * bodyB.inverseInertia.z
+
+    velocityA = contactVelocity(bodyA, rA)
+    velocityB = contactVelocity(bodyB, rB)
+    rvx = velocityB.x - velocityA.x
+    rvy = velocityB.y - velocityA.y
+    rvz = velocityB.z - velocityA.z
+    var tangent = {
+      x: rvx - (rvx * result.normal.x + rvy * result.normal.y + rvz * result.normal.z) * result.normal.x,
+      y: rvy - (rvx * result.normal.x + rvy * result.normal.y + rvz * result.normal.z) * result.normal.y,
+      z: rvz - (rvx * result.normal.x + rvy * result.normal.y + rvz * result.normal.z) * result.normal.z
+    }
+    var tangentLength = Math.sqrt(tangent.x * tangent.x + tangent.y * tangent.y + tangent.z * tangent.z)
+    if(tangentLength === 0 || normalImpulse === 0) return
+    tangent.x /= tangentLength
+    tangent.y /= tangentLength
+    tangent.z /= tangentLength
+    var tangentDenominator = inverseSum + angularTerm(rA, tangent, bodyA.inverseInertia) +
+      angularTerm(rB, tangent, bodyB.inverseInertia)
+    var frictionImpulse = (rvx * tangent.x + rvy * tangent.y + rvz * tangent.z) / tangentDenominator
+    var friction = Math.sqrt(bodyA.friction * bodyB.friction)
+    frictionImpulse = Math.max(-normalImpulse * friction, Math.min(normalImpulse * friction, frictionImpulse))
+    var frictionVector = {
+      x: frictionImpulse * tangent.x,
+      y: frictionImpulse * tangent.y,
+      z: frictionImpulse * tangent.z
+    }
+    torqueA = cross(rA, frictionVector)
+    torqueB = cross(rB, frictionVector)
+    bodyA.velocity.x += frictionVector.x * invA
+    bodyA.velocity.y += frictionVector.y * invA
+    bodyA.velocity.z += frictionVector.z * invA
+    bodyA.angularVelocity.x += torqueA.x * bodyA.inverseInertia.x
+    bodyA.angularVelocity.y += torqueA.y * bodyA.inverseInertia.y
+    bodyA.angularVelocity.z += torqueA.z * bodyA.inverseInertia.z
+    bodyB.velocity.x -= frictionVector.x * invB
+    bodyB.velocity.y -= frictionVector.y * invB
+    bodyB.velocity.z -= frictionVector.z * invB
+    bodyB.angularVelocity.x -= torqueB.x * bodyB.inverseInertia.x
+    bodyB.angularVelocity.y -= torqueB.y * bodyB.inverseInertia.y
+    bodyB.angularVelocity.z -= torqueB.z * bodyB.inverseInertia.z
   }
   overlap(colliderOrPoint, y, z) {
     if(typeof colliderOrPoint === "number") {
