@@ -2495,26 +2495,33 @@
         normal = direction < 0 ? { x: -axis.x, y: -axis.y } : { x: axis.x, y: axis.y };
       }
     }
-    var support = function(vertices, direction2) {
-      var bestProjection = -Infinity;
-      for (var vertex2 of vertices) {
-        var projection2 = vertex2.x * direction2.x + vertex2.y * direction2.y;
-        bestProjection = Math.max(bestProjection, projection2);
-      }
-      var points = vertices.filter(
-        (vertex3) => bestProjection - (vertex3.x * direction2.x + vertex3.y * direction2.y) < 1e-8
-      );
-      return points.reduce((point, vertex3) => ({
-        x: point.x + vertex3.x / points.length,
-        y: point.y + vertex3.y / points.length
-      }), { x: 0, y: 0 });
+    var supportFeature = function(vertices, direction2) {
+      var extreme = -Infinity;
+      for (var vertex2 of vertices) extreme = Math.max(extreme, vertex2.x * direction2.x + vertex2.y * direction2.y);
+      return vertices.filter((vertex3) => extreme - (vertex3.x * direction2.x + vertex3.y * direction2.y) < 1e-8);
     };
-    var pointA = support(verticesA, { x: -normal.x, y: -normal.y });
-    var pointB = support(verticesB, normal);
+    var featureA = supportFeature(verticesA, { x: -normal.x, y: -normal.y });
+    var featureB = supportFeature(verticesB, normal);
+    var tangent = { x: -normal.y, y: normal.x };
+    var interval = function(vertices) {
+      var projections = vertices.map((vertex2) => vertex2.x * tangent.x + vertex2.y * tangent.y);
+      return { min: Math.min(...projections), max: Math.max(...projections) };
+    };
+    var tangentA = interval(featureA);
+    var tangentB = interval(featureB);
+    var tangentMin = Math.max(tangentA.min, tangentB.min);
+    var tangentMax = Math.min(tangentA.max, tangentB.max);
+    var tangentPosition = tangentMin <= tangentMax ? (tangentMin + tangentMax) / 2 : (tangentA.min + tangentA.max + tangentB.min + tangentB.max) / 4;
+    var planeA = Math.min(...verticesA.map((vertex2) => vertex2.x * normal.x + vertex2.y * normal.y));
+    var planeB = Math.max(...verticesB.map((vertex2) => vertex2.x * normal.x + vertex2.y * normal.y));
+    var planePosition = (planeA + planeB) / 2;
     return {
       normal,
       penetration: minimumOverlap,
-      point: { x: (pointA.x + pointB.x) / 2, y: (pointA.y + pointB.y) / 2 }
+      point: {
+        x: normal.x * planePosition + tangent.x * tangentPosition,
+        y: normal.y * planePosition + tangent.y * tangentPosition
+      }
     };
   };
   var circleCircle = function(a, b) {
@@ -5306,27 +5313,56 @@ ${nodesText}`;
         normal = direction < 0 ? { x: -axis.x, y: -axis.y, z: -axis.z } : { x: axis.x, y: axis.y, z: axis.z };
       }
     }
-    var support = function(vertices, direction2) {
-      var bestProjection = -Infinity;
-      for (var vertex2 of vertices) {
-        var projection2 = vertex2.x * direction2.x + vertex2.y * direction2.y + vertex2.z * direction2.z;
-        bestProjection = Math.max(bestProjection, projection2);
-      }
-      var points = vertices.filter(
-        (vertex3) => bestProjection - (vertex3.x * direction2.x + vertex3.y * direction2.y + vertex3.z * direction2.z) < 1e-8
-      );
-      return points.reduce((point, vertex3) => ({
-        x: point.x + vertex3.x / points.length,
-        y: point.y + vertex3.y / points.length,
-        z: point.z + vertex3.z / points.length
-      }), { x: 0, y: 0, z: 0 });
+    var supportFeature = function(vertices, direction2) {
+      var extreme = -Infinity;
+      for (var vertex2 of vertices) extreme = Math.max(extreme, vertex2.x * direction2.x + vertex2.y * direction2.y + vertex2.z * direction2.z);
+      return vertices.filter((vertex3) => extreme - (vertex3.x * direction2.x + vertex3.y * direction2.y + vertex3.z * direction2.z) < 1e-8);
     };
-    var pointA = support(verticesA, { x: -normal.x, y: -normal.y, z: -normal.z });
-    var pointB = support(verticesB, normal);
+    var featureA = supportFeature(verticesA, { x: -normal.x, y: -normal.y, z: -normal.z });
+    var featureB = supportFeature(verticesB, normal);
+    var length = function(vector2) {
+      return Math.hypot(vector2.x, vector2.y, vector2.z);
+    };
+    var cross = function(left, right) {
+      return {
+        x: left.y * right.z - left.z * right.y,
+        y: left.z * right.x - left.x * right.z,
+        z: left.x * right.y - left.y * right.x
+      };
+    };
+    var reference = Math.abs(normal.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+    var tangentA = cross(normal, reference);
+    var tangentLength = length(tangentA);
+    tangentA.x /= tangentLength;
+    tangentA.y /= tangentLength;
+    tangentA.z /= tangentLength;
+    var tangentB = cross(normal, tangentA);
+    var interval = function(vertices, axis2) {
+      var projections = vertices.map((vertex2) => vertex2.x * axis2.x + vertex2.y * axis2.y + vertex2.z * axis2.z);
+      return { min: Math.min(...projections), max: Math.max(...projections) };
+    };
+    var featureA1 = interval(featureA, tangentA);
+    var featureB1 = interval(featureB, tangentA);
+    var featureA2 = interval(featureA, tangentB);
+    var featureB2 = interval(featureB, tangentB);
+    var overlapCenter = function(first, second) {
+      var min = Math.max(first.min, second.min);
+      var max = Math.min(first.max, second.max);
+      return min <= max ? (min + max) / 2 : (first.min + first.max + second.min + second.max) / 4;
+    };
+    var position1 = overlapCenter(featureA1, featureB1);
+    var position2 = overlapCenter(featureA2, featureB2);
+    var planeA = Math.min(...verticesA.map((vertex2) => vertex2.x * normal.x + vertex2.y * normal.y + vertex2.z * normal.z));
+    var planeB = Math.max(...verticesB.map((vertex2) => vertex2.x * normal.x + vertex2.y * normal.y + vertex2.z * normal.z));
+    var planePosition = (planeA + planeB) / 2;
     return {
       normal,
       penetration: minimumOverlap,
-      point: { x: (pointA.x + pointB.x) / 2, y: (pointA.y + pointB.y) / 2, z: (pointA.z + pointB.z) / 2 }
+      point: {
+        x: normal.x * planePosition + tangentA.x * position1 + tangentB.x * position2,
+        y: normal.y * planePosition + tangentA.y * position1 + tangentB.y * position2,
+        z: normal.z * planePosition + tangentA.z * position1 + tangentB.z * position2
+      }
     };
   };
   var sphereSphere = function(a, b) {
