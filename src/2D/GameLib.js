@@ -7,6 +7,7 @@ import { Renderable } from "./Renderable.js"
 import { Sprite } from "./Sprite.js"
 import { Loading } from "../Core/Loading.js"
 import { InputManager } from "../Core/InputManager.js"
+import { Physics } from "./Physics/index.js"
 class GameLib extends GameLibCore.GameLibBase {
   constructor(renderCanvas, renderCtx, viewportCanvas, viewportCtx) {
     if (GameLib2D.GameLib._instance != null) {
@@ -35,6 +36,8 @@ class GameLib extends GameLibCore.GameLibBase {
       this._listeners = {};
       this._lastTimestamp = GameLibCore.Utils.getPreciseTimestamp();
       this.fps = 0;
+      this.physics = new Physics.World();
+      this.physicsWorld = this.physics;
       this.analytics = new GameLibCore.Analytics();
       this.registerMainloop();
       GameLib._instance = this;
@@ -213,6 +216,8 @@ class GameLib extends GameLibCore.GameLibBase {
       return;
     }
     this.callHook('pre-update');
+    var deltaTime = this.fps > 0 ? 1 / this.fps : 1 / 60;
+    this.physics.step(deltaTime);
     this._sprites.forEach((function(sprite) {
       if (this._scene == sprite.scene) {
         sprite.update();

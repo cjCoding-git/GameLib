@@ -6,7 +6,7 @@ import { Renderable } from "./Renderable.js"
 import { Sprite } from "./Sprite.js"
 import { GameLib } from "./GameLib.js"
 import { UI } from "./UI/index.js"
-import { Physics } from "./Physics/index.js"
+import { Physics, World, RigidBody, Collider, BoxCollider, CircleCollider } from "./Physics/index.js"
 import { Particles } from "./Particles/index.js"
 class GameLib2D {
   constructor() {
@@ -21,6 +21,11 @@ class GameLib2D {
   static GameLib = GameLib;
   static UI = UI;
   static Physics = Physics;
+  static World = World;
+  static RigidBody = RigidBody;
+  static Collider = Collider;
+  static BoxCollider = BoxCollider;
+  static CircleCollider = CircleCollider;
   static Particles = Particles;
 }
 export {

@@ -4,6 +4,7 @@ import { Object } from "./Object.js"
 import { UIRenderer } from "./UI/UIRenderer.js"
 import { UILoading } from "./UI/UILoading.js"
 import { Group } from "./Group.js"
+import { Physics } from "./Physics/index.js"
 class GameLib extends GameLibCore.GameLibBase {
   constructor(renderCanvas, renderCtx, options) {
     super();
@@ -30,6 +31,8 @@ class GameLib extends GameLibCore.GameLibBase {
       this._lastTimestampMS = Date.now();
       this._deltaTime = 0;
       this.fps = 0;
+      this.physics = new Physics.World();
+      this.physicsWorld = this.physics;
       this.analytics = new GameLibCore.Analytics();
       this.registerMainloop();
       this._gl.clearColor(...this._clearColor);
@@ -159,6 +162,7 @@ class GameLib extends GameLibCore.GameLibBase {
   update() {
     if(!this._active) return;
     this.callHook('pre-update');
+    this.physics.step(this._deltaTime > 0 ? this._deltaTime / 1000 : 1 / 60);
     for(var i=0;i<this._objects.length;i++) {
       this._objects[i].update(this._camera);
     }
