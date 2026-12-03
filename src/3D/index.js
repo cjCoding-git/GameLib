@@ -10,7 +10,6 @@ import { Rotation } from "./Rotation.js"
 import { Scale } from "./Scale.js"
 import { Camera } from "./Camera.js"
 import { Geometry } from "./Geometry/index.js"
-import { Ammo } from "../Lib/Ammo.js"
 import { Mesh } from "./Mesh.js"
 import { Material } from "./Material.js"
 import { Texture } from "./Texture.js"
@@ -35,7 +34,6 @@ class GameLib3D {
   static Scale = Scale;
   static Geometry = Geometry;
   static Camera = Camera;
-  static Ammo = Ammo;
   static Mesh = Mesh;
   static Material = Material;
   static Texture = Texture;
