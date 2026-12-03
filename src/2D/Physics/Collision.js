@@ -34,26 +34,35 @@ var boxBox = function(a, b) {
       normal = direction < 0 ? { x: -axis.x, y: -axis.y } : { x: axis.x, y: axis.y }
     }
   }
-  var support = function(vertices, direction) {
-    var bestProjection = -Infinity
-    for(var vertex of vertices) {
-      var projection = vertex.x * direction.x + vertex.y * direction.y
-      bestProjection = Math.max(bestProjection, projection)
-    }
-    var points = vertices.filter(vertex =>
-      bestProjection - (vertex.x * direction.x + vertex.y * direction.y) < 1e-8
-    )
-    return points.reduce((point, vertex) => ({
-      x: point.x + vertex.x / points.length,
-      y: point.y + vertex.y / points.length
-    }), { x: 0, y: 0 })
+  var supportFeature = function(vertices, direction) {
+    var extreme = -Infinity
+    for(var vertex of vertices) extreme = Math.max(extreme, vertex.x * direction.x + vertex.y * direction.y)
+    return vertices.filter(vertex => extreme - (vertex.x * direction.x + vertex.y * direction.y) < 1e-8)
   }
-  var pointA = support(verticesA, { x: -normal.x, y: -normal.y })
-  var pointB = support(verticesB, normal)
+  var featureA = supportFeature(verticesA, { x: -normal.x, y: -normal.y })
+  var featureB = supportFeature(verticesB, normal)
+  var tangent = { x: -normal.y, y: normal.x }
+  var interval = function(vertices) {
+    var projections = vertices.map(vertex => vertex.x * tangent.x + vertex.y * tangent.y)
+    return { min: Math.min(...projections), max: Math.max(...projections) }
+  }
+  var tangentA = interval(featureA)
+  var tangentB = interval(featureB)
+  var tangentMin = Math.max(tangentA.min, tangentB.min)
+  var tangentMax = Math.min(tangentA.max, tangentB.max)
+  var tangentPosition = tangentMin <= tangentMax
+    ? (tangentMin + tangentMax) / 2
+    : (tangentA.min + tangentA.max + tangentB.min + tangentB.max) / 4
+  var planeA = Math.min(...verticesA.map(vertex => vertex.x * normal.x + vertex.y * normal.y))
+  var planeB = Math.max(...verticesB.map(vertex => vertex.x * normal.x + vertex.y * normal.y))
+  var planePosition = (planeA + planeB) / 2
   return {
     normal: normal,
     penetration: minimumOverlap,
-    point: { x: (pointA.x + pointB.x) / 2, y: (pointA.y + pointB.y) / 2 }
+    point: {
+      x: normal.x * planePosition + tangent.x * tangentPosition,
+      y: normal.y * planePosition + tangent.y * tangentPosition
+    }
   }
 }
 
