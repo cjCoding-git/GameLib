@@ -171,8 +171,8 @@ var _boxBox = function(a, b) {
 var _circleCircle = function(a, b) {
   var ac = a.getCenter()
   var bc = b.getCenter()
-  var dx = bc.x - ac.x
-  var dy = bc.y - ac.y
+  var dx = ac.x - bc.x
+  var dy = ac.y - bc.y
   var radii = a.radius + b.radius
   var distanceSquared = dx * dx + dy * dy
   if(distanceSquared >= radii * radii) return null
@@ -314,15 +314,15 @@ class World {
     var rvx = bodyB.velocity.x - bodyA.velocity.x
     var rvy = bodyB.velocity.y - bodyA.velocity.y
     var velocityAlongNormal = rvx * result.normal.x + rvy * result.normal.y
-    if(velocityAlongNormal > 0) return
+    if(velocityAlongNormal < 0) return
     var restitution = Math.min(bodyA.restitution, bodyB.restitution)
-    var impulseMagnitude = -(1 + restitution) * velocityAlongNormal / inverseSum
+    var impulseMagnitude = (1 + restitution) * velocityAlongNormal / inverseSum
     var ix = impulseMagnitude * result.normal.x
     var iy = impulseMagnitude * result.normal.y
-    bodyA.velocity.x -= ix * invA
-    bodyA.velocity.y -= iy * invA
-    bodyB.velocity.x += ix * invB
-    bodyB.velocity.y += iy * invB
+    bodyA.velocity.x += ix * invA
+    bodyA.velocity.y += iy * invA
+    bodyB.velocity.x -= ix * invB
+    bodyB.velocity.y -= iy * invB
   }
   overlap(colliderOrPoint, y) {
     if(typeof colliderOrPoint === "number") {

@@ -2382,8 +2382,8 @@
   var _circleCircle = function(a, b) {
     var ac = a.getCenter();
     var bc = b.getCenter();
-    var dx = bc.x - ac.x;
-    var dy = bc.y - ac.y;
+    var dx = ac.x - bc.x;
+    var dy = ac.y - bc.y;
     var radii = a.radius + b.radius;
     var distanceSquared = dx * dx + dy * dy;
     if (distanceSquared >= radii * radii) return null;
@@ -2538,15 +2538,15 @@
       var rvx = bodyB.velocity.x - bodyA.velocity.x;
       var rvy = bodyB.velocity.y - bodyA.velocity.y;
       var velocityAlongNormal = rvx * result.normal.x + rvy * result.normal.y;
-      if (velocityAlongNormal > 0) return;
+      if (velocityAlongNormal < 0) return;
       var restitution = Math.min(bodyA.restitution, bodyB.restitution);
-      var impulseMagnitude = -(1 + restitution) * velocityAlongNormal / inverseSum;
+      var impulseMagnitude = (1 + restitution) * velocityAlongNormal / inverseSum;
       var ix = impulseMagnitude * result.normal.x;
       var iy = impulseMagnitude * result.normal.y;
-      bodyA.velocity.x -= ix * invA;
-      bodyA.velocity.y -= iy * invA;
-      bodyB.velocity.x += ix * invB;
-      bodyB.velocity.y += iy * invB;
+      bodyA.velocity.x += ix * invA;
+      bodyA.velocity.y += iy * invA;
+      bodyB.velocity.x -= ix * invB;
+      bodyB.velocity.y -= iy * invB;
     }
     overlap(colliderOrPoint, y) {
       if (typeof colliderOrPoint === "number") {
@@ -4896,9 +4896,9 @@ ${nodesText}`;
   var _sphereSphere = function(a, b) {
     var ac = a.getCenter();
     var bc = b.getCenter();
-    var dx = bc.x - ac.x;
-    var dy = bc.y - ac.y;
-    var dz = bc.z - ac.z;
+    var dx = ac.x - bc.x;
+    var dy = ac.y - bc.y;
+    var dz = ac.z - bc.z;
     var distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
     var radius = a.getRadius() + b.getRadius();
     if (distance >= radius) return null;
@@ -5048,15 +5048,15 @@ ${nodesText}`;
       var rvy = bodyB.velocity.y - bodyA.velocity.y;
       var rvz = bodyB.velocity.z - bodyA.velocity.z;
       var velocityAlongNormal = rvx * result.normal.x + rvy * result.normal.y + rvz * result.normal.z;
-      if (velocityAlongNormal > 0) return;
+      if (velocityAlongNormal < 0) return;
       var restitution = Math.min(bodyA.restitution, bodyB.restitution);
-      var impulseMagnitude = -(1 + restitution) * velocityAlongNormal / inverseSum;
-      bodyA.velocity.x -= impulseMagnitude * result.normal.x * invA;
-      bodyA.velocity.y -= impulseMagnitude * result.normal.y * invA;
-      bodyA.velocity.z -= impulseMagnitude * result.normal.z * invA;
-      bodyB.velocity.x += impulseMagnitude * result.normal.x * invB;
-      bodyB.velocity.y += impulseMagnitude * result.normal.y * invB;
-      bodyB.velocity.z += impulseMagnitude * result.normal.z * invB;
+      var impulseMagnitude = (1 + restitution) * velocityAlongNormal / inverseSum;
+      bodyA.velocity.x += impulseMagnitude * result.normal.x * invA;
+      bodyA.velocity.y += impulseMagnitude * result.normal.y * invA;
+      bodyA.velocity.z += impulseMagnitude * result.normal.z * invA;
+      bodyB.velocity.x -= impulseMagnitude * result.normal.x * invB;
+      bodyB.velocity.y -= impulseMagnitude * result.normal.y * invB;
+      bodyB.velocity.z -= impulseMagnitude * result.normal.z * invB;
     }
     overlap(colliderOrPoint, y, z) {
       if (typeof colliderOrPoint === "number") {
