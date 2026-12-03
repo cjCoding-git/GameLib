@@ -1,9 +1,6 @@
 /*!
   GameLib
   Copyright (c) 2025 Charles Jager
-  Libraries Used in GameLib:
-    Ammo.js Copyright (c) 2011 ammo.js contributors
-    Matter.js Copyright (c) Liam Brummitt and contributors
 */
 import { GameLibCore } from "./Core/index.js"
 import { GameLib2D } from "./2D/index.js"
