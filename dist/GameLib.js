@@ -1449,8 +1449,12 @@
       this._config = config;
     }
     _connect() {
-      if (this._closed || this._eventQueue.length === 0 || typeof WebSocket !== "function") return;
-      if (this._socket && [WebSocket.CONNECTING, WebSocket.OPEN].includes(this._socket.readyState)) return;
+      if (this._closed || this._eventQueue.length === 0 || this._reconnectTimer || typeof WebSocket !== "function") return;
+      if (this._socket) {
+        const readyState = this._socket.readyState;
+        if (readyState === void 0 || readyState === null || readyState !== 3) return;
+        this._socket = null;
+      }
       try {
         const socket = new WebSocket(SOCKET_URL);
         this._socket = socket;
@@ -1474,10 +1478,12 @@
           this._scheduleReconnect();
         });
         socket.addEventListener("error", () => {
+          if (this._socket === socket) this._socket = null;
           try {
             socket.close();
           } catch (error) {
           }
+          this._scheduleReconnect();
         });
       } catch (error) {
         this._scheduleReconnect();
@@ -1514,7 +1520,9 @@
       if (this._reconnectTimer) clearTimeout(this._reconnectTimer);
       this._reconnectTimer = null;
       this._eventQueue.length = 0;
-      if (this._socket) this._socket.close();
+      const socket = this._socket;
+      this._socket = null;
+      if (socket) socket.close();
     }
   };
 
@@ -1666,15 +1674,33 @@
       this._sessionId = sessionId;
       this._queue = [];
       this._socket = null;
+      this._closed = false;
       this._connect();
     }
     _connect() {
-      if (typeof WebSocket !== "function") return;
+      if (this._closed || typeof WebSocket !== "function") return;
+      if (this._socket) {
+        const readyState = this._socket.readyState;
+        if (readyState === void 0 || readyState === null || readyState !== 3) return;
+        this._socket = null;
+      }
       try {
-        this._socket = new WebSocket(this._config.customServer);
-        this._socket.addEventListener("open", () => {
-          this._socket.send(JSON.stringify({ type: "CONNECT", protocol: "gamelib-analytics-v1", gameName: this._config.gameName, sessionId: this._sessionId }));
-          while (this._queue.length && this._socket.readyState === WebSocket.OPEN) this._socket.send(this._queue.shift());
+        const socket = new WebSocket(this._config.customServer);
+        this._socket = socket;
+        socket.addEventListener("open", () => {
+          if (this._socket !== socket) return;
+          socket.send(JSON.stringify({ type: "CONNECT", protocol: "gamelib-analytics-v1", gameName: this._config.gameName, sessionId: this._sessionId }));
+          while (this._queue.length && socket.readyState === WebSocket.OPEN) socket.send(this._queue.shift());
+        });
+        socket.addEventListener("close", () => {
+          if (this._socket === socket) this._socket = null;
+        });
+        socket.addEventListener("error", () => {
+          if (this._socket === socket) this._socket = null;
+          try {
+            socket.close();
+          } catch (error) {
+          }
         });
       } catch (error) {
         this._socket = null;
@@ -1693,9 +1719,11 @@
       return false;
     }
     close() {
+      this._closed = true;
       this._queue.length = 0;
-      if (this._socket) this._socket.close();
+      const socket = this._socket;
       this._socket = null;
+      if (socket) socket.close();
     }
   };
 
@@ -7723,16 +7751,16 @@ ${nodesText}`;
   };
 
   // src/Shaders/Particle/Vertex/GL1.glsl
-  var GL1_default13 = "attribute vec3 aPosition;\nattribute vec4 aColor;\nattribute float aSize;\nattribute vec4 aOutlineColor;\nattribute float aOutlineWidth;\nuniform mat4 uViewProjection;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nvarying vec4 vColor;\nvarying vec2 vPoint;\nvoid main() {\n  gl_Position = uViewProjection * vec4(aPosition, 1.0);\n  gl_PointSize = max(1.0, aSize);\n  vColor = aColor;\n  vPoint = gl_PointCoord * 2.0 - vec2(1.0);\n}\n";
+  var GL1_default13 = "attribute vec3 aPosition;\nattribute vec4 aColor;\nattribute float aSize;\nattribute vec4 aOutlineColor;\nattribute float aOutlineWidth;\nuniform mat4 uViewProjection;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nvarying vec4 vColor;\nvoid main() {\n  gl_Position = uViewProjection * vec4(aPosition, 1.0);\n  gl_PointSize = max(1.0, aSize);\n  vColor = aColor;\n}\n";
 
   // src/Shaders/Particle/Vertex/GL2.glsl
-  var GL2_default13 = "#version 300 es\nprecision mediump float;\nin vec3 aPosition;\nin vec4 aColor;\nin float aSize;\nin vec4 aOutlineColor;\nin float aOutlineWidth;\nuniform mat4 uViewProjection;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nout vec4 vColor;\nout vec2 vPoint;\nvoid main() {\n  gl_Position = uViewProjection * vec4(aPosition, 1.0);\n  gl_PointSize = max(1.0, aSize);\n  vColor = aColor;\n  vPoint = gl_PointCoord * 2.0 - vec2(1.0);\n}\n";
+  var GL2_default13 = "#version 300 es\nprecision mediump float;\nin vec3 aPosition;\nin vec4 aColor;\nin float aSize;\nin vec4 aOutlineColor;\nin float aOutlineWidth;\nuniform mat4 uViewProjection;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nout vec4 vColor;\nvoid main() {\n  gl_Position = uViewProjection * vec4(aPosition, 1.0);\n  gl_PointSize = max(1.0, aSize);\n  vColor = aColor;\n}\n";
 
   // src/Shaders/Particle/Fragment/GL1.glsl
-  var GL1_default14 = "precision mediump float;\nvarying vec4 vColor;\nvarying vec2 vPoint;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nfloat shapeMask(float id, vec2 p) {\n  if (id < 0.5) return 1.0 - step(1.0, length(p));\n  if (id < 1.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)));\n  if (id < 2.5) {\n    float h = 1.0 - abs(p.y);\n    float tri = 1.0 - step(1.0, max(abs(p.x) * 1.25, h));\n    return tri;\n  }\n  if (id < 3.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.8 + 0.2);\n  if (id < 4.5) return 1.0 - step(1.0, max(abs(p.x) * 0.75, abs(p.y) * 1.5));\n  if (id < 5.5) {\n    vec2 q = abs(p);\n    float x = 5.0 * q.x;\n    float y = 5.0 * q.y;\n    float star = 1.0 - step(1.0, (x * x + y * y) * 0.12 + abs(x - y) * 0.25);\n    return star;\n  }\n  if (id < 6.5) {\n    vec2 q = abs(p);\n    float heart = 1.0 - step(1.0, max(q.x * 0.75 + q.y * 0.9, q.x * 0.9 + q.y * 0.75));\n    return heart;\n  }\n  if (id < 7.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.9);\n  return 1.0 - step(1.0, length(p));\n}\nvoid main() {\n  vec2 p = vPoint;\n  float mask = shapeMask(uShape, p);\n  if (mask <= 0.0) discard;\n  vec4 color = vColor;\n  if (uOutlineWidth > 0.0) {\n    float edge = 1.0 - smoothstep(1.0 - uOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));\n    color = mix(color, uOutlineColor, edge * 0.9);\n  }\n  gl_FragColor = color;\n}\n";
+  var GL1_default14 = "precision mediump float;\nvarying vec4 vColor;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nfloat shapeMask(float id, vec2 p) {\n  if (id < 0.5) return 1.0 - step(1.0, length(p));\n  if (id < 1.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)));\n  if (id < 2.5) {\n    float h = 1.0 - abs(p.y);\n    float tri = 1.0 - step(1.0, max(abs(p.x) * 1.25, h));\n    return tri;\n  }\n  if (id < 3.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.8 + 0.2);\n  if (id < 4.5) return 1.0 - step(1.0, max(abs(p.x) * 0.75, abs(p.y) * 1.5));\n  if (id < 5.5) {\n    vec2 q = abs(p);\n    float x = 5.0 * q.x;\n    float y = 5.0 * q.y;\n    float star = 1.0 - step(1.0, (x * x + y * y) * 0.12 + abs(x - y) * 0.25);\n    return star;\n  }\n  if (id < 6.5) {\n    vec2 q = abs(p);\n    float heart = 1.0 - step(1.0, max(q.x * 0.75 + q.y * 0.9, q.x * 0.9 + q.y * 0.75));\n    return heart;\n  }\n  if (id < 7.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.9);\n  return 1.0 - step(1.0, length(p));\n}\nvoid main() {\n  vec2 p = gl_PointCoord * 2.0 - vec2(1.0);\n  float mask = shapeMask(uShape, p);\n  if (mask <= 0.0) discard;\n  vec4 color = vColor;\n  if (uOutlineWidth > 0.0) {\n    float edge = 1.0 - smoothstep(1.0 - uOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));\n    color = mix(color, uOutlineColor, edge * 0.9);\n  }\n  gl_FragColor = color;\n}\n";
 
   // src/Shaders/Particle/Fragment/GL2.glsl
-  var GL2_default14 = "#version 300 es\nprecision mediump float;\nin vec4 vColor;\nin vec2 vPoint;\nout vec4 outColor;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nfloat shapeMask(float id, vec2 p) {\n  if (id < 0.5) return 1.0 - step(1.0, length(p));\n  if (id < 1.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)));\n  if (id < 2.5) {\n    float h = 1.0 - abs(p.y);\n    float tri = 1.0 - step(1.0, max(abs(p.x) * 1.25, h));\n    return tri;\n  }\n  if (id < 3.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.8 + 0.2);\n  if (id < 4.5) return 1.0 - step(1.0, max(abs(p.x) * 0.75, abs(p.y) * 1.5));\n  if (id < 5.5) {\n    vec2 q = abs(p);\n    float x = 5.0 * q.x;\n    float y = 5.0 * q.y;\n    float star = 1.0 - step(1.0, (x * x + y * y) * 0.12 + abs(x - y) * 0.25);\n    return star;\n  }\n  if (id < 6.5) {\n    vec2 q = abs(p);\n    float heart = 1.0 - step(1.0, max(q.x * 0.75 + q.y * 0.9, q.x * 0.9 + q.y * 0.75));\n    return heart;\n  }\n  if (id < 7.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.9);\n  return 1.0 - step(1.0, length(p));\n}\nvoid main() {\n  vec2 p = vPoint;\n  float mask = shapeMask(uShape, p);\n  if (mask <= 0.0) discard;\n  vec4 color = vColor;\n  if (uOutlineWidth > 0.0) {\n    float edge = 1.0 - smoothstep(1.0 - uOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));\n    color = mix(color, uOutlineColor, edge * 0.9);\n  }\n  outColor = color;\n}\n";
+  var GL2_default14 = "#version 300 es\nprecision mediump float;\nin vec4 vColor;\nout vec4 outColor;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nfloat shapeMask(float id, vec2 p) {\n  if (id < 0.5) return 1.0 - step(1.0, length(p));\n  if (id < 1.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)));\n  if (id < 2.5) {\n    float h = 1.0 - abs(p.y);\n    float tri = 1.0 - step(1.0, max(abs(p.x) * 1.25, h));\n    return tri;\n  }\n  if (id < 3.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.8 + 0.2);\n  if (id < 4.5) return 1.0 - step(1.0, max(abs(p.x) * 0.75, abs(p.y) * 1.5));\n  if (id < 5.5) {\n    vec2 q = abs(p);\n    float x = 5.0 * q.x;\n    float y = 5.0 * q.y;\n    float star = 1.0 - step(1.0, (x * x + y * y) * 0.12 + abs(x - y) * 0.25);\n    return star;\n  }\n  if (id < 6.5) {\n    vec2 q = abs(p);\n    float heart = 1.0 - step(1.0, max(q.x * 0.75 + q.y * 0.9, q.x * 0.9 + q.y * 0.75));\n    return heart;\n  }\n  if (id < 7.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.9);\n  return 1.0 - step(1.0, length(p));\n}\nvoid main() {\n  vec2 p = gl_PointCoord * 2.0 - vec2(1.0);\n  float mask = shapeMask(uShape, p);\n  if (mask <= 0.0) discard;\n  vec4 color = vColor;\n  if (uOutlineWidth > 0.0) {\n    float edge = 1.0 - smoothstep(1.0 - uOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));\n    color = mix(color, uOutlineColor, edge * 0.9);\n  }\n  outColor = color;\n}\n";
 
   // src/3D/Particles/Emitter.js
   var vec2 = (value, size) => Array.from({ length: size }, (_, i2) => Number(value?.[i2]) || 0);
