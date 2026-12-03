@@ -2042,6 +2042,7 @@
       this.scene = scene;
       this.image = null;
       this.fillColor = "#000000";
+      this.rotation = 0;
       this.gameLib = new GameLib();
       this.gameLib.addSprite(this);
       this.ctx = this.gameLib.ctx;
@@ -2076,12 +2077,16 @@
     update() {
     }
     draw() {
+      this.ctx.save();
+      this.ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+      this.ctx.rotate(this.rotation);
       if (this.image != null) {
-        this.ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
+        this.ctx.drawImage(this.image, -this.width / 2, -this.height / 2, this.width, this.height);
       } else {
         this.ctx.fillStyle = this.fillColor;
-        this.ctx.fillRect(this.x, this.y, this.width, this.height);
+        this.ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
       }
+      this.ctx.restore();
     }
     addTrigger(triggerID, callback) {
       this.triggers[triggerID] = callback;
@@ -2301,6 +2306,19 @@
     }
   };
 
+  // src/2D/Physics/PhysicsMaterial.js
+  var PhysicsMaterial = class {
+    constructor(options = {}) {
+      this.friction = options.friction;
+    }
+    get friction() {
+      return this._friction;
+    }
+    set friction(value) {
+      this._friction = Math.max(0, number(value, 0));
+    }
+  };
+
   // src/2D/Physics/RigidBody.js
   var RigidBody = class {
     constructor(targetOrOptions = null, maybeOptions = {}) {
@@ -2323,7 +2341,9 @@
       this.isStatic = options.isStatic === true;
       this.isTrigger = options.isTrigger === true;
       this.restitution = Math.max(0, Math.min(1, number(options.restitution, 0)));
-      this.friction = Math.max(0, number(options.friction, 0));
+      this.material = options.material instanceof PhysicsMaterial ? options.material : new PhysicsMaterial(options.material || { friction: options.friction });
+      this.rotation = number(options.rotation, number(this.target && this.target.rotation, 0));
+      this.angularVelocity = number(options.angularVelocity, 0);
       this.colliders = [];
       this.onCollision = options.onCollision;
       if (options.collider) {
@@ -2338,6 +2358,9 @@
         if (options.offsetY != null) colliderOptions.offsetY = options.offsetY;
         this.addCollider(shape === "circle" ? new CircleCollider(this, colliderOptions) : new BoxCollider(this, colliderOptions));
       }
+      this.inertia = this.isStatic ? Infinity : number(options.inertia, this._calculateInertia());
+      if (this.inertia <= 0) this.inertia = this._calculateInertia();
+      this.inverseInertia = this.isStatic ? 0 : 1 / this.inertia;
     }
     addCollider(collider) {
       collider.target = this;
@@ -2359,6 +2382,34 @@
       this.velocity.x += ix * this.inverseMass;
       this.velocity.y += iy * this.inverseMass;
     }
+    applyAngularImpulse(impulse) {
+      if (this.isStatic) return;
+      this.angularVelocity += impulse * this.inverseInertia;
+    }
+    get friction() {
+      return this.material.friction;
+    }
+    set friction(value) {
+      this.material.friction = Math.max(0, number(value, 0));
+    }
+    getCenter() {
+      var collider = this.colliders[0];
+      if (collider instanceof CircleCollider) return collider.getCenter();
+      if (collider instanceof BoxCollider) {
+        var bounds = collider.getBounds();
+        return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+      }
+      return this.position;
+    }
+    _calculateInertia() {
+      var collider = this.colliders[0];
+      if (collider instanceof CircleCollider) return 0.5 * this.mass * collider.radius * collider.radius;
+      if (collider instanceof BoxCollider) {
+        var bounds = collider.getBounds();
+        return this.mass * (bounds.width * bounds.width + bounds.height * bounds.height) / 12;
+      }
+      return this.mass;
+    }
     syncPositionFromTarget() {
       var target = this.target;
       if (!target || !(target.position || typeof target.x === "number" && typeof target.y === "number")) return;
@@ -2376,6 +2427,7 @@
         if (typeof this.target.x === "number") this.target.x = this.position.x;
         if (typeof this.target.y === "number") this.target.y = this.position.y;
       }
+      if (typeof this.target.rotation === "number") this.target.rotation = this.rotation;
     }
   };
 
@@ -2390,8 +2442,12 @@
     var overlapBottom = bb.y + bb.height - ab.y;
     var xOverlap = Math.min(overlapLeft, overlapRight);
     var yOverlap = Math.min(overlapTop, overlapBottom);
-    if (xOverlap < yOverlap) return { normal: { x: overlapLeft < overlapRight ? -1 : 1, y: 0 }, penetration: xOverlap };
-    return { normal: { x: 0, y: overlapTop < overlapBottom ? -1 : 1 }, penetration: yOverlap };
+    var point = {
+      x: (Math.max(ab.x, bb.x) + Math.min(ab.x + ab.width, bb.x + bb.width)) / 2,
+      y: (Math.max(ab.y, bb.y) + Math.min(ab.y + ab.height, bb.y + bb.height)) / 2
+    };
+    if (xOverlap < yOverlap) return { normal: { x: overlapLeft < overlapRight ? -1 : 1, y: 0 }, penetration: xOverlap, point };
+    return { normal: { x: 0, y: overlapTop < overlapBottom ? -1 : 1 }, penetration: yOverlap, point };
   };
   var circleCircle = function(a, b) {
     var ac = a.getCenter();
@@ -2403,7 +2459,7 @@
     if (distanceSquared >= radii * radii) return null;
     var distance = Math.sqrt(distanceSquared);
     var normal = distance === 0 ? { x: 1, y: 0 } : { x: dx / distance, y: dy / distance };
-    return { normal, penetration: radii - distance };
+    return { normal, penetration: radii - distance, point: { x: ac.x - normal.x * a.radius, y: ac.y - normal.y * a.radius } };
   };
   var boxCircle = function(box, circle) {
     var bounds = box.getBounds();
@@ -2418,7 +2474,14 @@
       ];
       var face = faces[0];
       for (var i2 = 1; i2 < faces.length; i2++) if (faces[i2].distance < face.distance) face = faces[i2];
-      return { normal: face.normal, penetration: circle.radius + face.distance };
+      return {
+        normal: face.normal,
+        penetration: circle.radius + face.distance,
+        point: {
+          x: face.normal.x < 0 ? bounds.x : face.normal.x > 0 ? bounds.x + bounds.width : center.x,
+          y: face.normal.y < 0 ? bounds.y : face.normal.y > 0 ? bounds.y + bounds.height : center.y
+        }
+      };
     }
     var closestX = Math.max(bounds.x, Math.min(center.x, bounds.x + bounds.width));
     var closestY = Math.max(bounds.y, Math.min(center.y, bounds.y + bounds.height));
@@ -2428,7 +2491,7 @@
     if (distanceSquared > circle.radius * circle.radius) return null;
     var distance = Math.sqrt(distanceSquared);
     var normal = distance === 0 ? { x: 0, y: -1 } : { x: dx / distance, y: dy / distance };
-    return { normal, penetration: circle.radius - distance };
+    return { normal, penetration: circle.radius - distance, point: { x: closestX, y: closestY } };
   };
   var collidersCollide = function(a, b) {
     if (a instanceof BoxCollider && b instanceof BoxCollider) return boxBox(a, b);
@@ -2450,12 +2513,31 @@
   // src/2D/Physics/World.js
   var World = class {
     constructor(options = {}) {
+      this._mode = "custom";
+      this.gravity = { x: 0, y: 0 };
+      this.mode = options.mode == null ? "custom" : options.mode;
       var gravity = options.gravity || {};
-      this.gravity = { x: number(gravity.x, 0), y: number(gravity.y, 0) };
+      this.gravity = {
+        x: number(gravity.x, this.gravity.x),
+        y: number(gravity.y, this.gravity.y)
+      };
       this.bodies = [];
       this.collisions = [];
       this._previousContacts = /* @__PURE__ */ new Map();
       this.listeners = { collision: [], collisionenter: [], collisionstay: [], collisionexit: [] };
+    }
+    get mode() {
+      return this._mode;
+    }
+    set mode(value) {
+      var mode = String(value).toLowerCase();
+      if (mode === "top-down" || mode === "topdown") mode = "topdown";
+      if (mode !== "custom" && mode !== "topdown" && mode !== "side") throw new TypeError("Physics world mode must be 'custom', 'topdown', or 'side'.");
+      this._mode = mode;
+      if (this.gravity) {
+        this.gravity.x = 0;
+        this.gravity.y = mode === "side" ? 900 : 0;
+      }
     }
     addBody(body) {
       if (!(body instanceof RigidBody)) body = new RigidBody(body);
@@ -2508,10 +2590,17 @@
           body.syncPositionFromTarget();
           continue;
         }
+        if (this.mode === "topdown") {
+          var drag = Math.exp(-body.friction * dt);
+          body.velocity.x *= drag;
+          body.velocity.y *= drag;
+          body.angularVelocity *= drag;
+        }
         body.velocity.x += (this.gravity.x + body.acceleration.x) * dt;
         body.velocity.y += (this.gravity.y + body.acceleration.y) * dt;
         body.position.x += body.velocity.x * dt;
         body.position.y += body.velocity.y * dt;
+        body.rotation += body.angularVelocity * dt;
         body.syncTarget();
       }
       var contacts = /* @__PURE__ */ new Map();
@@ -2560,18 +2649,54 @@
       bodyB.position.y -= result.normal.y * correctionB;
       bodyA.syncTarget();
       bodyB.syncTarget();
-      var rvx = bodyB.velocity.x - bodyA.velocity.x;
-      var rvy = bodyB.velocity.y - bodyA.velocity.y;
+      var centerA = bodyA.getCenter();
+      var centerB = bodyB.getCenter();
+      var point = result.point || { x: (centerA.x + centerB.x) / 2, y: (centerA.y + centerB.y) / 2 };
+      var rAx = point.x - centerA.x;
+      var rAy = point.y - centerA.y;
+      var rBx = point.x - centerB.x;
+      var rBy = point.y - centerB.y;
+      var normalA = rAx * result.normal.y - rAy * result.normal.x;
+      var normalB = rBx * result.normal.y - rBy * result.normal.x;
+      var normalDenominator = inverseSum + normalA * normalA * bodyA.inverseInertia + normalB * normalB * bodyB.inverseInertia;
+      var angularVelocityA = bodyA.angularVelocity;
+      var angularVelocityB = bodyB.angularVelocity;
+      var rvx = bodyB.velocity.x - angularVelocityB * rBy - bodyA.velocity.x + angularVelocityA * rAy;
+      var rvy = bodyB.velocity.y + angularVelocityB * rBx - bodyA.velocity.y - angularVelocityA * rAx;
       var velocityAlongNormal = rvx * result.normal.x + rvy * result.normal.y;
       if (velocityAlongNormal < 0) return;
       var restitution = Math.min(bodyA.restitution, bodyB.restitution);
-      var impulseMagnitude = (1 + restitution) * velocityAlongNormal / inverseSum;
-      var ix = impulseMagnitude * result.normal.x;
-      var iy = impulseMagnitude * result.normal.y;
+      var normalImpulse = (1 + restitution) * velocityAlongNormal / normalDenominator;
+      var ix = normalImpulse * result.normal.x;
+      var iy = normalImpulse * result.normal.y;
       bodyA.velocity.x += ix * invA;
       bodyA.velocity.y += iy * invA;
+      bodyA.angularVelocity += (rAx * iy - rAy * ix) * bodyA.inverseInertia;
       bodyB.velocity.x -= ix * invB;
       bodyB.velocity.y -= iy * invB;
+      bodyB.angularVelocity -= (rBx * iy - rBy * ix) * bodyB.inverseInertia;
+      rvx = bodyB.velocity.x - bodyB.angularVelocity * rBy - bodyA.velocity.x + bodyA.angularVelocity * rAy;
+      rvy = bodyB.velocity.y + bodyB.angularVelocity * rBx - bodyA.velocity.y - bodyA.angularVelocity * rAx;
+      var tangentX = rvx - (rvx * result.normal.x + rvy * result.normal.y) * result.normal.x;
+      var tangentY = rvy - (rvx * result.normal.x + rvy * result.normal.y) * result.normal.y;
+      var tangentLength = Math.hypot(tangentX, tangentY);
+      if (tangentLength === 0 || normalImpulse === 0) return;
+      tangentX /= tangentLength;
+      tangentY /= tangentLength;
+      var tangentCrossA = rAx * tangentY - rAy * tangentX;
+      var tangentCrossB = rBx * tangentY - rBy * tangentX;
+      var tangentDenominator = inverseSum + tangentCrossA * tangentCrossA * bodyA.inverseInertia + tangentCrossB * tangentCrossB * bodyB.inverseInertia;
+      var tangentImpulse = (rvx * tangentX + rvy * tangentY) / tangentDenominator;
+      var friction = Math.sqrt(bodyA.friction * bodyB.friction);
+      tangentImpulse = Math.max(-normalImpulse * friction, Math.min(normalImpulse * friction, tangentImpulse));
+      var tx = tangentImpulse * tangentX;
+      var ty = tangentImpulse * tangentY;
+      bodyA.velocity.x += tx * invA;
+      bodyA.velocity.y += ty * invA;
+      bodyA.angularVelocity += (rAx * ty - rAy * tx) * bodyA.inverseInertia;
+      bodyB.velocity.x -= tx * invB;
+      bodyB.velocity.y -= ty * invB;
+      bodyB.angularVelocity -= (rBx * ty - rBy * tx) * bodyB.inverseInertia;
     }
     overlap(colliderOrPoint, y) {
       if (typeof colliderOrPoint === "number") {
@@ -2643,6 +2768,7 @@
     static Collider = Collider;
     static BoxCollider = BoxCollider;
     static CircleCollider = CircleCollider;
+    static PhysicsMaterial = PhysicsMaterial;
     static createWorld(options) {
       return new World(options);
     }
@@ -3466,6 +3592,7 @@
     static Collider = Collider;
     static BoxCollider = BoxCollider;
     static CircleCollider = CircleCollider;
+    static PhysicsMaterial = PhysicsMaterial;
     static Particles = Particles;
   };
 
@@ -4828,6 +4955,19 @@ ${nodesText}`;
     }
   };
 
+  // src/3D/Physics/PhysicsMaterial.js
+  var PhysicsMaterial2 = class {
+    constructor(options = {}) {
+      this.friction = options.friction;
+    }
+    get friction() {
+      return this._friction;
+    }
+    set friction(value) {
+      this._friction = Math.max(0, number2(value, 0));
+    }
+  };
+
   // src/3D/Physics/RigidBody.js
   var RigidBody2 = class {
     constructor(targetOrOptions = null, maybeOptions = {}) {
@@ -4850,7 +4990,19 @@ ${nodesText}`;
       this.isTrigger = options.isTrigger === true;
       this.inverseMass = this.isStatic ? 0 : 1 / this.mass;
       this.restitution = Math.max(0, Math.min(1, number2(options.restitution, 0)));
-      this.friction = Math.max(0, number2(options.friction, 0));
+      this.material = options.material instanceof PhysicsMaterial2 ? options.material : new PhysicsMaterial2(options.material || { friction: options.friction });
+      var targetRotation = this.target && this.target.transform && this.target.transform.rotation;
+      this.rotation = {
+        x: number2(options.rotation && options.rotation.x, number2(targetRotation && targetRotation.x, 0)),
+        y: number2(options.rotation && options.rotation.y, number2(targetRotation && targetRotation.y, 0)),
+        z: number2(options.rotation && options.rotation.z, number2(targetRotation && targetRotation.z, 0))
+      };
+      var angularVelocity = options.angularVelocity || {};
+      this.angularVelocity = {
+        x: number2(angularVelocity.x, 0),
+        y: number2(angularVelocity.y, 0),
+        z: number2(angularVelocity.z, 0)
+      };
       this.colliders = [];
       this.onCollision = options.onCollision;
       if (options.collider) this.addCollider(options.collider);
@@ -4871,6 +5023,20 @@ ${nodesText}`;
           this.addCollider(new BoxCollider2(this, colliderOptions));
         }
       }
+      var defaultInertia = this._calculateInertia();
+      var inertia = options.inertia;
+      if (typeof inertia === "number") inertia = { x: inertia, y: inertia, z: inertia };
+      inertia = inertia || defaultInertia;
+      this.inertia = {
+        x: this.isStatic ? Infinity : Math.max(number2(inertia.x, defaultInertia.x), 1e-8),
+        y: this.isStatic ? Infinity : Math.max(number2(inertia.y, defaultInertia.y), 1e-8),
+        z: this.isStatic ? Infinity : Math.max(number2(inertia.z, defaultInertia.z), 1e-8)
+      };
+      this.inverseInertia = {
+        x: this.isStatic ? 0 : 1 / this.inertia.x,
+        y: this.isStatic ? 0 : 1 / this.inertia.y,
+        z: this.isStatic ? 0 : 1 / this.inertia.z
+      };
     }
     addCollider(collider) {
       collider.target = this;
@@ -4895,6 +5061,41 @@ ${nodesText}`;
       this.velocity.y += iy * this.inverseMass;
       this.velocity.z += iz * this.inverseMass;
     }
+    applyAngularImpulse(ix, iy, iz) {
+      if (this.isStatic) return;
+      this.angularVelocity.x += ix * this.inverseInertia.x;
+      this.angularVelocity.y += iy * this.inverseInertia.y;
+      this.angularVelocity.z += iz * this.inverseInertia.z;
+    }
+    get friction() {
+      return this.material.friction;
+    }
+    set friction(value) {
+      this.material.friction = Math.max(0, number2(value, 0));
+    }
+    getCenter() {
+      var collider = this.colliders[0];
+      return collider ? collider.getCenter() : this.position;
+    }
+    _calculateInertia() {
+      var collider = this.colliders[0];
+      if (collider instanceof SphereCollider) {
+        var sphereInertia = 0.4 * this.mass * collider.getRadius() * collider.getRadius();
+        return { x: sphereInertia, y: sphereInertia, z: sphereInertia };
+      }
+      if (collider instanceof BoxCollider2) {
+        var bounds = collider.getBounds();
+        var width = bounds.max.x - bounds.min.x;
+        var height = bounds.max.y - bounds.min.y;
+        var depth = bounds.max.z - bounds.min.z;
+        return {
+          x: this.mass * (height * height + depth * depth) / 12,
+          y: this.mass * (width * width + depth * depth) / 12,
+          z: this.mass * (width * width + height * height) / 12
+        };
+      }
+      return { x: this.mass, y: this.mass, z: this.mass };
+    }
     syncPositionFromTarget() {
       var target = this.target;
       if (!target || !(target.transform && target.transform.position) && !target.position) return;
@@ -4902,6 +5103,13 @@ ${nodesText}`;
       this.position.x = number2(position.x, this.position.x);
       this.position.y = number2(position.y, this.position.y);
       this.position.z = number2(position.z, this.position.z);
+    }
+    syncRotationFromTarget() {
+      var targetRotation = this.target && this.target.transform && this.target.transform.rotation;
+      if (!targetRotation) return;
+      this.rotation.x = number2(targetRotation.x, this.rotation.x);
+      this.rotation.y = number2(targetRotation.y, this.rotation.y);
+      this.rotation.z = number2(targetRotation.z, this.rotation.z);
     }
     syncTarget() {
       var target = this.target;
@@ -4915,6 +5123,11 @@ ${nodesText}`;
         target.position.y = this.position.y;
         target.position.z = this.position.z;
       }
+      if (target.transform && target.transform.rotation) {
+        target.transform.rotation.x = this.rotation.x;
+        target.transform.rotation.y = this.rotation.y;
+        target.transform.rotation.z = this.rotation.z;
+      }
     }
   };
 
@@ -4926,19 +5139,24 @@ ${nodesText}`;
     var overlapY = Math.min(ab.max.y - bb.min.y, bb.max.y - ab.min.y);
     var overlapZ = Math.min(ab.max.z - bb.min.z, bb.max.z - ab.min.z);
     if (overlapX <= 0 || overlapY <= 0 || overlapZ <= 0) return null;
+    var point = {
+      x: (Math.max(ab.min.x, bb.min.x) + Math.min(ab.max.x, bb.max.x)) / 2,
+      y: (Math.max(ab.min.y, bb.min.y) + Math.min(ab.max.y, bb.max.y)) / 2,
+      z: (Math.max(ab.min.z, bb.min.z) + Math.min(ab.max.z, bb.max.z)) / 2
+    };
     if (overlapX <= overlapY && overlapX <= overlapZ) {
       var ac = a.getCenter();
       var bc = b.getCenter();
-      return { normal: { x: ac.x < bc.x ? -1 : 1, y: 0, z: 0 }, penetration: overlapX };
+      return { normal: { x: ac.x < bc.x ? -1 : 1, y: 0, z: 0 }, penetration: overlapX, point };
     }
     if (overlapY <= overlapZ) {
       var ac = a.getCenter();
       var bc = b.getCenter();
-      return { normal: { x: 0, y: ac.y < bc.y ? -1 : 1, z: 0 }, penetration: overlapY };
+      return { normal: { x: 0, y: ac.y < bc.y ? -1 : 1, z: 0 }, penetration: overlapY, point };
     }
     var ac = a.getCenter();
     var bc = b.getCenter();
-    return { normal: { x: 0, y: 0, z: ac.z < bc.z ? -1 : 1 }, penetration: overlapZ };
+    return { normal: { x: 0, y: 0, z: ac.z < bc.z ? -1 : 1 }, penetration: overlapZ, point };
   };
   var sphereSphere = function(a, b) {
     var ac = a.getCenter();
@@ -4950,7 +5168,7 @@ ${nodesText}`;
     var radius = a.getRadius() + b.getRadius();
     if (distance >= radius) return null;
     var normal = distance === 0 ? { x: 1, y: 0, z: 0 } : { x: dx / distance, y: dy / distance, z: dz / distance };
-    return { normal, penetration: radius - distance };
+    return { normal, penetration: radius - distance, point: { x: ac.x - normal.x * a.getRadius(), y: ac.y - normal.y * a.getRadius(), z: ac.z - normal.z * a.getRadius() } };
   };
   var boxSphere = function(box, sphere) {
     var bounds = box.getBounds();
@@ -4967,7 +5185,15 @@ ${nodesText}`;
       ];
       var face = faces[0];
       for (var i2 = 1; i2 < faces.length; i2++) if (faces[i2].distance < face.distance) face = faces[i2];
-      return { normal: face.normal, penetration: sphere.getRadius() + face.distance };
+      return {
+        normal: face.normal,
+        penetration: sphere.getRadius() + face.distance,
+        point: {
+          x: face.normal.x < 0 ? bounds.min.x : face.normal.x > 0 ? bounds.max.x : center.x,
+          y: face.normal.y < 0 ? bounds.min.y : face.normal.y > 0 ? bounds.max.y : center.y,
+          z: face.normal.z < 0 ? bounds.min.z : face.normal.z > 0 ? bounds.max.z : center.z
+        }
+      };
     }
     var closest = {
       x: Math.max(bounds.min.x, Math.min(center.x, bounds.max.x)),
@@ -4980,7 +5206,7 @@ ${nodesText}`;
     var distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (distance > sphere.getRadius()) return null;
     var normal = distance === 0 ? { x: 0, y: 1, z: 0 } : { x: dx / distance, y: dy / distance, z: dz / distance };
-    return { normal, penetration: sphere.getRadius() - distance };
+    return { normal, penetration: sphere.getRadius() - distance, point: closest };
   };
   var collidersCollide2 = function(a, b) {
     if (a instanceof BoxCollider2 && b instanceof BoxCollider2) return boxBox2(a, b);
@@ -5055,6 +5281,7 @@ ${nodesText}`;
       for (var body of this.bodies) {
         if (body.isStatic) {
           body.syncPositionFromTarget();
+          body.syncRotationFromTarget();
           continue;
         }
         body.velocity.x += (this.gravity.x + body.acceleration.x) * dt;
@@ -5063,6 +5290,9 @@ ${nodesText}`;
         body.position.x += body.velocity.x * dt;
         body.position.y += body.velocity.y * dt;
         body.position.z += body.velocity.z * dt;
+        body.rotation.x += body.angularVelocity.x * dt;
+        body.rotation.y += body.angularVelocity.y * dt;
+        body.rotation.z += body.angularVelocity.z * dt;
         body.syncTarget();
       }
       var contacts = /* @__PURE__ */ new Map();
@@ -5110,19 +5340,97 @@ ${nodesText}`;
       bodyB.position.z -= result.normal.z * correctionB;
       bodyA.syncTarget();
       bodyB.syncTarget();
-      var rvx = bodyB.velocity.x - bodyA.velocity.x;
-      var rvy = bodyB.velocity.y - bodyA.velocity.y;
-      var rvz = bodyB.velocity.z - bodyA.velocity.z;
+      var centerA = bodyA.getCenter();
+      var centerB = bodyB.getCenter();
+      var point = result.point || {
+        x: (centerA.x + centerB.x) / 2,
+        y: (centerA.y + centerB.y) / 2,
+        z: (centerA.z + centerB.z) / 2
+      };
+      var rA = { x: point.x - centerA.x, y: point.y - centerA.y, z: point.z - centerA.z };
+      var rB = { x: point.x - centerB.x, y: point.y - centerB.y, z: point.z - centerB.z };
+      var cross = function(a, b) {
+        return {
+          x: a.y * b.z - a.z * b.y,
+          y: a.z * b.x - a.x * b.z,
+          z: a.x * b.y - a.y * b.x
+        };
+      };
+      var angularTerm = function(radius, direction, inverseInertia) {
+        var arm = cross(radius, direction);
+        return arm.x * arm.x * inverseInertia.x + arm.y * arm.y * inverseInertia.y + arm.z * arm.z * inverseInertia.z;
+      };
+      var contactVelocity = function(body, radius) {
+        var angular = cross(body.angularVelocity, radius);
+        return { x: body.velocity.x + angular.x, y: body.velocity.y + angular.y, z: body.velocity.z + angular.z };
+      };
+      var velocityA = contactVelocity(bodyA, rA);
+      var velocityB = contactVelocity(bodyB, rB);
+      var rvx = velocityB.x - velocityA.x;
+      var rvy = velocityB.y - velocityA.y;
+      var rvz = velocityB.z - velocityA.z;
       var velocityAlongNormal = rvx * result.normal.x + rvy * result.normal.y + rvz * result.normal.z;
       if (velocityAlongNormal < 0) return;
       var restitution = Math.min(bodyA.restitution, bodyB.restitution);
-      var impulseMagnitude = (1 + restitution) * velocityAlongNormal / inverseSum;
-      bodyA.velocity.x += impulseMagnitude * result.normal.x * invA;
-      bodyA.velocity.y += impulseMagnitude * result.normal.y * invA;
-      bodyA.velocity.z += impulseMagnitude * result.normal.z * invA;
-      bodyB.velocity.x -= impulseMagnitude * result.normal.x * invB;
-      bodyB.velocity.y -= impulseMagnitude * result.normal.y * invB;
-      bodyB.velocity.z -= impulseMagnitude * result.normal.z * invB;
+      var normalDenominator = inverseSum + angularTerm(rA, result.normal, bodyA.inverseInertia) + angularTerm(rB, result.normal, bodyB.inverseInertia);
+      var normalImpulse = (1 + restitution) * velocityAlongNormal / normalDenominator;
+      var impulse = {
+        x: normalImpulse * result.normal.x,
+        y: normalImpulse * result.normal.y,
+        z: normalImpulse * result.normal.z
+      };
+      var torqueA = cross(rA, impulse);
+      var torqueB = cross(rB, impulse);
+      bodyA.velocity.x += impulse.x * invA;
+      bodyA.velocity.y += impulse.y * invA;
+      bodyA.velocity.z += impulse.z * invA;
+      bodyA.angularVelocity.x += torqueA.x * bodyA.inverseInertia.x;
+      bodyA.angularVelocity.y += torqueA.y * bodyA.inverseInertia.y;
+      bodyA.angularVelocity.z += torqueA.z * bodyA.inverseInertia.z;
+      bodyB.velocity.x -= impulse.x * invB;
+      bodyB.velocity.y -= impulse.y * invB;
+      bodyB.velocity.z -= impulse.z * invB;
+      bodyB.angularVelocity.x -= torqueB.x * bodyB.inverseInertia.x;
+      bodyB.angularVelocity.y -= torqueB.y * bodyB.inverseInertia.y;
+      bodyB.angularVelocity.z -= torqueB.z * bodyB.inverseInertia.z;
+      velocityA = contactVelocity(bodyA, rA);
+      velocityB = contactVelocity(bodyB, rB);
+      rvx = velocityB.x - velocityA.x;
+      rvy = velocityB.y - velocityA.y;
+      rvz = velocityB.z - velocityA.z;
+      var tangent = {
+        x: rvx - (rvx * result.normal.x + rvy * result.normal.y + rvz * result.normal.z) * result.normal.x,
+        y: rvy - (rvx * result.normal.x + rvy * result.normal.y + rvz * result.normal.z) * result.normal.y,
+        z: rvz - (rvx * result.normal.x + rvy * result.normal.y + rvz * result.normal.z) * result.normal.z
+      };
+      var tangentLength = Math.sqrt(tangent.x * tangent.x + tangent.y * tangent.y + tangent.z * tangent.z);
+      if (tangentLength === 0 || normalImpulse === 0) return;
+      tangent.x /= tangentLength;
+      tangent.y /= tangentLength;
+      tangent.z /= tangentLength;
+      var tangentDenominator = inverseSum + angularTerm(rA, tangent, bodyA.inverseInertia) + angularTerm(rB, tangent, bodyB.inverseInertia);
+      var frictionImpulse = (rvx * tangent.x + rvy * tangent.y + rvz * tangent.z) / tangentDenominator;
+      var friction = Math.sqrt(bodyA.friction * bodyB.friction);
+      frictionImpulse = Math.max(-normalImpulse * friction, Math.min(normalImpulse * friction, frictionImpulse));
+      var frictionVector = {
+        x: frictionImpulse * tangent.x,
+        y: frictionImpulse * tangent.y,
+        z: frictionImpulse * tangent.z
+      };
+      torqueA = cross(rA, frictionVector);
+      torqueB = cross(rB, frictionVector);
+      bodyA.velocity.x += frictionVector.x * invA;
+      bodyA.velocity.y += frictionVector.y * invA;
+      bodyA.velocity.z += frictionVector.z * invA;
+      bodyA.angularVelocity.x += torqueA.x * bodyA.inverseInertia.x;
+      bodyA.angularVelocity.y += torqueA.y * bodyA.inverseInertia.y;
+      bodyA.angularVelocity.z += torqueA.z * bodyA.inverseInertia.z;
+      bodyB.velocity.x -= frictionVector.x * invB;
+      bodyB.velocity.y -= frictionVector.y * invB;
+      bodyB.velocity.z -= frictionVector.z * invB;
+      bodyB.angularVelocity.x -= torqueB.x * bodyB.inverseInertia.x;
+      bodyB.angularVelocity.y -= torqueB.y * bodyB.inverseInertia.y;
+      bodyB.angularVelocity.z -= torqueB.z * bodyB.inverseInertia.z;
     }
     overlap(colliderOrPoint, y, z) {
       if (typeof colliderOrPoint === "number") {
@@ -5200,6 +5508,7 @@ ${nodesText}`;
     static Collider = Collider2;
     static BoxCollider = BoxCollider2;
     static SphereCollider = SphereCollider;
+    static PhysicsMaterial = PhysicsMaterial2;
     static CircleCollider = SphereCollider;
     static createWorld(options) {
       return new World2(options);
@@ -74635,6 +74944,7 @@ ${nodesText}`;
     static Collider = Collider2;
     static BoxCollider = BoxCollider2;
     static SphereCollider = SphereCollider;
+    static PhysicsMaterial = PhysicsMaterial2;
     static Particles = Particles2;
   };
 
