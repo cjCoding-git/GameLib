@@ -2224,12 +2224,13 @@
     }
   };
 
-  // src/2D/Physics/index.js
-  var _number = function(value, fallback) {
+  // src/2D/Physics/utils.js
+  var number = function(value, fallback) {
     return typeof value === "number" && Number.isFinite(value) ? value : fallback;
   };
-  var _positionOf = function(body) {
+  var positionOf = function(body) {
     if (body && body.position) return body.position;
+    if (body && typeof body.x === "number" && typeof body.y === "number") return { x: body.x, y: body.y };
     var target = body && body.target;
     if (target) {
       if (target.position) return target.position;
@@ -2237,15 +2238,17 @@
     }
     return { x: 0, y: 0 };
   };
+
+  // src/2D/Physics/Collider.js
   var Collider = class {
     constructor(target = null, options = {}) {
       this.target = target;
-      this.offsetX = _number(options.offsetX, 0);
-      this.offsetY = _number(options.offsetY, 0);
+      this.offsetX = number(options.offsetX, 0);
+      this.offsetY = number(options.offsetY, 0);
       this.isTrigger = options.isTrigger === true;
     }
     getPosition() {
-      var position = _positionOf(this.target);
+      var position = positionOf(this.target);
       return { x: position.x + this.offsetX, y: position.y + this.offsetY };
     }
     getBounds() {
@@ -2257,6 +2260,8 @@
       return x >= bounds.x && x <= bounds.x + bounds.width && y >= bounds.y && y <= bounds.y + bounds.height;
     }
   };
+
+  // src/2D/Physics/BoxCollider.js
   var BoxCollider = class extends Collider {
     constructor(target = null, options = {}) {
       super(target, options);
@@ -2265,8 +2270,9 @@
     }
     getBounds() {
       var position = this.getPosition();
-      var width = this.width != null ? this.width : this.target && typeof this.target.width === "number" ? this.target.width : _number(this.target && this.target.size && this.target.size.width, 1);
-      var height = this.height != null ? this.height : this.target && typeof this.target.height === "number" ? this.target.height : _number(this.target && this.target.size && this.target.size.height, 1);
+      var target = this.target && this.target.target ? this.target.target : this.target;
+      var width = this.width != null ? this.width : target && typeof target.width === "number" ? target.width : number(target && target.size && target.size.width, 1);
+      var height = this.height != null ? this.height : target && typeof target.height === "number" ? target.height : number(target && target.size && target.size.height, 1);
       return { x: position.x, y: position.y, width, height };
     }
     contains(x, y) {
@@ -2274,10 +2280,12 @@
       return x >= bounds.x && x <= bounds.x + bounds.width && y >= bounds.y && y <= bounds.y + bounds.height;
     }
   };
+
+  // src/2D/Physics/CircleCollider.js
   var CircleCollider = class extends Collider {
     constructor(target = null, options = {}) {
       super(target, options);
-      this.radius = _number(options.radius, _number(target && target.radius, 1));
+      this.radius = number(options.radius, number(target && target.radius, 1));
     }
     getCenter() {
       var position = this.getPosition();
@@ -2292,28 +2300,30 @@
       return Math.hypot(x - center.x, y - center.y) <= this.radius;
     }
   };
+
+  // src/2D/Physics/RigidBody.js
   var RigidBody = class {
     constructor(targetOrOptions = null, maybeOptions = {}) {
       var options = targetOrOptions && typeof targetOrOptions === "object" && (targetOrOptions.position || targetOrOptions.velocity || targetOrOptions.collider || targetOrOptions.target || targetOrOptions.mass != null || targetOrOptions.isStatic != null || targetOrOptions.isTrigger != null) ? targetOrOptions : maybeOptions;
       this.target = options.target || (targetOrOptions && typeof targetOrOptions !== "object" ? null : targetOrOptions && typeof targetOrOptions.moveTo === "function" ? targetOrOptions : null);
       if (options === targetOrOptions && targetOrOptions && typeof targetOrOptions.moveTo === "function") this.target = targetOrOptions;
-      var initial = _positionOf(this.target);
+      var initial = positionOf(this.target);
       var suppliedPosition = options.position;
       this.position = {
-        x: _number(suppliedPosition && suppliedPosition.x, initial.x),
-        y: _number(suppliedPosition && suppliedPosition.y, initial.y)
+        x: number(suppliedPosition && suppliedPosition.x, initial.x),
+        y: number(suppliedPosition && suppliedPosition.y, initial.y)
       };
       var velocity = options.velocity || {};
-      this.velocity = { x: _number(velocity.x, 0), y: _number(velocity.y, 0) };
+      this.velocity = { x: number(velocity.x, 0), y: number(velocity.y, 0) };
       var acceleration = options.acceleration || {};
-      this.acceleration = { x: _number(acceleration.x, 0), y: _number(acceleration.y, 0) };
-      this.mass = _number(options.mass, 1);
+      this.acceleration = { x: number(acceleration.x, 0), y: number(acceleration.y, 0) };
+      this.mass = number(options.mass, 1);
       if (this.mass <= 0) this.mass = 1;
       this.inverseMass = options.isStatic ? 0 : 1 / this.mass;
       this.isStatic = options.isStatic === true;
       this.isTrigger = options.isTrigger === true;
-      this.restitution = Math.max(0, Math.min(1, _number(options.restitution, 0)));
-      this.friction = Math.max(0, _number(options.friction, 0));
+      this.restitution = Math.max(0, Math.min(1, number(options.restitution, 0)));
+      this.friction = Math.max(0, number(options.friction, 0));
       this.colliders = [];
       this.onCollision = options.onCollision;
       if (options.collider) {
@@ -2337,12 +2347,7 @@
     setPosition(x, y) {
       this.position.x = x;
       this.position.y = y;
-      if (this.target && typeof this.target.moveTo === "function") {
-        this.target.moveTo(x, y);
-      } else if (this.target) {
-        if (typeof this.target.x === "number" && "x" in this.target) this.target.x = x;
-        if (typeof this.target.y === "number" && "y" in this.target) this.target.y = y;
-      }
+      this.syncTarget();
     }
     applyForce(fx, fy) {
       if (this.isStatic) return;
@@ -2353,6 +2358,13 @@
       if (this.isStatic) return;
       this.velocity.x += ix * this.inverseMass;
       this.velocity.y += iy * this.inverseMass;
+    }
+    syncPositionFromTarget() {
+      var target = this.target;
+      if (!target || !(target.position || typeof target.x === "number" && typeof target.y === "number")) return;
+      var position = positionOf(target);
+      this.position.x = number(position.x, this.position.x);
+      this.position.y = number(position.y, this.position.y);
     }
     syncTarget() {
       if (!this.target) return;
@@ -2366,7 +2378,9 @@
       }
     }
   };
-  var _boxBox = function(a, b) {
+
+  // src/2D/Physics/Collision.js
+  var boxBox = function(a, b) {
     var ab = a.getBounds();
     var bb = b.getBounds();
     if (ab.x >= bb.x + bb.width || bb.x >= ab.x + ab.width || ab.y >= bb.y + bb.height || bb.y >= ab.y + ab.height) return null;
@@ -2379,7 +2393,7 @@
     if (xOverlap < yOverlap) return { normal: { x: overlapLeft < overlapRight ? -1 : 1, y: 0 }, penetration: xOverlap };
     return { normal: { x: 0, y: overlapTop < overlapBottom ? -1 : 1 }, penetration: yOverlap };
   };
-  var _circleCircle = function(a, b) {
+  var circleCircle = function(a, b) {
     var ac = a.getCenter();
     var bc = b.getCenter();
     var dx = ac.x - bc.x;
@@ -2391,9 +2405,21 @@
     var normal = distance === 0 ? { x: 1, y: 0 } : { x: dx / distance, y: dy / distance };
     return { normal, penetration: radii - distance };
   };
-  var _boxCircle = function(box, circle) {
+  var boxCircle = function(box, circle) {
     var bounds = box.getBounds();
     var center = circle.getCenter();
+    var inside = center.x >= bounds.x && center.x <= bounds.x + bounds.width && center.y >= bounds.y && center.y <= bounds.y + bounds.height;
+    if (inside) {
+      var faces = [
+        { distance: center.x - bounds.x, normal: { x: -1, y: 0 } },
+        { distance: bounds.x + bounds.width - center.x, normal: { x: 1, y: 0 } },
+        { distance: center.y - bounds.y, normal: { x: 0, y: -1 } },
+        { distance: bounds.y + bounds.height - center.y, normal: { x: 0, y: 1 } }
+      ];
+      var face = faces[0];
+      for (var i2 = 1; i2 < faces.length; i2++) if (faces[i2].distance < face.distance) face = faces[i2];
+      return { normal: face.normal, penetration: circle.radius + face.distance };
+    }
     var closestX = Math.max(bounds.x, Math.min(center.x, bounds.x + bounds.width));
     var closestY = Math.max(bounds.y, Math.min(center.y, bounds.y + bounds.height));
     var dx = center.x - closestX;
@@ -2404,15 +2430,15 @@
     var normal = distance === 0 ? { x: 0, y: -1 } : { x: dx / distance, y: dy / distance };
     return { normal, penetration: circle.radius - distance };
   };
-  var _collidersCollide = function(a, b) {
-    if (a instanceof BoxCollider && b instanceof BoxCollider) return _boxBox(a, b);
-    if (a instanceof CircleCollider && b instanceof CircleCollider) return _circleCircle(a, b);
+  var collidersCollide = function(a, b) {
+    if (a instanceof BoxCollider && b instanceof BoxCollider) return boxBox(a, b);
+    if (a instanceof CircleCollider && b instanceof CircleCollider) return circleCircle(a, b);
     if (a instanceof BoxCollider && b instanceof CircleCollider) {
-      var result = _boxCircle(a, b);
+      var result = boxCircle(a, b);
       if (result) result.normal = { x: -result.normal.x, y: -result.normal.y };
       return result;
     }
-    if (a instanceof CircleCollider && b instanceof BoxCollider) return _boxCircle(b, a);
+    if (a instanceof CircleCollider && b instanceof BoxCollider) return boxCircle(b, a);
     if (typeof a.contains === "function" && typeof b.contains === "function") {
       var bounds = a.getBounds();
       var otherBounds = b.getBounds();
@@ -2420,10 +2446,12 @@
     }
     return null;
   };
+
+  // src/2D/Physics/World.js
   var World = class {
     constructor(options = {}) {
       var gravity = options.gravity || {};
-      this.gravity = { x: _number(gravity.x, 0), y: _number(gravity.y, 0) };
+      this.gravity = { x: number(gravity.x, 0), y: number(gravity.y, 0) };
       this.bodies = [];
       this.collisions = [];
       this._previousContacts = /* @__PURE__ */ new Map();
@@ -2448,7 +2476,6 @@
     }
     on(type, callback) {
       var key2 = String(type).toLowerCase();
-      if (key2 === "collisionenter") key2 = "collisionenter";
       if (this.listeners[key2]) this.listeners[key2].push(callback);
       return this;
     }
@@ -2469,18 +2496,18 @@
       return this;
     }
     _emit(type, event) {
-      var names = type === "enter" ? ["collisionenter", "collision"] : type === "stay" ? ["collisionstay", "collision"] : type === "exit" ? ["collisionexit"] : ["collision"];
-      for (var i2 = 0; i2 < names.length; i2++) {
-        for (var j = 0; j < this.listeners[names[i2]].length; j++) this.listeners[names[i2]][j](event);
-      }
+      var names = type === "enter" ? ["collisionenter", "collision"] : type === "stay" ? ["collisionstay", "collision"] : ["collisionexit"];
+      for (var name of names) for (var callback of this.listeners[name]) callback(event);
     }
     step(deltaTime) {
-      var dt = _number(deltaTime, 1 / 60);
+      var dt = number(deltaTime, 1 / 60);
       if (dt > 1) dt = 1;
       if (dt <= 0) dt = 1 / 60;
-      for (var i2 = 0; i2 < this.bodies.length; i2++) {
-        var body = this.bodies[i2];
-        if (body.isStatic) continue;
+      for (var body of this.bodies) {
+        if (body.isStatic) {
+          body.syncPositionFromTarget();
+          continue;
+        }
         body.velocity.x += (this.gravity.x + body.acceleration.x) * dt;
         body.velocity.y += (this.gravity.y + body.acceleration.y) * dt;
         body.position.x += body.velocity.x * dt;
@@ -2497,7 +2524,7 @@
             for (var b = 0; b < bodyB.colliders.length; b++) {
               var colliderA = bodyA.colliders[a];
               var colliderB = bodyB.colliders[b];
-              var result = _collidersCollide(colliderA, colliderB);
+              var result = collidersCollide(colliderA, colliderB);
               if (!result) continue;
               var event = { bodyA, bodyB, colliderA, colliderB, normal: result.normal, penetration: result.penetration };
               currentCollisions.push(event);
@@ -2515,9 +2542,7 @@
         if (this._previousContacts.has(key2)) this._emit("stay", event);
         else this._emit("enter", event);
       }
-      for (var [key2, event] of this._previousContacts) {
-        if (!contacts.has(key2)) this._emit("exit", event);
-      }
+      for (var [key2, event] of this._previousContacts) if (!contacts.has(key2)) this._emit("exit", event);
       this._previousContacts = contacts;
       return currentCollisions;
     }
@@ -2550,12 +2575,9 @@
     }
     overlap(colliderOrPoint, y) {
       if (typeof colliderOrPoint === "number") {
-        return this.bodies.filter((body) => body.colliders.some((collider) => collider.contains(colliderOrPoint, y))).map((body) => body);
+        return this.bodies.filter((body) => body.colliders.some((collider) => collider.contains(colliderOrPoint, y)));
       }
-      return this.bodies.filter((body) => body.colliders.some((a) => this._collidersOverlap(a, colliderOrPoint)));
-    }
-    _collidersOverlap(a, b) {
-      return _collidersCollide(a, b) != null;
+      return this.bodies.filter((body) => body.colliders.some((collider) => collidersCollide(collider, colliderOrPoint)));
     }
     queryPoint(x, y) {
       return this.overlap(x, y);
@@ -2563,7 +2585,7 @@
     checkCollision(a, b) {
       var colliderA = a instanceof RigidBody ? a.colliders[0] : a;
       var colliderB = b instanceof RigidBody ? b.colliders[0] : b;
-      return colliderA && colliderB ? _collidersCollide(colliderA, colliderB) != null : false;
+      return colliderA && colliderB ? collidersCollide(colliderA, colliderB) != null : false;
     }
     raycast(startX, startY, endX, endY) {
       var dx = endX - startX;
@@ -2602,12 +2624,16 @@
               }
             }
           }
-          if (tMin !== Infinity && (!closest || tMin < closest.distance)) closest = { body, collider, distance: tMin, point: { x: startX + nx * tMin, y: startY + ny * tMin } };
+          if (tMin !== Infinity && (!closest || tMin < closest.distance)) {
+            closest = { body, collider, distance: tMin, point: { x: startX + nx * tMin, y: startY + ny * tMin } };
+          }
         }
       }
       return closest;
     }
   };
+
+  // src/2D/Physics/index.js
   var Physics = class {
     constructor() {
       throw new GameLibCore2.Error("Class Physics may not be constructed!");
@@ -4702,10 +4728,10 @@ ${nodesText}`;
   };
 
   // src/3D/Physics/utils.js
-  var number = function(value, fallback) {
+  var number2 = function(value, fallback) {
     return typeof value === "number" && Number.isFinite(value) ? value : fallback;
   };
-  var positionOf = function(body) {
+  var positionOf2 = function(body) {
     if (body && body.position) return body.position;
     if (body && body.transform && body.transform.position) return body.transform.position;
     return targetPositionOf(body && body.target);
@@ -4718,9 +4744,9 @@ ${nodesText}`;
   var scaleOf = function(target) {
     var scale = target && target.transform && target.transform.scale;
     return {
-      x: scale ? number(scale.x, 1) : 1,
-      y: scale ? number(scale.y, 1) : 1,
-      z: scale ? number(scale.z, 1) : 1
+      x: scale ? number2(scale.x, 1) : 1,
+      y: scale ? number2(scale.y, 1) : 1,
+      z: scale ? number2(scale.z, 1) : 1
     };
   };
 
@@ -4729,13 +4755,13 @@ ${nodesText}`;
     constructor(target = null, options = {}) {
       this.target = target;
       this.offset = options.offset || {};
-      this.offsetX = number(this.offset.x, number(options.offsetX, 0));
-      this.offsetY = number(this.offset.y, number(options.offsetY, 0));
-      this.offsetZ = number(this.offset.z, number(options.offsetZ, 0));
+      this.offsetX = number2(this.offset.x, number2(options.offsetX, 0));
+      this.offsetY = number2(this.offset.y, number2(options.offsetY, 0));
+      this.offsetZ = number2(this.offset.z, number2(options.offsetZ, 0));
       this.isTrigger = options.isTrigger === true;
     }
     getCenter() {
-      var position = positionOf(this.target);
+      var position = positionOf2(this.target);
       return { x: position.x + this.offsetX, y: position.y + this.offsetY, z: position.z + this.offsetZ };
     }
     getBounds() {
@@ -4779,7 +4805,7 @@ ${nodesText}`;
   var SphereCollider = class extends Collider2 {
     constructor(target = null, options = {}) {
       super(target, options);
-      this.radius = number(options.radius, 0);
+      this.radius = number2(options.radius, 0);
     }
     getRadius() {
       if (this.radius > 0) return this.radius;
@@ -4807,24 +4833,24 @@ ${nodesText}`;
     constructor(targetOrOptions = null, maybeOptions = {}) {
       var options = targetOrOptions && typeof targetOrOptions === "object" && (targetOrOptions.position || targetOrOptions.velocity || targetOrOptions.collider || targetOrOptions.target || targetOrOptions.mass != null || targetOrOptions.isStatic != null || targetOrOptions.isTrigger != null) ? targetOrOptions : maybeOptions;
       this.target = options.target || (targetOrOptions && typeof targetOrOptions === "object" && targetOrOptions.transform ? targetOrOptions : null);
-      var initial = positionOf(this.target);
+      var initial = positionOf2(this.target);
       var suppliedPosition = options.position;
       this.position = {
-        x: number(suppliedPosition && suppliedPosition.x, initial.x),
-        y: number(suppliedPosition && suppliedPosition.y, initial.y),
-        z: number(suppliedPosition && suppliedPosition.z, initial.z)
+        x: number2(suppliedPosition && suppliedPosition.x, initial.x),
+        y: number2(suppliedPosition && suppliedPosition.y, initial.y),
+        z: number2(suppliedPosition && suppliedPosition.z, initial.z)
       };
       var velocity = options.velocity || {};
       var acceleration = options.acceleration || {};
-      this.velocity = { x: number(velocity.x, 0), y: number(velocity.y, 0), z: number(velocity.z, 0) };
-      this.acceleration = { x: number(acceleration.x, 0), y: number(acceleration.y, 0), z: number(acceleration.z, 0) };
-      this.mass = number(options.mass, 1);
+      this.velocity = { x: number2(velocity.x, 0), y: number2(velocity.y, 0), z: number2(velocity.z, 0) };
+      this.acceleration = { x: number2(acceleration.x, 0), y: number2(acceleration.y, 0), z: number2(acceleration.z, 0) };
+      this.mass = number2(options.mass, 1);
       if (this.mass <= 0) this.mass = 1;
       this.isStatic = options.isStatic === true;
       this.isTrigger = options.isTrigger === true;
       this.inverseMass = this.isStatic ? 0 : 1 / this.mass;
-      this.restitution = Math.max(0, Math.min(1, number(options.restitution, 0)));
-      this.friction = Math.max(0, number(options.friction, 0));
+      this.restitution = Math.max(0, Math.min(1, number2(options.restitution, 0)));
+      this.friction = Math.max(0, number2(options.friction, 0));
       this.colliders = [];
       this.onCollision = options.onCollision;
       if (options.collider) this.addCollider(options.collider);
@@ -4873,9 +4899,9 @@ ${nodesText}`;
       var target = this.target;
       if (!target || !(target.transform && target.transform.position) && !target.position) return;
       var position = targetPositionOf(target);
-      this.position.x = number(position.x, this.position.x);
-      this.position.y = number(position.y, this.position.y);
-      this.position.z = number(position.z, this.position.z);
+      this.position.x = number2(position.x, this.position.x);
+      this.position.y = number2(position.y, this.position.y);
+      this.position.z = number2(position.z, this.position.z);
     }
     syncTarget() {
       var target = this.target;
@@ -4893,7 +4919,7 @@ ${nodesText}`;
   };
 
   // src/3D/Physics/Collision.js
-  var boxBox = function(a, b) {
+  var boxBox2 = function(a, b) {
     var ab = a.getBounds();
     var bb = b.getBounds();
     var overlapX = Math.min(ab.max.x - bb.min.x, bb.max.x - ab.min.x);
@@ -4956,8 +4982,8 @@ ${nodesText}`;
     var normal = distance === 0 ? { x: 0, y: 1, z: 0 } : { x: dx / distance, y: dy / distance, z: dz / distance };
     return { normal, penetration: sphere.getRadius() - distance };
   };
-  var collidersCollide = function(a, b) {
-    if (a instanceof BoxCollider2 && b instanceof BoxCollider2) return boxBox(a, b);
+  var collidersCollide2 = function(a, b) {
+    if (a instanceof BoxCollider2 && b instanceof BoxCollider2) return boxBox2(a, b);
     if (a instanceof SphereCollider && b instanceof SphereCollider) return sphereSphere(a, b);
     if (a instanceof BoxCollider2 && b instanceof SphereCollider) {
       var result = boxSphere(a, b);
@@ -4974,7 +5000,7 @@ ${nodesText}`;
   var World2 = class {
     constructor(options = {}) {
       var gravity = options.gravity || {};
-      this.gravity = { x: number(gravity.x, 0), y: number(gravity.y, 0), z: number(gravity.z, 0) };
+      this.gravity = { x: number2(gravity.x, 0), y: number2(gravity.y, 0), z: number2(gravity.z, 0) };
       this.bodies = [];
       this.collisions = [];
       this._previousContacts = /* @__PURE__ */ new Map();
@@ -5023,7 +5049,7 @@ ${nodesText}`;
       for (var name of names) for (var callback of this.listeners[name]) callback(event);
     }
     step(deltaTime) {
-      var dt = number(deltaTime, 1 / 60);
+      var dt = number2(deltaTime, 1 / 60);
       if (dt > 1) dt = 1;
       if (dt <= 0) dt = 1 / 60;
       for (var body of this.bodies) {
@@ -5048,7 +5074,7 @@ ${nodesText}`;
           for (var a = 0; a < bodyA.colliders.length; a++) for (var b = 0; b < bodyB.colliders.length; b++) {
             var colliderA = bodyA.colliders[a];
             var colliderB = bodyB.colliders[b];
-            var result = collidersCollide(colliderA, colliderB);
+            var result = collidersCollide2(colliderA, colliderB);
             if (!result) continue;
             var event = { bodyA, bodyB, colliderA, colliderB, normal: result.normal, penetration: result.penetration };
             currentCollisions.push(event);
@@ -5103,7 +5129,7 @@ ${nodesText}`;
         return this.bodies.filter((body) => body.colliders.some((collider) => collider.contains(colliderOrPoint, y, z)));
       }
       var queryCollider = colliderOrPoint;
-      return this.bodies.filter((body) => body.colliders.some((collider) => collidersCollide(collider, queryCollider)));
+      return this.bodies.filter((body) => body.colliders.some((collider) => collidersCollide2(collider, queryCollider)));
     }
     queryPoint(x, y, z) {
       return this.overlap(x, y, z);
@@ -5111,13 +5137,13 @@ ${nodesText}`;
     checkCollision(a, b) {
       var colliderA = a instanceof RigidBody2 ? a.colliders[0] : a;
       var colliderB = b instanceof RigidBody2 ? b.colliders[0] : b;
-      return colliderA && colliderB ? collidersCollide(colliderA, colliderB) != null : false;
+      return colliderA && colliderB ? collidersCollide2(colliderA, colliderB) != null : false;
     }
     raycast(origin, direction, maxDistance = Infinity) {
       var start = origin || {};
       var dir = direction || {};
-      var ox = number(start.x, 0), oy = number(start.y, 0), oz = number(start.z, 0);
-      var dx = number(dir.x, 0), dy = number(dir.y, 0), dz = number(dir.z, 0);
+      var ox = number2(start.x, 0), oy = number2(start.y, 0), oz = number2(start.z, 0);
+      var dx = number2(dir.x, 0), dy = number2(dir.y, 0), dz = number2(dir.z, 0);
       var length = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (length === 0) return null;
       dx /= length;
