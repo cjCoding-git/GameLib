@@ -6,7 +6,7 @@
 
 # Class: Box
 
-Defined in: [src/2D/Box.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L1)
+Defined in: [src/2D/Box.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L1)
 
 ## Extended by
 
@@ -18,7 +18,7 @@ Defined in: [src/2D/Box.js:1](https://github.com/cjCoding-git/GameLib/blob/68905
 
 > **new Box**(`coord`, `size`): `Box`
 
-Defined in: [src/2D/Box.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L2)
+Defined in: [src/2D/Box.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L2)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ Defined in: [src/2D/Box.js:2](https://github.com/cjCoding-git/GameLib/blob/68905
 
 > **coord**: `any`
 
-Defined in: [src/2D/Box.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L3)
+Defined in: [src/2D/Box.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L3)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/2D/Box.js:3](https://github.com/cjCoding-git/GameLib/blob/68905
 
 > **size**: `any`
 
-Defined in: [src/2D/Box.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L4)
+Defined in: [src/2D/Box.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L4)
 
 ## Accessors
 
@@ -58,7 +58,7 @@ Defined in: [src/2D/Box.js:4](https://github.com/cjCoding-git/GameLib/blob/68905
 
 > **get** **height**(): `any`
 
-Defined in: [src/2D/Box.js:27](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L27)
+Defined in: [src/2D/Box.js:27](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L27)
 
 ##### Returns
 
@@ -72,7 +72,7 @@ Defined in: [src/2D/Box.js:27](https://github.com/cjCoding-git/GameLib/blob/6890
 
 > **get** **width**(): `any`
 
-Defined in: [src/2D/Box.js:24](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L24)
+Defined in: [src/2D/Box.js:24](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L24)
 
 ##### Returns
 
@@ -86,7 +86,7 @@ Defined in: [src/2D/Box.js:24](https://github.com/cjCoding-git/GameLib/blob/6890
 
 > **get** **x**(): `any`
 
-Defined in: [src/2D/Box.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L18)
+Defined in: [src/2D/Box.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L18)
 
 ##### Returns
 
@@ -100,7 +100,7 @@ Defined in: [src/2D/Box.js:18](https://github.com/cjCoding-git/GameLib/blob/6890
 
 > **get** **y**(): `any`
 
-Defined in: [src/2D/Box.js:21](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L21)
+Defined in: [src/2D/Box.js:21](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L21)
 
 ##### Returns
 
@@ -112,7 +112,7 @@ Defined in: [src/2D/Box.js:21](https://github.com/cjCoding-git/GameLib/blob/6890
 
 > **checkCollision**(`otherBox`): `boolean`
 
-Defined in: [src/2D/Box.js:30](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L30)
+Defined in: [src/2D/Box.js:30](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L30)
 
 #### Parameters
 
@@ -130,7 +130,7 @@ Defined in: [src/2D/Box.js:30](https://github.com/cjCoding-git/GameLib/blob/6890
 
 > **move**(`dx`, `dy`): `void`
 
-Defined in: [src/2D/Box.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L6)
+Defined in: [src/2D/Box.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L6)
 
 #### Parameters
 
@@ -152,7 +152,7 @@ Defined in: [src/2D/Box.js:6](https://github.com/cjCoding-git/GameLib/blob/68905
 
 > **moveTo**(`x`, `y`): `void`
 
-Defined in: [src/2D/Box.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L9)
+Defined in: [src/2D/Box.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L9)
 
 #### Parameters
 
@@ -174,7 +174,7 @@ Defined in: [src/2D/Box.js:9](https://github.com/cjCoding-git/GameLib/blob/68905
 
 > **resize**(`dw`, `dh`): `void`
 
-Defined in: [src/2D/Box.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L12)
+Defined in: [src/2D/Box.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L12)
 
 #### Parameters
 
@@ -196,7 +196,7 @@ Defined in: [src/2D/Box.js:12](https://github.com/cjCoding-git/GameLib/blob/6890
 
 > **resizeTo**(`w`, `h`): `void`
 
-Defined in: [src/2D/Box.js:15](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Box.js#L15)
+Defined in: [src/2D/Box.js:15](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Box.js#L15)
 
 #### Parameters
 

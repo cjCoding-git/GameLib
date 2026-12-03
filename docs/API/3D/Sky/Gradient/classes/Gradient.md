@@ -6,7 +6,7 @@
 
 # Class: Gradient
 
-Defined in: [src/3D/Sky/Gradient.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L7)
+Defined in: [src/3D/Sky/Gradient.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L6)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/3D/Sky/Gradient.js:7](https://github.com/cjCoding-git/GameLib/b
 
 > **new Gradient**(`gameLib`, `options?`): `Gradient`
 
-Defined in: [src/3D/Sky/Gradient.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L8)
+Defined in: [src/3D/Sky/Gradient.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L7)
 
 #### Parameters
 
@@ -40,11 +40,19 @@ Defined in: [src/3D/Sky/Gradient.js:8](https://github.com/cjCoding-git/GameLib/b
 
 ## Properties
 
+### gradientParams
+
+> **gradientParams**: `Gradient` \| `undefined`
+
+Defined in: [src/3D/Sky/Gradient.js:79](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L79)
+
+***
+
 ### groundColor
 
 > **groundColor**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:15](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L15)
+Defined in: [src/3D/Sky/Gradient.js:75](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L75)
 
 ***
 
@@ -52,7 +60,119 @@ Defined in: [src/3D/Sky/Gradient.js:15](https://github.com/cjCoding-git/GameLib/
 
 > **horizonColor**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:14](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L14)
+Defined in: [src/3D/Sky/Gradient.js:74](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L74)
+
+***
+
+### moonDirection
+
+> **moonDirection**: `number`[] \| `undefined`
+
+Defined in: [src/3D/Sky/Gradient.js:61](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L61)
+
+***
+
+### nightFactor
+
+> **nightFactor**: `number` \| `undefined`
+
+Defined in: [src/3D/Sky/Gradient.js:68](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L68)
+
+***
+
+### palettes
+
+> **palettes**: `object`
+
+Defined in: [src/3D/Sky/Gradient.js:16](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L16)
+
+#### day
+
+> **day**: `object`
+
+##### day.zenith
+
+> **zenith**: `any`
+
+##### day.horizon
+
+> **horizon**: `any`
+
+##### day.ground
+
+> **ground**: `any`
+
+##### day.sun
+
+> **sun**: `any`
+
+#### sunrise
+
+> **sunrise**: `object`
+
+##### sunrise.zenith
+
+> **zenith**: `any`
+
+##### sunrise.horizon
+
+> **horizon**: `any`
+
+##### sunrise.ground
+
+> **ground**: `any`
+
+##### sunrise.sun
+
+> **sun**: `any`
+
+#### sunset
+
+> **sunset**: `object`
+
+##### sunset.zenith
+
+> **zenith**: `any`
+
+##### sunset.horizon
+
+> **horizon**: `any`
+
+##### sunset.ground
+
+> **ground**: `any`
+
+##### sunset.sun
+
+> **sun**: `any`
+
+#### night
+
+> **night**: `object`
+
+##### night.zenith
+
+> **zenith**: `any`
+
+##### night.horizon
+
+> **horizon**: `any`
+
+##### night.ground
+
+> **ground**: `any`
+
+##### night.sun
+
+> **sun**: `any`
+
+***
+
+### starIntensity
+
+> **starIntensity**: `number` \| `undefined`
+
+Defined in: [src/3D/Sky/Gradient.js:78](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L78)
 
 ***
 
@@ -60,7 +180,7 @@ Defined in: [src/3D/Sky/Gradient.js:14](https://github.com/cjCoding-git/GameLib/
 
 > **sunColor**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:17](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L17)
+Defined in: [src/3D/Sky/Gradient.js:76](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L76)
 
 ***
 
@@ -68,15 +188,31 @@ Defined in: [src/3D/Sky/Gradient.js:17](https://github.com/cjCoding-git/GameLib/
 
 > **sunDirection**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:16](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L16)
+Defined in: [src/3D/Sky/Gradient.js:56](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L56)
 
 ***
 
 ### sunExponent
 
-> **sunExponent**: `any`
+> **sunExponent**: `number` \| `undefined`
 
-Defined in: [src/3D/Sky/Gradient.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L18)
+Defined in: [src/3D/Sky/Gradient.js:77](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L77)
+
+***
+
+### timeOfDay
+
+> **timeOfDay**: `any`
+
+Defined in: [src/3D/Sky/Gradient.js:14](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L14)
+
+***
+
+### timeScale
+
+> **timeScale**: `any`
+
+Defined in: [src/3D/Sky/Gradient.js:15](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L15)
 
 ***
 
@@ -84,7 +220,7 @@ Defined in: [src/3D/Sky/Gradient.js:18](https://github.com/cjCoding-git/GameLib/
 
 > **zenithColor**: `any`
 
-Defined in: [src/3D/Sky/Gradient.js:13](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L13)
+Defined in: [src/3D/Sky/Gradient.js:73](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L73)
 
 ## Methods
 
@@ -92,7 +228,7 @@ Defined in: [src/3D/Sky/Gradient.js:13](https://github.com/cjCoding-git/GameLib/
 
 > **getEnvironmentTexture**(): `null`
 
-Defined in: [src/3D/Sky/Gradient.js:42](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L42)
+Defined in: [src/3D/Sky/Gradient.js:160](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L160)
 
 #### Returns
 
@@ -108,7 +244,7 @@ Defined in: [src/3D/Sky/Gradient.js:42](https://github.com/cjCoding-git/GameLib/
 
 > **render**(`projectionMatrix`, `viewMatrix`): `void`
 
-Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Skybox.js#L41)
+Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Skybox.js#L41)
 
 #### Parameters
 
@@ -134,7 +270,7 @@ Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/bl
 
 > **setColors**(`__namedParameters`): `Gradient`
 
-Defined in: [src/3D/Sky/Gradient.js:20](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L20)
+Defined in: [src/3D/Sky/Gradient.js:94](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L94)
 
 #### Parameters
 
@@ -158,11 +294,47 @@ Defined in: [src/3D/Sky/Gradient.js:20](https://github.com/cjCoding-git/GameLib/
 
 ***
 
+### setDayColors()
+
+> **setDayColors**(`palette`): `Gradient`
+
+Defined in: [src/3D/Sky/Gradient.js:106](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L106)
+
+#### Parameters
+
+##### palette
+
+`any`
+
+#### Returns
+
+`Gradient`
+
+***
+
+### setNightColors()
+
+> **setNightColors**(`palette`): `Gradient`
+
+Defined in: [src/3D/Sky/Gradient.js:118](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L118)
+
+#### Parameters
+
+##### palette
+
+`any`
+
+#### Returns
+
+`Gradient`
+
+***
+
 ### setSun()
 
 > **setSun**(`direction`, `color?`, `exponent?`): `Gradient`
 
-Defined in: [src/3D/Sky/Gradient.js:26](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Gradient.js#L26)
+Defined in: [src/3D/Sky/Gradient.js:100](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L100)
 
 #### Parameters
 
@@ -176,8 +348,98 @@ Defined in: [src/3D/Sky/Gradient.js:26](https://github.com/cjCoding-git/GameLib/
 
 ##### exponent?
 
-`number` = `256.0`
+`number` = `256`
 
 #### Returns
 
 `Gradient`
+
+***
+
+### setSunriseColors()
+
+> **setSunriseColors**(`palette`): `Gradient`
+
+Defined in: [src/3D/Sky/Gradient.js:110](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L110)
+
+#### Parameters
+
+##### palette
+
+`any`
+
+#### Returns
+
+`Gradient`
+
+***
+
+### setSunsetColors()
+
+> **setSunsetColors**(`palette`): `Gradient`
+
+Defined in: [src/3D/Sky/Gradient.js:114](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L114)
+
+#### Parameters
+
+##### palette
+
+`any`
+
+#### Returns
+
+`Gradient`
+
+***
+
+### setTimeOfDay()
+
+> **setTimeOfDay**(`hour`): `Gradient`
+
+Defined in: [src/3D/Sky/Gradient.js:53](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L53)
+
+#### Parameters
+
+##### hour
+
+`any`
+
+#### Returns
+
+`Gradient`
+
+***
+
+### setTimeScale()
+
+> **setTimeScale**(`hoursPerSecond`): `Gradient`
+
+Defined in: [src/3D/Sky/Gradient.js:82](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L82)
+
+#### Parameters
+
+##### hoursPerSecond
+
+`any`
+
+#### Returns
+
+`Gradient`
+
+***
+
+### update()
+
+> **update**(`deltaMilliseconds`): `void`
+
+Defined in: [src/3D/Sky/Gradient.js:86](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Gradient.js#L86)
+
+#### Parameters
+
+##### deltaMilliseconds
+
+`any`
+
+#### Returns
+
+`void`

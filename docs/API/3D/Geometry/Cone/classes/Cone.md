@@ -6,7 +6,7 @@
 
 # Class: Cone
 
-Defined in: [src/3D/Geometry/Cone.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Cone.js#L1)
+Defined in: [src/3D/Geometry/Cone.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Cone.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Geometry/Cone.js:1](https://github.com/cjCoding-git/GameLib/
 
 > **new Cone**(`radius?`, `height?`, `segments?`): `Cone`
 
-Defined in: [src/3D/Geometry/Cone.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Cone.js#L2)
+Defined in: [src/3D/Geometry/Cone.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Cone.js#L2)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ Defined in: [src/3D/Geometry/Cone.js:2](https://github.com/cjCoding-git/GameLib/
 
 > **indices**: `number`[]
 
-Defined in: [src/3D/Geometry/Cone.js:40](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Cone.js#L40)
+Defined in: [src/3D/Geometry/Cone.js:40](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Cone.js#L40)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/3D/Geometry/Cone.js:40](https://github.com/cjCoding-git/GameLib
 
 > **normals**: `number`[]
 
-Defined in: [src/3D/Geometry/Cone.js:38](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Cone.js#L38)
+Defined in: [src/3D/Geometry/Cone.js:38](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Cone.js#L38)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [src/3D/Geometry/Cone.js:38](https://github.com/cjCoding-git/GameLib
 
 > **positions**: `number`[]
 
-Defined in: [src/3D/Geometry/Cone.js:37](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Cone.js#L37)
+Defined in: [src/3D/Geometry/Cone.js:37](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Cone.js#L37)
 
 ***
 
@@ -64,4 +64,4 @@ Defined in: [src/3D/Geometry/Cone.js:37](https://github.com/cjCoding-git/GameLib
 
 > **uv**: `number`[]
 
-Defined in: [src/3D/Geometry/Cone.js:39](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Cone.js#L39)
+Defined in: [src/3D/Geometry/Cone.js:39](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Cone.js#L39)

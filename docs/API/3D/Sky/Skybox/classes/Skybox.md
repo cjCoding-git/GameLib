@@ -6,7 +6,7 @@
 
 # Class: Skybox
 
-Defined in: [src/3D/Sky/Skybox.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Skybox.js#L2)
+Defined in: [src/3D/Sky/Skybox.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Skybox.js#L2)
 
 ## Extended by
 
@@ -20,7 +20,7 @@ Defined in: [src/3D/Sky/Skybox.js:2](https://github.com/cjCoding-git/GameLib/blo
 
 > **new Skybox**(`gameLib`, `vertexSource?`, `fragmentSource?`): `Skybox`
 
-Defined in: [src/3D/Sky/Skybox.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Skybox.js#L3)
+Defined in: [src/3D/Sky/Skybox.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Skybox.js#L3)
 
 #### Parameters
 
@@ -46,7 +46,7 @@ Defined in: [src/3D/Sky/Skybox.js:3](https://github.com/cjCoding-git/GameLib/blo
 
 > **getEnvironmentTexture**(): `null`
 
-Defined in: [src/3D/Sky/Skybox.js:58](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Skybox.js#L58)
+Defined in: [src/3D/Sky/Skybox.js:58](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Skybox.js#L58)
 
 #### Returns
 
@@ -58,7 +58,7 @@ Defined in: [src/3D/Sky/Skybox.js:58](https://github.com/cjCoding-git/GameLib/bl
 
 > **render**(`projectionMatrix`, `viewMatrix`): `void`
 
-Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Skybox.js#L41)
+Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Skybox.js#L41)
 
 #### Parameters
 

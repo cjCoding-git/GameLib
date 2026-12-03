@@ -6,7 +6,7 @@
 
 # Class: UIElement
 
-Defined in: [src/2D/UI/UIElement.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/UIElement.js#L2)
+Defined in: [src/2D/UI/UIElement.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/UIElement.js#L2)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/2D/UI/UIElement.js:2](https://github.com/cjCoding-git/GameLib/b
 
 > **new UIElement**(`scene`): `UIElement`
 
-Defined in: [src/2D/UI/UIElement.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/UIElement.js#L3)
+Defined in: [src/2D/UI/UIElement.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/UIElement.js#L3)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ Defined in: [src/2D/UI/UIElement.js:3](https://github.com/cjCoding-git/GameLib/b
 
 > **gameLib**: [`GameLib`](../../../GameLib/classes/GameLib.md)
 
-Defined in: [src/2D/Renderable.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L4)
+Defined in: [src/2D/Renderable.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L4)
 
 #### Inherited from
 
@@ -52,7 +52,7 @@ Defined in: [src/2D/Renderable.js:4](https://github.com/cjCoding-git/GameLib/blo
 
 > **overlay**: `boolean`
 
-Defined in: [src/2D/Renderable.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L9)
+Defined in: [src/2D/Renderable.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L9)
 
 #### Inherited from
 
@@ -64,7 +64,7 @@ Defined in: [src/2D/Renderable.js:9](https://github.com/cjCoding-git/GameLib/blo
 
 > **scene**: `any`
 
-Defined in: [src/2D/Renderable.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L10)
+Defined in: [src/2D/Renderable.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L10)
 
 #### Inherited from
 
@@ -76,7 +76,7 @@ Defined in: [src/2D/Renderable.js:10](https://github.com/cjCoding-git/GameLib/bl
 
 > **draw**(): `void`
 
-Defined in: [src/2D/Renderable.js:27](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L27)
+Defined in: [src/2D/Renderable.js:27](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L27)
 
 #### Returns
 
@@ -92,7 +92,7 @@ Defined in: [src/2D/Renderable.js:27](https://github.com/cjCoding-git/GameLib/bl
 
 > **isActive**(): `boolean`
 
-Defined in: [src/2D/Renderable.js:21](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L21)
+Defined in: [src/2D/Renderable.js:21](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L21)
 
 #### Returns
 
@@ -108,7 +108,7 @@ Defined in: [src/2D/Renderable.js:21](https://github.com/cjCoding-git/GameLib/bl
 
 > **makeOverlay**(): `void`
 
-Defined in: [src/2D/Renderable.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L12)
+Defined in: [src/2D/Renderable.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L12)
 
 #### Returns
 
@@ -124,7 +124,7 @@ Defined in: [src/2D/Renderable.js:12](https://github.com/cjCoding-git/GameLib/bl
 
 > **overlaySkipped**(): `void`
 
-Defined in: [src/2D/Renderable.js:17](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L17)
+Defined in: [src/2D/Renderable.js:17](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L17)
 
 #### Returns
 
@@ -140,7 +140,7 @@ Defined in: [src/2D/Renderable.js:17](https://github.com/cjCoding-git/GameLib/bl
 
 > **setActive**(`active`): `void`
 
-Defined in: [src/2D/Renderable.js:24](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L24)
+Defined in: [src/2D/Renderable.js:24](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L24)
 
 #### Parameters
 
@@ -162,7 +162,7 @@ Defined in: [src/2D/Renderable.js:24](https://github.com/cjCoding-git/GameLib/bl
 
 > **shouldRender**(): `boolean`
 
-Defined in: [src/2D/Renderable.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L18)
+Defined in: [src/2D/Renderable.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L18)
 
 #### Returns
 

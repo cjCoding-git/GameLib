@@ -6,7 +6,7 @@
 
 # Class: Equirectangular
 
-Defined in: [src/3D/Sky/Equirectangular.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Equirectangular.js#L7)
+Defined in: [src/3D/Sky/Equirectangular.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Equirectangular.js#L7)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/3D/Sky/Equirectangular.js:7](https://github.com/cjCoding-git/Ga
 
 > **new Equirectangular**(`gameLib`, `textureUrl?`): `Equirectangular`
 
-Defined in: [src/3D/Sky/Equirectangular.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Equirectangular.js#L8)
+Defined in: [src/3D/Sky/Equirectangular.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Equirectangular.js#L8)
 
 #### Parameters
 
@@ -44,7 +44,7 @@ Defined in: [src/3D/Sky/Equirectangular.js:8](https://github.com/cjCoding-git/Ga
 
 > **getEnvironmentTexture**(): `any`
 
-Defined in: [src/3D/Sky/Equirectangular.js:41](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Equirectangular.js#L41)
+Defined in: [src/3D/Sky/Equirectangular.js:41](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Equirectangular.js#L41)
 
 #### Returns
 
@@ -60,7 +60,7 @@ Defined in: [src/3D/Sky/Equirectangular.js:41](https://github.com/cjCoding-git/G
 
 > **loadTexture**(`textureUrl`): `Equirectangular`
 
-Defined in: [src/3D/Sky/Equirectangular.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Equirectangular.js#L18)
+Defined in: [src/3D/Sky/Equirectangular.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Equirectangular.js#L18)
 
 #### Parameters
 
@@ -78,7 +78,7 @@ Defined in: [src/3D/Sky/Equirectangular.js:18](https://github.com/cjCoding-git/G
 
 > **render**(`projectionMatrix`, `viewMatrix`): `void`
 
-Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Skybox.js#L41)
+Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Skybox.js#L41)
 
 #### Parameters
 

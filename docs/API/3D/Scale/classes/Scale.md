@@ -6,7 +6,7 @@
 
 # Class: Scale
 
-Defined in: [src/3D/Scale.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Scale.js#L1)
+Defined in: [src/3D/Scale.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Scale.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Scale.js:1](https://github.com/cjCoding-git/GameLib/blob/689
 
 > **new Scale**(`x?`, `y?`, `z?`): `Scale`
 
-Defined in: [src/3D/Scale.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Scale.js#L2)
+Defined in: [src/3D/Scale.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Scale.js#L2)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ Defined in: [src/3D/Scale.js:2](https://github.com/cjCoding-git/GameLib/blob/689
 
 > **x**: `number`
 
-Defined in: [src/3D/Scale.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Scale.js#L3)
+Defined in: [src/3D/Scale.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Scale.js#L3)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/3D/Scale.js:3](https://github.com/cjCoding-git/GameLib/blob/689
 
 > **y**: `number`
 
-Defined in: [src/3D/Scale.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Scale.js#L4)
+Defined in: [src/3D/Scale.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Scale.js#L4)
 
 ***
 
@@ -56,4 +56,4 @@ Defined in: [src/3D/Scale.js:4](https://github.com/cjCoding-git/GameLib/blob/689
 
 > **z**: `number`
 
-Defined in: [src/3D/Scale.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Scale.js#L5)
+Defined in: [src/3D/Scale.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Scale.js#L5)

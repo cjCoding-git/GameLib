@@ -6,7 +6,7 @@
 
 # Class: Object
 
-Defined in: [src/3D/Object.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L1)
+Defined in: [src/3D/Object.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Object.js#L1)
 
 ## Extended by
 
@@ -22,7 +22,7 @@ Defined in: [src/3D/Object.js:1](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **new Object**(`gameLib`, `scene`): `Object`
 
-Defined in: [src/3D/Object.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L2)
+Defined in: [src/3D/Object.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Object.js#L2)
 
 #### Parameters
 
@@ -44,7 +44,7 @@ Defined in: [src/3D/Object.js:2](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **group**: `any`
 
-Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L6)
+Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Object.js#L6)
 
 ***
 
@@ -52,7 +52,7 @@ Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **scene**: `any`
 
-Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L5)
+Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Object.js#L5)
 
 ## Methods
 
@@ -60,7 +60,7 @@ Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **draw**(`camera`): `void`
 
-Defined in: [src/3D/Object.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L10)
+Defined in: [src/3D/Object.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Object.js#L10)
 
 #### Parameters
 
@@ -78,7 +78,7 @@ Defined in: [src/3D/Object.js:10](https://github.com/cjCoding-git/GameLib/blob/6
 
 > **setup**(): `void`
 
-Defined in: [src/3D/Object.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L8)
+Defined in: [src/3D/Object.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Object.js#L8)
 
 #### Returns
 
@@ -90,7 +90,7 @@ Defined in: [src/3D/Object.js:8](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **update**(`camera`): `void`
 
-Defined in: [src/3D/Object.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L9)
+Defined in: [src/3D/Object.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Object.js#L9)
 
 #### Parameters
 

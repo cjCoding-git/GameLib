@@ -6,7 +6,7 @@
 
 # Class: Emitter
 
-Defined in: [src/3D/Particles/Emitter.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L12)
+Defined in: [src/3D/Particles/Emitter.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L12)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/3D/Particles/Emitter.js:12](https://github.com/cjCoding-git/Gam
 
 > **new Emitter**(`gameLib`, `scene`, `transform?`, `options?`): `Emitter`
 
-Defined in: [src/3D/Particles/Emitter.js:13](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L13)
+Defined in: [src/3D/Particles/Emitter.js:13](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L13)
 
 #### Parameters
 
@@ -52,7 +52,7 @@ Defined in: [src/3D/Particles/Emitter.js:13](https://github.com/cjCoding-git/Gam
 
 > **group**: `any`
 
-Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L6)
+Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Object.js#L6)
 
 #### Inherited from
 
@@ -64,7 +64,7 @@ Defined in: [src/3D/Object.js:6](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **options**: [`EmitterOptions`](../../EmitterOptions/classes/EmitterOptions.md)
 
-Defined in: [src/3D/Particles/Emitter.js:16](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L16)
+Defined in: [src/3D/Particles/Emitter.js:16](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L16)
 
 ***
 
@@ -72,7 +72,7 @@ Defined in: [src/3D/Particles/Emitter.js:16](https://github.com/cjCoding-git/Gam
 
 > **scene**: `any`
 
-Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L5)
+Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Object.js#L5)
 
 #### Inherited from
 
@@ -84,7 +84,7 @@ Defined in: [src/3D/Object.js:5](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **transform**: [`Transform`](../../../Transform/classes/Transform.md)
 
-Defined in: [src/3D/Particles/Emitter.js:15](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L15)
+Defined in: [src/3D/Particles/Emitter.js:15](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L15)
 
 ## Accessors
 
@@ -94,7 +94,7 @@ Defined in: [src/3D/Particles/Emitter.js:15](https://github.com/cjCoding-git/Gam
 
 > **get** **isPlaying**(): `boolean`
 
-Defined in: [src/3D/Particles/Emitter.js:27](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L27)
+Defined in: [src/3D/Particles/Emitter.js:27](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L27)
 
 ##### Returns
 
@@ -108,7 +108,7 @@ Defined in: [src/3D/Particles/Emitter.js:27](https://github.com/cjCoding-git/Gam
 
 > **get** **particles**(): `any`[]
 
-Defined in: [src/3D/Particles/Emitter.js:26](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L26)
+Defined in: [src/3D/Particles/Emitter.js:26](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L26)
 
 ##### Returns
 
@@ -120,7 +120,7 @@ Defined in: [src/3D/Particles/Emitter.js:26](https://github.com/cjCoding-git/Gam
 
 > **clearParticles**(): `void`
 
-Defined in: [src/3D/Particles/Emitter.js:31](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L31)
+Defined in: [src/3D/Particles/Emitter.js:31](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L31)
 
 #### Returns
 
@@ -132,7 +132,7 @@ Defined in: [src/3D/Particles/Emitter.js:31](https://github.com/cjCoding-git/Gam
 
 > **draw**(`camera`): `void`
 
-Defined in: [src/3D/Particles/Emitter.js:154](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L154)
+Defined in: [src/3D/Particles/Emitter.js:154](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L154)
 
 #### Parameters
 
@@ -154,7 +154,7 @@ Defined in: [src/3D/Particles/Emitter.js:154](https://github.com/cjCoding-git/Ga
 
 > **emit**(`count?`): `any`[]
 
-Defined in: [src/3D/Particles/Emitter.js:74](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L74)
+Defined in: [src/3D/Particles/Emitter.js:74](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L74)
 
 #### Parameters
 
@@ -172,7 +172,7 @@ Defined in: [src/3D/Particles/Emitter.js:74](https://github.com/cjCoding-git/Gam
 
 > **pause**(): `Emitter`
 
-Defined in: [src/3D/Particles/Emitter.js:29](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L29)
+Defined in: [src/3D/Particles/Emitter.js:29](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L29)
 
 #### Returns
 
@@ -184,7 +184,7 @@ Defined in: [src/3D/Particles/Emitter.js:29](https://github.com/cjCoding-git/Gam
 
 > **play**(): `Emitter`
 
-Defined in: [src/3D/Particles/Emitter.js:28](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L28)
+Defined in: [src/3D/Particles/Emitter.js:28](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L28)
 
 #### Returns
 
@@ -196,7 +196,7 @@ Defined in: [src/3D/Particles/Emitter.js:28](https://github.com/cjCoding-git/Gam
 
 > **setup**(): `void`
 
-Defined in: [src/3D/Object.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Object.js#L8)
+Defined in: [src/3D/Object.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Object.js#L8)
 
 #### Returns
 
@@ -212,7 +212,7 @@ Defined in: [src/3D/Object.js:8](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **stop**(`clear?`): `Emitter`
 
-Defined in: [src/3D/Particles/Emitter.js:30](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L30)
+Defined in: [src/3D/Particles/Emitter.js:30](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L30)
 
 #### Parameters
 
@@ -230,7 +230,7 @@ Defined in: [src/3D/Particles/Emitter.js:30](https://github.com/cjCoding-git/Gam
 
 > **update**(`deltaMs?`): `any`[]
 
-Defined in: [src/3D/Particles/Emitter.js:89](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Particles/Emitter.js#L89)
+Defined in: [src/3D/Particles/Emitter.js:89](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Particles/Emitter.js#L89)
 
 #### Parameters
 

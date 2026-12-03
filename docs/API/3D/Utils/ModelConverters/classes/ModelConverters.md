@@ -6,7 +6,7 @@
 
 # Class: ModelConverters
 
-Defined in: [src/3D/Utils/ModelConverters.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Utils/ModelConverters.js#L3)
+Defined in: [src/3D/Utils/ModelConverters.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Utils/ModelConverters.js#L3)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Utils/ModelConverters.js:3](https://github.com/cjCoding-git/
 
 > **new ModelConverters**(): `ModelConverters`
 
-Defined in: [src/3D/Utils/ModelConverters.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Utils/ModelConverters.js#L4)
+Defined in: [src/3D/Utils/ModelConverters.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Utils/ModelConverters.js#L4)
 
 #### Returns
 
@@ -26,7 +26,7 @@ Defined in: [src/3D/Utils/ModelConverters.js:4](https://github.com/cjCoding-git/
 
 > `static` **gltf2gml**(`blobs`): `Promise`\<`Blob`\>
 
-Defined in: [src/3D/Utils/ModelConverters.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Utils/ModelConverters.js#L8)
+Defined in: [src/3D/Utils/ModelConverters.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Utils/ModelConverters.js#L8)
 
 #### Parameters
 

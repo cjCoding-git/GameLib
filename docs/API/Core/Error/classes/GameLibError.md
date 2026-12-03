@@ -6,7 +6,7 @@
 
 # Class: GameLibError
 
-Defined in: [src/Core/Error.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Error.js#L1)
+Defined in: [src/Core/Error.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Error.js#L1)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/Core/Error.js:1](https://github.com/cjCoding-git/GameLib/blob/6
 
 > **new GameLibError**(`message`, `options`): `GameLibError`
 
-Defined in: [src/Core/Error.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Error.js#L2)
+Defined in: [src/Core/Error.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Error.js#L2)
 
 #### Parameters
 
@@ -68,7 +68,7 @@ Defined in: node\_modules/typescript/lib/lib.es5.d.ts:1075
 
 > **name**: `string`
 
-Defined in: [src/Core/Error.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/Core/Error.js#L4)
+Defined in: [src/Core/Error.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Error.js#L4)
 
 #### Inherited from
 

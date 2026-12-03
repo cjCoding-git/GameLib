@@ -6,7 +6,7 @@
 
 # Class: Box
 
-Defined in: [src/3D/Geometry/Box.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Box.js#L1)
+Defined in: [src/3D/Geometry/Box.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Box.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Geometry/Box.js:1](https://github.com/cjCoding-git/GameLib/b
 
 > **new Box**(`width?`, `height?`, `depth?`): `Box`
 
-Defined in: [src/3D/Geometry/Box.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Box.js#L2)
+Defined in: [src/3D/Geometry/Box.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Box.js#L2)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ Defined in: [src/3D/Geometry/Box.js:2](https://github.com/cjCoding-git/GameLib/b
 
 > **indices**: `number`[]
 
-Defined in: [src/3D/Geometry/Box.js:34](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Box.js#L34)
+Defined in: [src/3D/Geometry/Box.js:34](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Box.js#L34)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/3D/Geometry/Box.js:34](https://github.com/cjCoding-git/GameLib/
 
 > **normals**: `number`[]
 
-Defined in: [src/3D/Geometry/Box.js:32](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Box.js#L32)
+Defined in: [src/3D/Geometry/Box.js:32](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Box.js#L32)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [src/3D/Geometry/Box.js:32](https://github.com/cjCoding-git/GameLib/
 
 > **positions**: `number`[]
 
-Defined in: [src/3D/Geometry/Box.js:31](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Box.js#L31)
+Defined in: [src/3D/Geometry/Box.js:31](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Box.js#L31)
 
 ***
 
@@ -64,4 +64,4 @@ Defined in: [src/3D/Geometry/Box.js:31](https://github.com/cjCoding-git/GameLib/
 
 > **uv**: `number`[]
 
-Defined in: [src/3D/Geometry/Box.js:33](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/Box.js#L33)
+Defined in: [src/3D/Geometry/Box.js:33](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/Box.js#L33)

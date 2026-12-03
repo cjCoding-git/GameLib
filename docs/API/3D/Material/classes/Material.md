@@ -6,7 +6,7 @@
 
 # Class: Material
 
-Defined in: [src/3D/Material.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L6)
+Defined in: [src/3D/Material.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L6)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Material.js:6](https://github.com/cjCoding-git/GameLib/blob/
 
 > **new Material**(`gameLib`, `shader?`): `Material`
 
-Defined in: [src/3D/Material.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L7)
+Defined in: [src/3D/Material.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L7)
 
 #### Parameters
 
@@ -36,7 +36,7 @@ Defined in: [src/3D/Material.js:7](https://github.com/cjCoding-git/GameLib/blob/
 
 > **color**: `any`[] \| `null`
 
-Defined in: [src/3D/Material.js:14](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L14)
+Defined in: [src/3D/Material.js:14](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L14)
 
 ***
 
@@ -44,7 +44,7 @@ Defined in: [src/3D/Material.js:14](https://github.com/cjCoding-git/GameLib/blob
 
 > **gameLib**: `any`
 
-Defined in: [src/3D/Material.js:11](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L11)
+Defined in: [src/3D/Material.js:11](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L11)
 
 ***
 
@@ -52,7 +52,7 @@ Defined in: [src/3D/Material.js:11](https://github.com/cjCoding-git/GameLib/blob
 
 > **gradient**: \{ `source`: `any`; `axis`: `any`; `stops`: ((`number` \| `any`[])[] \| `null`)[]; \} \| `null`
 
-Defined in: [src/3D/Material.js:15](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L15)
+Defined in: [src/3D/Material.js:15](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L15)
 
 ***
 
@@ -60,7 +60,7 @@ Defined in: [src/3D/Material.js:15](https://github.com/cjCoding-git/GameLib/blob
 
 > **hasColor**: `boolean`
 
-Defined in: [src/3D/Material.js:13](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L13)
+Defined in: [src/3D/Material.js:13](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L13)
 
 ***
 
@@ -68,7 +68,7 @@ Defined in: [src/3D/Material.js:13](https://github.com/cjCoding-git/GameLib/blob
 
 > **program**: `any`
 
-Defined in: [src/3D/Material.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L12)
+Defined in: [src/3D/Material.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L12)
 
 ***
 
@@ -76,7 +76,7 @@ Defined in: [src/3D/Material.js:12](https://github.com/cjCoding-git/GameLib/blob
 
 > **texture**: `any`
 
-Defined in: [src/3D/Material.js:16](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L16)
+Defined in: [src/3D/Material.js:16](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L16)
 
 ***
 
@@ -84,7 +84,7 @@ Defined in: [src/3D/Material.js:16](https://github.com/cjCoding-git/GameLib/blob
 
 > **textureUnit**: `number`
 
-Defined in: [src/3D/Material.js:17](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L17)
+Defined in: [src/3D/Material.js:17](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L17)
 
 ***
 
@@ -92,7 +92,7 @@ Defined in: [src/3D/Material.js:17](https://github.com/cjCoding-git/GameLib/blob
 
 > **uniforms**: `object`
 
-Defined in: [src/3D/Material.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L18)
+Defined in: [src/3D/Material.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L18)
 
 ***
 
@@ -100,7 +100,7 @@ Defined in: [src/3D/Material.js:18](https://github.com/cjCoding-git/GameLib/blob
 
 > `static` **webGL1FragmentShader**: `any` = `GL1Fragment`
 
-Defined in: [src/3D/Material.js:89](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L89)
+Defined in: [src/3D/Material.js:89](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L89)
 
 ***
 
@@ -108,7 +108,7 @@ Defined in: [src/3D/Material.js:89](https://github.com/cjCoding-git/GameLib/blob
 
 > `static` **webGL1VertexShader**: `any` = `GL1Vertex`
 
-Defined in: [src/3D/Material.js:88](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L88)
+Defined in: [src/3D/Material.js:88](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L88)
 
 ***
 
@@ -116,7 +116,7 @@ Defined in: [src/3D/Material.js:88](https://github.com/cjCoding-git/GameLib/blob
 
 > `static` **webGL2FragmentShader**: `any` = `GL2Fragment`
 
-Defined in: [src/3D/Material.js:91](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L91)
+Defined in: [src/3D/Material.js:91](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L91)
 
 ***
 
@@ -124,7 +124,7 @@ Defined in: [src/3D/Material.js:91](https://github.com/cjCoding-git/GameLib/blob
 
 > `static` **webGL2VertexShader**: `any` = `GL2Vertex`
 
-Defined in: [src/3D/Material.js:90](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L90)
+Defined in: [src/3D/Material.js:90](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L90)
 
 ## Accessors
 
@@ -134,7 +134,7 @@ Defined in: [src/3D/Material.js:90](https://github.com/cjCoding-git/GameLib/blob
 
 > **get** `static` **standardFragmentShader**(): `any`
 
-Defined in: [src/3D/Material.js:95](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L95)
+Defined in: [src/3D/Material.js:95](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L95)
 
 ##### Returns
 
@@ -148,7 +148,7 @@ Defined in: [src/3D/Material.js:95](https://github.com/cjCoding-git/GameLib/blob
 
 > **get** `static` **standardVertexShader**(): `any`
 
-Defined in: [src/3D/Material.js:92](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L92)
+Defined in: [src/3D/Material.js:92](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L92)
 
 ##### Returns
 
@@ -160,7 +160,7 @@ Defined in: [src/3D/Material.js:92](https://github.com/cjCoding-git/GameLib/blob
 
 > **bindUniforms**(`gl`, `program`, `camera?`): `void`
 
-Defined in: [src/3D/Material.js:42](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L42)
+Defined in: [src/3D/Material.js:42](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L42)
 
 #### Parameters
 
@@ -186,7 +186,7 @@ Defined in: [src/3D/Material.js:42](https://github.com/cjCoding-git/GameLib/blob
 
 > **ensureProgram**(`gameLib?`): `any`
 
-Defined in: [src/3D/Material.js:140](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L140)
+Defined in: [src/3D/Material.js:140](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L140)
 
 #### Parameters
 
@@ -204,7 +204,7 @@ Defined in: [src/3D/Material.js:140](https://github.com/cjCoding-git/GameLib/blo
 
 > **getVertexColors**(`geometry`): `Float32Array`\<`ArrayBuffer`\>
 
-Defined in: [src/3D/Material.js:205](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L205)
+Defined in: [src/3D/Material.js:205](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L205)
 
 #### Parameters
 
@@ -222,7 +222,7 @@ Defined in: [src/3D/Material.js:205](https://github.com/cjCoding-git/GameLib/blo
 
 > **interpolateGradient**(`value`): `number` \| `any`[]
 
-Defined in: [src/3D/Material.js:182](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L182)
+Defined in: [src/3D/Material.js:182](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L182)
 
 #### Parameters
 
@@ -240,7 +240,7 @@ Defined in: [src/3D/Material.js:182](https://github.com/cjCoding-git/GameLib/blo
 
 > **setColor**(`color`): `Material`
 
-Defined in: [src/3D/Material.js:146](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L146)
+Defined in: [src/3D/Material.js:146](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L146)
 
 #### Parameters
 
@@ -258,7 +258,7 @@ Defined in: [src/3D/Material.js:146](https://github.com/cjCoding-git/GameLib/blo
 
 > **setEmissive**(`color`): `Material`
 
-Defined in: [src/3D/Material.js:33](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L33)
+Defined in: [src/3D/Material.js:33](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L33)
 
 #### Parameters
 
@@ -276,7 +276,7 @@ Defined in: [src/3D/Material.js:33](https://github.com/cjCoding-git/GameLib/blob
 
 > **setGradient**(`stops`, `options?`): `Material`
 
-Defined in: [src/3D/Material.js:156](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L156)
+Defined in: [src/3D/Material.js:156](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L156)
 
 #### Parameters
 
@@ -298,7 +298,7 @@ Defined in: [src/3D/Material.js:156](https://github.com/cjCoding-git/GameLib/blo
 
 > **setMetallic**(`metallic`): `Material`
 
-Defined in: [src/3D/Material.js:29](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L29)
+Defined in: [src/3D/Material.js:29](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L29)
 
 #### Parameters
 
@@ -316,7 +316,7 @@ Defined in: [src/3D/Material.js:29](https://github.com/cjCoding-git/GameLib/blob
 
 > **setRoughness**(`roughness`): `Material`
 
-Defined in: [src/3D/Material.js:25](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L25)
+Defined in: [src/3D/Material.js:25](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L25)
 
 #### Parameters
 
@@ -334,7 +334,7 @@ Defined in: [src/3D/Material.js:25](https://github.com/cjCoding-git/GameLib/blob
 
 > **setSpecular**(`color`, `shininess?`): `Material`
 
-Defined in: [src/3D/Material.js:37](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L37)
+Defined in: [src/3D/Material.js:37](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L37)
 
 #### Parameters
 
@@ -356,7 +356,7 @@ Defined in: [src/3D/Material.js:37](https://github.com/cjCoding-git/GameLib/blob
 
 > **setTexture**(`texture`): `Material`
 
-Defined in: [src/3D/Material.js:152](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L152)
+Defined in: [src/3D/Material.js:152](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L152)
 
 #### Parameters
 
@@ -374,7 +374,7 @@ Defined in: [src/3D/Material.js:152](https://github.com/cjCoding-git/GameLib/blo
 
 > `static` **createStandardProgram**(`gameLib`): `any`
 
-Defined in: [src/3D/Material.js:116](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L116)
+Defined in: [src/3D/Material.js:116](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L116)
 
 #### Parameters
 
@@ -392,7 +392,7 @@ Defined in: [src/3D/Material.js:116](https://github.com/cjCoding-git/GameLib/blo
 
 > `static` **getDefaultProgram**(`gameLib`): `any`
 
-Defined in: [src/3D/Material.js:137](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L137)
+Defined in: [src/3D/Material.js:137](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L137)
 
 #### Parameters
 
@@ -410,7 +410,7 @@ Defined in: [src/3D/Material.js:137](https://github.com/cjCoding-git/GameLib/blo
 
 > `static` **interpolate**(`a`, `b`, `t`): `any`
 
-Defined in: [src/3D/Material.js:113](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L113)
+Defined in: [src/3D/Material.js:113](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L113)
 
 #### Parameters
 
@@ -436,7 +436,7 @@ Defined in: [src/3D/Material.js:113](https://github.com/cjCoding-git/GameLib/blo
 
 > `static` **normalizeColor**(`color`): `any`[]
 
-Defined in: [src/3D/Material.js:101](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L101)
+Defined in: [src/3D/Material.js:101](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L101)
 
 #### Parameters
 
@@ -454,7 +454,7 @@ Defined in: [src/3D/Material.js:101](https://github.com/cjCoding-git/GameLib/blo
 
 > `static` **normalizeNumber**(`num`, `backup`, `max?`): `number`
 
-Defined in: [src/3D/Material.js:98](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Material.js#L98)
+Defined in: [src/3D/Material.js:98](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Material.js#L98)
 
 #### Parameters
 

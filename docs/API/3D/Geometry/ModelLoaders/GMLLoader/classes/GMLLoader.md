@@ -6,7 +6,7 @@
 
 # Class: GMLLoader
 
-Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/ModelLoaders/GMLLoader.js#L5)
+Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/ModelLoaders/GMLLoader.js#L5)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:5](https://github.com/cjC
 
 > **new GMLLoader**(): `GMLLoader`
 
-Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/ModelLoaders/GMLLoader.js#L6)
+Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/ModelLoaders/GMLLoader.js#L6)
 
 #### Returns
 
@@ -26,7 +26,7 @@ Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:6](https://github.com/cjC
 
 > `static` **MAGIC**: `string` = `"GML1"`
 
-Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/ModelLoaders/GMLLoader.js#L9)
+Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/ModelLoaders/GMLLoader.js#L9)
 
 ***
 
@@ -34,7 +34,7 @@ Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:9](https://github.com/cjC
 
 > `static` **VERSION**: `number` = `1`
 
-Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/ModelLoaders/GMLLoader.js#L10)
+Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/ModelLoaders/GMLLoader.js#L10)
 
 ## Methods
 
@@ -42,7 +42,7 @@ Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:10](https://github.com/cj
 
 > `static` **createGroup**(`gameLib`, `scene`, `model`): [`Group`](../../../../Group/classes/Group.md)
 
-Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:22](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/ModelLoaders/GMLLoader.js#L22)
+Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:22](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/ModelLoaders/GMLLoader.js#L22)
 
 #### Parameters
 
@@ -68,7 +68,7 @@ Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:22](https://github.com/cj
 
 > `static` **load**(`url`, `options?`): `Promise`\<[`Group`](../../../../Group/classes/Group.md) \| \{ `format`: `string`; `version`: `number`; `meshes`: `object`[]; \}\>
 
-Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:11](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/ModelLoaders/GMLLoader.js#L11)
+Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:11](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/ModelLoaders/GMLLoader.js#L11)
 
 #### Parameters
 
@@ -90,7 +90,7 @@ Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:11](https://github.com/cj
 
 > `static` **parse**(`input`, `gameLib`, `scene`): [`Group`](../../../../Group/classes/Group.md) \| \{ `format`: `string`; `version`: `number`; `meshes`: `object`[]; \}
 
-Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:49](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Geometry/ModelLoaders/GMLLoader.js#L49)
+Defined in: [src/3D/Geometry/ModelLoaders/GMLLoader.js:49](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Geometry/ModelLoaders/GMLLoader.js#L49)
 
 #### Parameters
 

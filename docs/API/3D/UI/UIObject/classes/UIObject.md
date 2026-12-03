@@ -6,7 +6,7 @@
 
 # Class: UIObject
 
-Defined in: [src/3D/UI/UIObject.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L1)
+Defined in: [src/3D/UI/UIObject.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/UI/UIObject.js#L1)
 
 ## Extended by
 
@@ -21,7 +21,7 @@ Defined in: [src/3D/UI/UIObject.js:1](https://github.com/cjCoding-git/GameLib/bl
 
 > **new UIObject**(`gameLib`, `scene`, `x`, `y`, `width`, `height`, `color`): `UIObject`
 
-Defined in: [src/3D/UI/UIObject.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L2)
+Defined in: [src/3D/UI/UIObject.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/UI/UIObject.js#L2)
 
 #### Parameters
 
@@ -63,7 +63,7 @@ Defined in: [src/3D/UI/UIObject.js:2](https://github.com/cjCoding-git/GameLib/bl
 
 > **color**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L9)
+Defined in: [src/3D/UI/UIObject.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/UI/UIObject.js#L9)
 
 ***
 
@@ -71,7 +71,7 @@ Defined in: [src/3D/UI/UIObject.js:9](https://github.com/cjCoding-git/GameLib/bl
 
 > **height**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L8)
+Defined in: [src/3D/UI/UIObject.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/UI/UIObject.js#L8)
 
 ***
 
@@ -79,7 +79,7 @@ Defined in: [src/3D/UI/UIObject.js:8](https://github.com/cjCoding-git/GameLib/bl
 
 > **scene**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L4)
+Defined in: [src/3D/UI/UIObject.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/UI/UIObject.js#L4)
 
 ***
 
@@ -87,7 +87,7 @@ Defined in: [src/3D/UI/UIObject.js:4](https://github.com/cjCoding-git/GameLib/bl
 
 > **visible**: `boolean`
 
-Defined in: [src/3D/UI/UIObject.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L10)
+Defined in: [src/3D/UI/UIObject.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/UI/UIObject.js#L10)
 
 ***
 
@@ -95,7 +95,7 @@ Defined in: [src/3D/UI/UIObject.js:10](https://github.com/cjCoding-git/GameLib/b
 
 > **width**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L7)
+Defined in: [src/3D/UI/UIObject.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/UI/UIObject.js#L7)
 
 ***
 
@@ -103,7 +103,7 @@ Defined in: [src/3D/UI/UIObject.js:7](https://github.com/cjCoding-git/GameLib/bl
 
 > **x**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L5)
+Defined in: [src/3D/UI/UIObject.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/UI/UIObject.js#L5)
 
 ***
 
@@ -111,7 +111,7 @@ Defined in: [src/3D/UI/UIObject.js:5](https://github.com/cjCoding-git/GameLib/bl
 
 > **y**: `any`
 
-Defined in: [src/3D/UI/UIObject.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L6)
+Defined in: [src/3D/UI/UIObject.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/UI/UIObject.js#L6)
 
 ## Methods
 
@@ -119,7 +119,7 @@ Defined in: [src/3D/UI/UIObject.js:6](https://github.com/cjCoding-git/GameLib/bl
 
 > **update**(): `void`
 
-Defined in: [src/3D/UI/UIObject.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/UI/UIObject.js#L12)
+Defined in: [src/3D/UI/UIObject.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/UI/UIObject.js#L12)
 
 #### Returns
 

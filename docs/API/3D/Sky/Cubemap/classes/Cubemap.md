@@ -6,7 +6,7 @@
 
 # Class: Cubemap
 
-Defined in: [src/3D/Sky/Cubemap.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Cubemap.js#L7)
+Defined in: [src/3D/Sky/Cubemap.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Cubemap.js#L7)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/3D/Sky/Cubemap.js:7](https://github.com/cjCoding-git/GameLib/bl
 
 > **new Cubemap**(`gameLib`, `faceUrls?`): `Cubemap`
 
-Defined in: [src/3D/Sky/Cubemap.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Cubemap.js#L8)
+Defined in: [src/3D/Sky/Cubemap.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Cubemap.js#L8)
 
 #### Parameters
 
@@ -44,7 +44,7 @@ Defined in: [src/3D/Sky/Cubemap.js:8](https://github.com/cjCoding-git/GameLib/bl
 
 > **getEnvironmentTexture**(): `any`
 
-Defined in: [src/3D/Sky/Cubemap.js:49](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Cubemap.js#L49)
+Defined in: [src/3D/Sky/Cubemap.js:49](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Cubemap.js#L49)
 
 #### Returns
 
@@ -60,7 +60,7 @@ Defined in: [src/3D/Sky/Cubemap.js:49](https://github.com/cjCoding-git/GameLib/b
 
 > **loadCubemap**(`faceUrls`): `Cubemap`
 
-Defined in: [src/3D/Sky/Cubemap.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Cubemap.js#L18)
+Defined in: [src/3D/Sky/Cubemap.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Cubemap.js#L18)
 
 #### Parameters
 
@@ -78,7 +78,7 @@ Defined in: [src/3D/Sky/Cubemap.js:18](https://github.com/cjCoding-git/GameLib/b
 
 > **render**(`projectionMatrix`, `viewMatrix`): `void`
 
-Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Sky/Skybox.js#L41)
+Defined in: [src/3D/Sky/Skybox.js:41](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Sky/Skybox.js#L41)
 
 #### Parameters
 

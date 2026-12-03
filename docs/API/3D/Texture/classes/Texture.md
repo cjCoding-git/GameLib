@@ -6,7 +6,7 @@
 
 # Class: Texture
 
-Defined in: [src/3D/Texture.js:2](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L2)
+Defined in: [src/3D/Texture.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Texture.js:2](https://github.com/cjCoding-git/GameLib/blob/6
 
 > **new Texture**(`gl`, `source?`, `options?`): `Texture`
 
-Defined in: [src/3D/Texture.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L3)
+Defined in: [src/3D/Texture.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L3)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ Defined in: [src/3D/Texture.js:3](https://github.com/cjCoding-git/GameLib/blob/6
 
 > **gl**: `any`
 
-Defined in: [src/3D/Texture.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L4)
+Defined in: [src/3D/Texture.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L4)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/3D/Texture.js:4](https://github.com/cjCoding-git/GameLib/blob/6
 
 > **options**: `object`
 
-Defined in: [src/3D/Texture.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L5)
+Defined in: [src/3D/Texture.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L5)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [src/3D/Texture.js:5](https://github.com/cjCoding-git/GameLib/blob/6
 
 > **target**: `any`
 
-Defined in: [src/3D/Texture.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L6)
+Defined in: [src/3D/Texture.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L6)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [src/3D/Texture.js:6](https://github.com/cjCoding-git/GameLib/blob/6
 
 > **texture**: `any`
 
-Defined in: [src/3D/Texture.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L7)
+Defined in: [src/3D/Texture.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L7)
 
 ## Methods
 
@@ -72,7 +72,7 @@ Defined in: [src/3D/Texture.js:7](https://github.com/cjCoding-git/GameLib/blob/6
 
 > **bind**(`unit?`): `Texture`
 
-Defined in: [src/3D/Texture.js:42](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L42)
+Defined in: [src/3D/Texture.js:42](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L42)
 
 #### Parameters
 
@@ -90,7 +90,7 @@ Defined in: [src/3D/Texture.js:42](https://github.com/cjCoding-git/GameLib/blob/
 
 > **setParameters**(`options?`): `Texture`
 
-Defined in: [src/3D/Texture.js:14](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L14)
+Defined in: [src/3D/Texture.js:14](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L14)
 
 #### Parameters
 
@@ -108,7 +108,7 @@ Defined in: [src/3D/Texture.js:14](https://github.com/cjCoding-git/GameLib/blob/
 
 > **update**(`source`): `Texture`
 
-Defined in: [src/3D/Texture.js:23](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L23)
+Defined in: [src/3D/Texture.js:23](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L23)
 
 #### Parameters
 
@@ -126,7 +126,7 @@ Defined in: [src/3D/Texture.js:23](https://github.com/cjCoding-git/GameLib/blob/
 
 > `static` **fromImage**(`gl`, `image`, `options?`): `Texture`
 
-Defined in: [src/3D/Texture.js:48](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L48)
+Defined in: [src/3D/Texture.js:48](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L48)
 
 #### Parameters
 
@@ -152,7 +152,7 @@ Defined in: [src/3D/Texture.js:48](https://github.com/cjCoding-git/GameLib/blob/
 
 > `static` **load**(`gl`, `url`, `options?`): `any`
 
-Defined in: [src/3D/Texture.js:51](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Texture.js#L51)
+Defined in: [src/3D/Texture.js:51](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Texture.js#L51)
 
 #### Parameters
 

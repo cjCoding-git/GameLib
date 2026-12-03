@@ -6,7 +6,7 @@
 
 # Class: Button
 
-Defined in: [src/2D/UI/Button.js:3](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L3)
+Defined in: [src/2D/UI/Button.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L3)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/2D/UI/Button.js:3](https://github.com/cjCoding-git/GameLib/blob
 
 > **new Button**(`pos`, `size`, `scene`): `Button`
 
-Defined in: [src/2D/UI/Button.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L4)
+Defined in: [src/2D/UI/Button.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L4)
 
 #### Parameters
 
@@ -48,7 +48,7 @@ Defined in: [src/2D/UI/Button.js:4](https://github.com/cjCoding-git/GameLib/blob
 
 > **cursor**: `string`
 
-Defined in: [src/2D/UI/Button.js:11](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L11)
+Defined in: [src/2D/UI/Button.js:11](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L11)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [src/2D/UI/Button.js:11](https://github.com/cjCoding-git/GameLib/blo
 
 > **gameLib**: [`GameLib`](../../../GameLib/classes/GameLib.md)
 
-Defined in: [src/2D/Renderable.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L4)
+Defined in: [src/2D/Renderable.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L4)
 
 #### Inherited from
 
@@ -68,7 +68,7 @@ Defined in: [src/2D/Renderable.js:4](https://github.com/cjCoding-git/GameLib/blo
 
 > **hover**: `boolean`
 
-Defined in: [src/2D/UI/Button.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L10)
+Defined in: [src/2D/UI/Button.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L10)
 
 ***
 
@@ -76,7 +76,7 @@ Defined in: [src/2D/UI/Button.js:10](https://github.com/cjCoding-git/GameLib/blo
 
 > **overlay**: `boolean`
 
-Defined in: [src/2D/UI/Button.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L6)
+Defined in: [src/2D/UI/Button.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L6)
 
 #### Inherited from
 
@@ -88,7 +88,7 @@ Defined in: [src/2D/UI/Button.js:6](https://github.com/cjCoding-git/GameLib/blob
 
 > **scene**: `any`
 
-Defined in: [src/2D/Renderable.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L10)
+Defined in: [src/2D/Renderable.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L10)
 
 #### Inherited from
 
@@ -102,7 +102,7 @@ Defined in: [src/2D/Renderable.js:10](https://github.com/cjCoding-git/GameLib/bl
 
 > **get** **height**(): `any`
 
-Defined in: [src/2D/UI/Button.js:25](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L25)
+Defined in: [src/2D/UI/Button.js:25](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L25)
 
 ##### Returns
 
@@ -116,7 +116,7 @@ Defined in: [src/2D/UI/Button.js:25](https://github.com/cjCoding-git/GameLib/blo
 
 > **get** **width**(): `any`
 
-Defined in: [src/2D/UI/Button.js:22](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L22)
+Defined in: [src/2D/UI/Button.js:22](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L22)
 
 ##### Returns
 
@@ -130,7 +130,7 @@ Defined in: [src/2D/UI/Button.js:22](https://github.com/cjCoding-git/GameLib/blo
 
 > **get** **x**(): `any`
 
-Defined in: [src/2D/UI/Button.js:16](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L16)
+Defined in: [src/2D/UI/Button.js:16](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L16)
 
 ##### Returns
 
@@ -144,7 +144,7 @@ Defined in: [src/2D/UI/Button.js:16](https://github.com/cjCoding-git/GameLib/blo
 
 > **get** **y**(): `any`
 
-Defined in: [src/2D/UI/Button.js:19](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L19)
+Defined in: [src/2D/UI/Button.js:19](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L19)
 
 ##### Returns
 
@@ -156,7 +156,7 @@ Defined in: [src/2D/UI/Button.js:19](https://github.com/cjCoding-git/GameLib/blo
 
 > **clicked**(): `void`
 
-Defined in: [src/2D/UI/Button.js:45](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L45)
+Defined in: [src/2D/UI/Button.js:45](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L45)
 
 #### Returns
 
@@ -168,7 +168,7 @@ Defined in: [src/2D/UI/Button.js:45](https://github.com/cjCoding-git/GameLib/blo
 
 > **draw**(): `void`
 
-Defined in: [src/2D/Renderable.js:27](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L27)
+Defined in: [src/2D/Renderable.js:27](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L27)
 
 #### Returns
 
@@ -184,7 +184,7 @@ Defined in: [src/2D/Renderable.js:27](https://github.com/cjCoding-git/GameLib/bl
 
 > **handleClick**(`evt`, `coord`): `boolean`
 
-Defined in: [src/2D/UI/Button.js:28](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L28)
+Defined in: [src/2D/UI/Button.js:28](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L28)
 
 #### Parameters
 
@@ -206,7 +206,7 @@ Defined in: [src/2D/UI/Button.js:28](https://github.com/cjCoding-git/GameLib/blo
 
 > **handleHover**(`evt`, `coord`): `boolean`
 
-Defined in: [src/2D/UI/Button.js:35](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L35)
+Defined in: [src/2D/UI/Button.js:35](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L35)
 
 #### Parameters
 
@@ -228,7 +228,7 @@ Defined in: [src/2D/UI/Button.js:35](https://github.com/cjCoding-git/GameLib/blo
 
 > **isActive**(): `boolean`
 
-Defined in: [src/2D/Renderable.js:21](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L21)
+Defined in: [src/2D/Renderable.js:21](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L21)
 
 #### Returns
 
@@ -244,7 +244,7 @@ Defined in: [src/2D/Renderable.js:21](https://github.com/cjCoding-git/GameLib/bl
 
 > **makeOverlay**(): `void`
 
-Defined in: [src/2D/Renderable.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L12)
+Defined in: [src/2D/Renderable.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L12)
 
 #### Returns
 
@@ -260,7 +260,7 @@ Defined in: [src/2D/Renderable.js:12](https://github.com/cjCoding-git/GameLib/bl
 
 > **moveTo**(`x`, `y`): `void`
 
-Defined in: [src/2D/UI/Button.js:13](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/UI/Button.js#L13)
+Defined in: [src/2D/UI/Button.js:13](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/UI/Button.js#L13)
 
 #### Parameters
 
@@ -282,7 +282,7 @@ Defined in: [src/2D/UI/Button.js:13](https://github.com/cjCoding-git/GameLib/blo
 
 > **overlaySkipped**(): `void`
 
-Defined in: [src/2D/Renderable.js:17](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L17)
+Defined in: [src/2D/Renderable.js:17](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L17)
 
 #### Returns
 
@@ -298,7 +298,7 @@ Defined in: [src/2D/Renderable.js:17](https://github.com/cjCoding-git/GameLib/bl
 
 > **setActive**(`active`): `void`
 
-Defined in: [src/2D/Renderable.js:24](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L24)
+Defined in: [src/2D/Renderable.js:24](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L24)
 
 #### Parameters
 
@@ -320,7 +320,7 @@ Defined in: [src/2D/Renderable.js:24](https://github.com/cjCoding-git/GameLib/bl
 
 > **shouldRender**(): `boolean`
 
-Defined in: [src/2D/Renderable.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Renderable.js#L18)
+Defined in: [src/2D/Renderable.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Renderable.js#L18)
 
 #### Returns
 

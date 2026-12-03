@@ -8,7 +8,7 @@
 
 > **PrecisionTypes**: `object`
 
-Defined in: [src/3D/ShaderFactory/PrecisionTypes.js:1](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/ShaderFactory/PrecisionTypes.js#L1)
+Defined in: [src/3D/ShaderFactory/PrecisionTypes.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/PrecisionTypes.js#L1)
 
 ## Type Declaration
 

@@ -6,7 +6,7 @@
 
 # Class: Particle
 
-Defined in: [src/2D/Particles/Particle.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L5)
+Defined in: [src/2D/Particles/Particle.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L5)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/2D/Particles/Particle.js:5](https://github.com/cjCoding-git/Gam
 
 > **new Particle**(`position?`, `options?`): `Particle`
 
-Defined in: [src/2D/Particles/Particle.js:6](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L6)
+Defined in: [src/2D/Particles/Particle.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L6)
 
 #### Parameters
 
@@ -36,7 +36,7 @@ Defined in: [src/2D/Particles/Particle.js:6](https://github.com/cjCoding-git/Gam
 
 > **age**: `number`
 
-Defined in: [src/2D/Particles/Particle.js:11](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L11)
+Defined in: [src/2D/Particles/Particle.js:11](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L11)
 
 ***
 
@@ -44,7 +44,7 @@ Defined in: [src/2D/Particles/Particle.js:11](https://github.com/cjCoding-git/Ga
 
 > **alive**: `boolean`
 
-Defined in: [src/2D/Particles/Particle.js:14](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L14)
+Defined in: [src/2D/Particles/Particle.js:14](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L14)
 
 ***
 
@@ -52,7 +52,7 @@ Defined in: [src/2D/Particles/Particle.js:14](https://github.com/cjCoding-git/Ga
 
 > **angularVelocity**: `number`
 
-Defined in: [src/2D/Particles/Particle.js:16](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L16)
+Defined in: [src/2D/Particles/Particle.js:16](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L16)
 
 ***
 
@@ -60,7 +60,7 @@ Defined in: [src/2D/Particles/Particle.js:16](https://github.com/cjCoding-git/Ga
 
 > **color**: `any`[]
 
-Defined in: [src/2D/Particles/Particle.js:19](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L19)
+Defined in: [src/2D/Particles/Particle.js:19](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L19)
 
 ***
 
@@ -68,7 +68,7 @@ Defined in: [src/2D/Particles/Particle.js:19](https://github.com/cjCoding-git/Ga
 
 > **lifetime**: `number`
 
-Defined in: [src/2D/Particles/Particle.js:12](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L12)
+Defined in: [src/2D/Particles/Particle.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L12)
 
 ***
 
@@ -76,7 +76,7 @@ Defined in: [src/2D/Particles/Particle.js:12](https://github.com/cjCoding-git/Ga
 
 > **opacity**: `number`
 
-Defined in: [src/2D/Particles/Particle.js:18](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L18)
+Defined in: [src/2D/Particles/Particle.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L18)
 
 ***
 
@@ -84,7 +84,7 @@ Defined in: [src/2D/Particles/Particle.js:18](https://github.com/cjCoding-git/Ga
 
 > **options**: `object`
 
-Defined in: [src/2D/Particles/Particle.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L7)
+Defined in: [src/2D/Particles/Particle.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L7)
 
 ***
 
@@ -92,7 +92,7 @@ Defined in: [src/2D/Particles/Particle.js:7](https://github.com/cjCoding-git/Gam
 
 > **position**: `number`[]
 
-Defined in: [src/2D/Particles/Particle.js:8](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L8)
+Defined in: [src/2D/Particles/Particle.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L8)
 
 ***
 
@@ -100,7 +100,7 @@ Defined in: [src/2D/Particles/Particle.js:8](https://github.com/cjCoding-git/Gam
 
 > **rotation**: `number`
 
-Defined in: [src/2D/Particles/Particle.js:15](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L15)
+Defined in: [src/2D/Particles/Particle.js:15](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L15)
 
 ***
 
@@ -108,7 +108,7 @@ Defined in: [src/2D/Particles/Particle.js:15](https://github.com/cjCoding-git/Ga
 
 > **size**: `number`
 
-Defined in: [src/2D/Particles/Particle.js:17](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L17)
+Defined in: [src/2D/Particles/Particle.js:17](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L17)
 
 ***
 
@@ -116,7 +116,7 @@ Defined in: [src/2D/Particles/Particle.js:17](https://github.com/cjCoding-git/Ga
 
 > **velocity**: `number`[]
 
-Defined in: [src/2D/Particles/Particle.js:10](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L10)
+Defined in: [src/2D/Particles/Particle.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L10)
 
 ## Methods
 
@@ -124,7 +124,7 @@ Defined in: [src/2D/Particles/Particle.js:10](https://github.com/cjCoding-git/Ga
 
 > **draw**(`ctx`): `void`
 
-Defined in: [src/2D/Particles/Particle.js:46](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L46)
+Defined in: [src/2D/Particles/Particle.js:46](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L46)
 
 #### Parameters
 
@@ -142,7 +142,7 @@ Defined in: [src/2D/Particles/Particle.js:46](https://github.com/cjCoding-git/Ga
 
 > **update**(`deltaMs`): `void`
 
-Defined in: [src/2D/Particles/Particle.js:21](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/2D/Particles/Particle.js#L21)
+Defined in: [src/2D/Particles/Particle.js:21](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/Particle.js#L21)
 
 #### Parameters
 

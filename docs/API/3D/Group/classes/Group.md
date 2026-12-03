@@ -6,7 +6,7 @@
 
 # Class: Group
 
-Defined in: [src/3D/Group.js:4](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Group.js#L4)
+Defined in: [src/3D/Group.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Group.js#L4)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Group.js:4](https://github.com/cjCoding-git/GameLib/blob/689
 
 > **new Group**(`gameLib`, `scene`): `Group`
 
-Defined in: [src/3D/Group.js:5](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Group.js#L5)
+Defined in: [src/3D/Group.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Group.js#L5)
 
 #### Parameters
 
@@ -36,7 +36,7 @@ Defined in: [src/3D/Group.js:5](https://github.com/cjCoding-git/GameLib/blob/689
 
 > **scene**: `any`
 
-Defined in: [src/3D/Group.js:7](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Group.js#L7)
+Defined in: [src/3D/Group.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Group.js#L7)
 
 ***
 
@@ -44,7 +44,7 @@ Defined in: [src/3D/Group.js:7](https://github.com/cjCoding-git/GameLib/blob/689
 
 > **transform**: [`Transform`](../../Transform/classes/Transform.md)
 
-Defined in: [src/3D/Group.js:9](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Group.js#L9)
+Defined in: [src/3D/Group.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Group.js#L9)
 
 ## Methods
 
@@ -52,7 +52,7 @@ Defined in: [src/3D/Group.js:9](https://github.com/cjCoding-git/GameLib/blob/689
 
 > **addObject**(`object`): `any`
 
-Defined in: [src/3D/Group.js:11](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Group.js#L11)
+Defined in: [src/3D/Group.js:11](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Group.js#L11)
 
 #### Parameters
 
@@ -70,7 +70,7 @@ Defined in: [src/3D/Group.js:11](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **draw**(`camera`): `void`
 
-Defined in: [src/3D/Group.js:44](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Group.js#L44)
+Defined in: [src/3D/Group.js:44](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Group.js#L44)
 
 #### Parameters
 
@@ -88,7 +88,7 @@ Defined in: [src/3D/Group.js:44](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **getObjects**(): `any`[]
 
-Defined in: [src/3D/Group.js:28](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Group.js#L28)
+Defined in: [src/3D/Group.js:28](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Group.js#L28)
 
 #### Returns
 
@@ -100,7 +100,7 @@ Defined in: [src/3D/Group.js:28](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **removeObject**(`id`): `void`
 
-Defined in: [src/3D/Group.js:31](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Group.js#L31)
+Defined in: [src/3D/Group.js:31](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Group.js#L31)
 
 #### Parameters
 
@@ -118,7 +118,7 @@ Defined in: [src/3D/Group.js:31](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **setup**(): `void`
 
-Defined in: [src/3D/Group.js:34](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Group.js#L34)
+Defined in: [src/3D/Group.js:34](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Group.js#L34)
 
 #### Returns
 
@@ -130,7 +130,7 @@ Defined in: [src/3D/Group.js:34](https://github.com/cjCoding-git/GameLib/blob/68
 
 > **update**(`camera`): `void`
 
-Defined in: [src/3D/Group.js:39](https://github.com/cjCoding-git/GameLib/blob/689054d16ac5e27cd528a48de5e344cd618e712a/src/3D/Group.js#L39)
+Defined in: [src/3D/Group.js:39](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Group.js#L39)
 
 #### Parameters
 
