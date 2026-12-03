@@ -1507,17 +1507,45 @@
   };
 
   // src/Core/Analytics/Event.js
+  function getBrowserFamily(userAgent) {
+    const ua = userAgent || "";
+    if (/Edg\//.test(ua)) return "Edge";
+    if (/Firefox\//.test(ua)) return "Firefox";
+    if (/Chrome\//.test(ua) && !/Chromium\//.test(ua)) return "Chrome";
+    if (/Chromium\//.test(ua)) return "Chromium";
+    if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) return "Safari";
+    return "Other";
+  }
+  function getOSFamily(userAgent) {
+    const ua = userAgent || "";
+    if (/Android/i.test(ua)) return "Android";
+    if (/iPhone|iPad|iPod/i.test(ua)) return "iOS";
+    if (/Windows/i.test(ua)) return "Windows";
+    if (/Mac OS/i.test(ua)) return "macOS";
+    if (/Linux/i.test(ua)) return "Linux";
+    return "Other";
+  }
+  function getDeviceClass(userAgent) {
+    const ua = userAgent || "";
+    if (/iPad|Tablet/i.test(ua)) return "tablet";
+    if (/Mobi|iPhone|Android/i.test(ua)) return "mobile";
+    return "desktop";
+  }
   var Event = class {
-    constructor(name) {
+    constructor(name, properties = {}) {
       this.sessionId = null;
       this.id = Utils.UUID();
       this.name = name;
       this.timestamp = Date.now();
-      this.browser = {
-        userAgent: navigator.userAgent,
-        platform: navigator.platform,
+      const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+      this.runtime = {
+        gameLibVersion: "1.2.2",
+        browser: getBrowserFamily(ua),
+        os: getOSFamily(ua),
+        deviceClass: getDeviceClass(ua),
         graphicsSupport: Utils.getGraphicsSupport()
       };
+      Object.assign(this, properties);
     }
   };
 
@@ -1544,9 +1572,8 @@
 
   // src/Core/Analytics/EventTypes/ConfigChanged.js
   var ConfigChanged = class extends Event {
-    constructor(config) {
-      super("ConfigChanged");
-      this.config = config;
+    constructor() {
+      super("ConfigChanged", { customAnalyticsConfigured: true });
     }
   };
 
@@ -1562,9 +1589,23 @@
   // src/Core/Analytics/EventTypes/EngineError.js
   var EngineError = class extends Event {
     constructor(error, component = "engine") {
-      super("EngineError");
-      this.component = component;
-      this.message = error && error.message ? String(error.message).slice(0, 1e3) : String(error).slice(0, 1e3);
+      const errorType = error && typeof error.name === "string" ? error.name.slice(0, 80) : "Error";
+      const safeComponent = typeof component === "string" ? component.slice(0, 80) : "engine";
+      super("EngineError", { component: safeComponent, errorType });
+    }
+  };
+
+  // src/Core/Analytics/EventTypes/FeatureUsed.js
+  var FeatureUsed = class extends Event {
+    constructor(feature) {
+      super("FeatureUsed", { feature });
+    }
+  };
+
+  // src/Core/Analytics/EventTypes/PerformanceSummary.js
+  var PerformanceSummary = class extends Event {
+    constructor(sample) {
+      super("PerformanceSummary", sample);
     }
   };
 
@@ -1579,6 +1620,8 @@
     static ConfigChanged = ConfigChanged;
     static CustomEvent = CustomEvent;
     static EngineError = EngineError;
+    static FeatureUsed = FeatureUsed;
+    static PerformanceSummary = PerformanceSummary;
   };
 
   // src/Core/Analytics/Config.js
@@ -1648,6 +1691,7 @@
   var GlobalHooks = class {
     constructor(collector) {
       this._collector = collector;
+      this._loadStartedAt = null;
       this._report(new EventTypes.CreateEngine());
     }
     _report(event) {
@@ -1655,14 +1699,24 @@
       this._collector.send(event);
     }
     report(eventId) {
-      if (eventId === "loadFinished") this._report(new EventTypes.LoadFinish());
-      else if (eventId === "loadStarted") this._report(new EventTypes.LoadStart());
-      else if (eventId instanceof EventTypes.ConfigChanged) this._report(eventId);
-      else if (eventId instanceof EventTypes.EngineError) this._report(eventId);
+      if (eventId === "loadFinished") {
+        const now = Date.now();
+        const durationMs = this._loadStartedAt === null ? null : Math.max(0, now - this._loadStartedAt);
+        this._loadStartedAt = null;
+        const event = new EventTypes.LoadFinish();
+        event.loadDurationMs = durationMs;
+        this._report(event);
+      } else if (eventId === "loadStarted") {
+        this._loadStartedAt = Date.now();
+        this._report(new EventTypes.LoadStart());
+      } else if (eventId instanceof EventTypes.ConfigChanged || eventId instanceof EventTypes.EngineError || eventId instanceof EventTypes.FeatureUsed || eventId instanceof EventTypes.PerformanceSummary) {
+        this._report(eventId);
+      }
     }
   };
 
   // src/Core/Analytics/index.js
+  var PERFORMANCE_REPORT_INTERVAL_MS = 3e4;
   var Analytics = class {
     constructor() {
       this._sessionId = Utils.getRandomString(40);
@@ -1670,6 +1724,9 @@
       this._globalHooks = new GlobalHooks(this._globalCollector);
       this._config = null;
       this.customCollector = null;
+      this._reportedFeatures = /* @__PURE__ */ new Set();
+      this._frameRates = [];
+      this._lastPerformanceReportAt = Date.now();
     }
     setConfig(config) {
       const validatedConfig = config instanceof Config ? config : new Config(config);
@@ -1677,7 +1734,7 @@
       this._config = validatedConfig;
       this._globalCollector._setConfig(validatedConfig);
       this.customCollector = new CustomCollector(validatedConfig, this._sessionId);
-      this._reportGlobalEvent(new EventTypes.ConfigChanged(validatedConfig));
+      this._reportGlobalEvent(new EventTypes.ConfigChanged());
       return this;
     }
     reportCustomEvent(name, properties = {}) {
@@ -1690,6 +1747,31 @@
     }
     reportEngineError(error, component = "engine") {
       this._reportGlobalEvent(new EventTypes.EngineError(error, component));
+    }
+    reportFeatureUsed(feature) {
+      if (typeof feature !== "string" || !/^[a-zA-Z0-9_.-]{1,80}$/.test(feature) || this._reportedFeatures.has(feature)) return;
+      this._reportedFeatures.add(feature);
+      this._reportGlobalEvent(new EventTypes.FeatureUsed(feature));
+    }
+    recordFrameRate(fps) {
+      if (!Number.isFinite(fps) || fps <= 0) return;
+      this._frameRates.push(fps);
+      if (this._frameRates.length > 120) this._frameRates.shift();
+      const now = Date.now();
+      if (now - this._lastPerformanceReportAt < PERFORMANCE_REPORT_INTERVAL_MS) return;
+      const samples = this._frameRates;
+      if (!samples.length) return;
+      const sorted = samples.slice().sort((a, b) => a - b);
+      const average = samples.reduce((sum, value) => sum + value, 0) / samples.length;
+      this._reportGlobalEvent(new EventTypes.PerformanceSummary({
+        sampleCount: samples.length,
+        averageFps: Math.round(average),
+        medianFps: Math.round(sorted[Math.floor(sorted.length / 2)]),
+        minFps: Math.round(sorted[0]),
+        maxFps: Math.round(sorted[sorted.length - 1])
+      }));
+      this._frameRates = [];
+      this._lastPerformanceReportAt = now;
     }
     _reportGlobalEvent(eventId) {
       this._globalHooks.report(eventId);
