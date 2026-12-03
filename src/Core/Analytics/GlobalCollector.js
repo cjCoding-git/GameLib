@@ -11,8 +11,12 @@ class GlobalCollector {
   get sessionId() { return this._sessionId; }
   _setConfig(config) { this._config = config; }
   _connect() {
-    if (this._closed || this._eventQueue.length === 0 || typeof WebSocket !== "function") return;
-    if (this._socket && [WebSocket.CONNECTING, WebSocket.OPEN].includes(this._socket.readyState)) return;
+    if (this._closed || this._eventQueue.length === 0 || this._reconnectTimer || typeof WebSocket !== "function") return;
+    if (this._socket) {
+      const readyState = this._socket.readyState;
+      if (readyState === undefined || readyState === null || readyState !== 3) return;
+      this._socket = null;
+    }
     try {
       const socket = new WebSocket(SOCKET_URL);
       this._socket = socket;
@@ -33,7 +37,9 @@ class GlobalCollector {
         this._scheduleReconnect();
       });
       socket.addEventListener("error", () => {
+        if (this._socket === socket) this._socket = null;
         try { socket.close(); } catch (error) {}
+        this._scheduleReconnect();
       });
     } catch (error) { this._scheduleReconnect(); }
   }
@@ -66,7 +72,9 @@ class GlobalCollector {
     if (this._reconnectTimer) clearTimeout(this._reconnectTimer);
     this._reconnectTimer = null;
     this._eventQueue.length = 0;
-    if (this._socket) this._socket.close();
+    const socket = this._socket;
+    this._socket = null;
+    if (socket) socket.close();
   }
 }
 export { GlobalCollector }

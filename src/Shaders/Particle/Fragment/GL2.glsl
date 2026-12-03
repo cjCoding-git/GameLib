@@ -1,7 +1,6 @@
 #version 300 es
 precision mediump float;
 in vec4 vColor;
-in vec2 vPoint;
 out vec4 outColor;
 uniform float uShape;
 uniform vec4 uOutlineColor;
@@ -32,7 +31,7 @@ float shapeMask(float id, vec2 p) {
   return 1.0 - step(1.0, length(p));
 }
 void main() {
-  vec2 p = vPoint;
+  vec2 p = gl_PointCoord * 2.0 - vec2(1.0);
   float mask = shapeMask(uShape, p);
   if (mask <= 0.0) discard;
   vec4 color = vColor;
