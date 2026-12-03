@@ -7,28 +7,38 @@ class GlobalCollector {
     this._eventQueue = [];
     this._closed = false;
     this._retryDelay = 1000;
-    this._connect();
   }
   get sessionId() { return this._sessionId; }
   _setConfig(config) { this._config = config; }
   _connect() {
-    if (this._closed || typeof WebSocket !== "function") return;
+    if (this._closed || this._eventQueue.length === 0 || typeof WebSocket !== "function") return;
+    if (this._socket && [WebSocket.CONNECTING, WebSocket.OPEN].includes(this._socket.readyState)) return;
     try {
-      this._socket = new WebSocket(SOCKET_URL);
-      this._socket.addEventListener("open", () => {
+      const socket = new WebSocket(SOCKET_URL);
+      this._socket = socket;
+      socket.addEventListener("open", () => {
         this._retryDelay = 1000;
-        while (this._eventQueue.length && this._socket.readyState === WebSocket.OPEN) {
-          this._socket.send(this._eventQueue.shift());
+        while (this._eventQueue.length && socket.readyState === WebSocket.OPEN) {
+          try {
+            socket.send(this._eventQueue[0]);
+            this._eventQueue.shift();
+          } catch (error) {
+            try { socket.close(); } catch (closeError) {}
+            break;
+          }
         }
       });
-      this._socket.addEventListener("close", () => this._scheduleReconnect());
-      this._socket.addEventListener("error", () => {
-        try { this._socket.close(); } catch (error) {}
+      socket.addEventListener("close", () => {
+        if (this._socket === socket) this._socket = null;
+        this._scheduleReconnect();
+      });
+      socket.addEventListener("error", () => {
+        try { socket.close(); } catch (error) {}
       });
     } catch (error) { this._scheduleReconnect(); }
   }
   _scheduleReconnect() {
-    if (this._closed || this._reconnectTimer) return;
+    if (this._closed || this._eventQueue.length === 0 || this._reconnectTimer) return;
     const delay = this._retryDelay;
     this._retryDelay = Math.min(this._retryDelay * 2, 30000);
     this._reconnectTimer = setTimeout(() => {
@@ -40,9 +50,14 @@ class GlobalCollector {
     try {
       const message = JSON.stringify({ type: "EVENT", data: event });
       if (this._socket && this._socket.readyState === WebSocket.OPEN) {
-        this._socket.send(message);
-      } else if (this._eventQueue.length < MAX_QUEUE_SIZE) {
+        try {
+          this._socket.send(message);
+          return;
+        } catch (error) {}
+      }
+      if (this._eventQueue.length < MAX_QUEUE_SIZE) {
         this._eventQueue.push(message);
+        this._connect();
       }
     } catch (error) {}
   }
