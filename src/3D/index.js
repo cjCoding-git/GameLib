@@ -19,7 +19,7 @@ import { UI } from "./UI/index.js"
 import { Lighting } from "./Lighting/index.js"
 import { Group } from "./Group.js"
 import { Sky } from "./Sky/index.js"
-import { Physics, World, RigidBody, Collider, BoxCollider, SphereCollider } from "./Physics/index.js"
+import { Physics, World, RigidBody, Collider, BoxCollider, SphereCollider, PhysicsMaterial } from "./Physics/index.js"
 import { Particles } from "./Particles/index.js"
 class GameLib3D {
   constructor() {
@@ -50,6 +50,7 @@ class GameLib3D {
   static Collider = Collider;
   static BoxCollider = BoxCollider;
   static SphereCollider = SphereCollider;
+  static PhysicsMaterial = PhysicsMaterial;
   static Particles = Particles;
 }
 export {

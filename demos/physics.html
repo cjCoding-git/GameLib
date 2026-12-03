@@ -58,14 +58,18 @@
             #renderCanvas {
                 display: none;
             }
-            button {
+            button, select {
                 margin: 12px 8px 0 0;
                 padding: 9px 13px;
                 border: 0;
                 border-radius: 6px;
+                background: #252e43;
+                color: #eef2ff;
+                font: inherit;
+            }
+            button {
                 background: #6d79fa;
                 color: white;
-                font: inherit;
                 cursor: pointer;
             }
             button:hover {
@@ -73,6 +77,12 @@
             }
             code {
                 color: #c8d0ff;
+            }
+            label {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                color: #b6bfd5;
             }
             @media (max-width: 520px) {
                 body {
@@ -98,9 +108,16 @@
                     GameLib2D.GameLib.getContext(viewportCanvas)
                 );
                 game2D.setScene(scene);
+                game2D.physics.mode = "side";
                 game2D.physics.gravity = { x: 0, y: 900 };
+                var material2D = function() {
+                    return new GameLib2D.PhysicsMaterial({
+                        friction: Number(document.getElementById("surface2D").value)
+                    });
+                };
+                var staticMaterial2D = new GameLib2D.PhysicsMaterial({ friction: 0.9 });
 
-                var add2DBox = function(x, y, color, restitution=0.15) {
+                var add2DBox = function(x, y, color, restitution=0.15, material=material2D()) {
                     var sprite = new GameLib2D.Sprite(
                         new GameLib2D.Coord(x, y),
                         new GameLib2D.Size(38, 38),
@@ -112,7 +129,32 @@
                         shape: "box",
                         width: 38,
                         height: 38,
-                        restitution: restitution
+                        restitution: restitution,
+                        material: material
+                    }));
+                };
+                var add2DCircle = function(x, y) {
+                    var circleRadius = 19;
+                    var sprite = new GameLib2D.Sprite(
+                        new GameLib2D.Coord(x, y),
+                        new GameLib2D.Size(circleRadius * 2, circleRadius * 2),
+                        scene
+                    );
+                    sprite.fillColor = "#38bdf8";
+                    sprite.draw = function() {
+                        this.ctx.beginPath();
+                        this.ctx.arc(this.x + circleRadius, this.y + circleRadius, circleRadius, 0, Math.PI * 2);
+                        this.ctx.fillStyle = this.fillColor;
+                        this.ctx.fill();
+                    };
+                    return game2D.physics.addBody(new GameLib2D.RigidBody({
+                        target: sprite,
+                        shape: "circle",
+                        radius: circleRadius,
+                        offsetX: circleRadius,
+                        offsetY: circleRadius,
+                        restitution: 0.35,
+                        material: material2D()
                     }));
                 };
                 var floor2D = new GameLib2D.Sprite(
@@ -127,33 +169,27 @@
                     shape: "box",
                     width: 760,
                     height: 24,
-                    restitution: 0.4
+                    restitution: 0.4,
+                    material: staticMaterial2D
                 }));
                 add2DBox(275, 65, "#f97316");
                 add2DBox(320, 30, "#facc15");
                 add2DBox(365, 65, "#34d399");
 
-                var circleRadius = 19;
-                var circleSprite = new GameLib2D.Sprite(
-                    new GameLib2D.Coord(580, 72),
-                    new GameLib2D.Size(circleRadius * 2, circleRadius * 2),
+                var spinTarget2D = new GameLib2D.Sprite(
+                    new GameLib2D.Coord(520, 330),
+                    new GameLib2D.Size(44, 50),
                     scene
                 );
-                circleSprite.fillColor = "#38bdf8";
-                circleSprite.draw = function() {
-                    this.ctx.beginPath();
-                    this.ctx.arc(this.x + circleRadius, this.y + circleRadius, circleRadius, 0, Math.PI * 2);
-                    this.ctx.fillStyle = this.fillColor;
-                    this.ctx.fill();
-                };
+                spinTarget2D.fillColor = "#64748b";
                 game2D.physics.addBody(new GameLib2D.RigidBody({
-                    target: circleSprite,
-                    shape: "circle",
-                    radius: circleRadius,
-                    offsetX: circleRadius,
-                    offsetY: circleRadius,
-                    restitution: 0.35
+                    target: spinTarget2D,
+                    isStatic: true,
+                    width: 44,
+                    height: 50,
+                    material: staticMaterial2D
                 }));
+                add2DCircle(580, 72);
                 var collisionCount2D = 0;
                 game2D.physics.onCollisionEnter(function() {
                     document.getElementById("contacts2D").value = ++collisionCount2D;
@@ -169,6 +205,12 @@
                 );
                 gl.setScene(scene);
                 gl.physics.gravity = { x: 0, y: -4, z: 0 };
+                var material3D = function() {
+                    return new GameLib3D.PhysicsMaterial({
+                        friction: Number(document.getElementById("surface3D").value)
+                    });
+                };
+                var staticMaterial3D = new GameLib3D.PhysicsMaterial({ friction: 0.9 });
                 var camera = new GameLib3D.Camera();
                 camera.transform.translate(0, 0, 11);
                 gl.setCamera(camera);
@@ -181,10 +223,10 @@
                     { color: [1, 0.82, 0.62], intensity: 0.8, direction: new GameLib3D.Rotation(-1, -1, -1) }
                 ));
 
-                var add3DBox = function(x, y, color) {
+                var add3DBox = function(x, y, color, z=0, physicsMaterial=material3D()) {
                     var material = new GameLib3D.Material(gl).setColor(color);
                     var mesh = new GameLib3D.Mesh(gl, scene, new GameLib3D.Geometry.Box(0.8, 0.8, 0.8), material);
-                    mesh.transform.translate(x, y, 0);
+                    mesh.transform.translate(x, y, z);
                     gl.addObject(mesh);
                     return gl.physics.addBody(new GameLib3D.RigidBody({
                         target: mesh,
@@ -192,7 +234,8 @@
                         width: 0.8,
                         height: 0.8,
                         depth: 0.8,
-                        restitution: 0.2
+                        restitution: 0.2,
+                        material: physicsMaterial
                     }));
                 };
                 var floorMaterial = new GameLib3D.Material(gl).setColor([0.35, 0.42, 0.55, 1]);
@@ -208,11 +251,26 @@
                     width: 8,
                     height: 0.5,
                     depth: 2,
-                    restitution: 0.45
+                    restitution: 0.45,
+                    material: staticMaterial3D
                 }));
                 add3DBox(-1.3, 1.6, [0.97, 0.38, 0.24, 1]);
                 add3DBox(0, 2.5, [0.98, 0.76, 0.23, 1]);
                 add3DBox(1.3, 1.6, [0.2, 0.78, 0.58, 1]);
+                var spinTargetMaterial = new GameLib3D.Material(gl).setColor([0.72, 0.34, 0.83, 1]);
+                var spinTarget3D = new GameLib3D.Mesh(
+                    gl, scene, new GameLib3D.Geometry.Box(1, 1.1, 1.4), spinTargetMaterial
+                );
+                spinTarget3D.transform.translate(2.5, -1.2, 0);
+                gl.addObject(spinTarget3D);
+                gl.physics.addBody(new GameLib3D.RigidBody({
+                    target: spinTarget3D,
+                    isStatic: true,
+                    width: 1,
+                    height: 1.1,
+                    depth: 1.4,
+                    material: staticMaterial3D
+                }));
                 var collisionCount3D = 0;
                 gl.physics.onCollisionEnter(function() {
                     document.getElementById("contacts3D").value = ++collisionCount3D;
@@ -230,7 +288,8 @@
                         target: mesh,
                         shape: "sphere",
                         radius: 0.35,
-                        restitution: 0.5
+                        restitution: 0.5,
+                        material: material3D()
                     }));
                     if(impulseX !== 0) body.applyImpulse(impulseX, 0, 0);
                     return body;
@@ -240,6 +299,24 @@
                 });
                 document.getElementById("launchBall").addEventListener("click", function() {
                     add3DBall(-3.4, -1.1, 5);
+                });
+                document.getElementById("spinImpact3D").addEventListener("click", function() {
+                    var body = add3DBox(-3.4, -1.2, [0.97, 0.63, 0.24, 1], 0.65);
+                    body.applyImpulse(10, 0, 0);
+                });
+                document.getElementById("viewMode2D").addEventListener("change", function(event) {
+                    game2D.physics.mode = event.target.value;
+                    game2D.physics.gravity = event.target.value === "side"
+                        ? { x: 0, y: 900 }
+                        : { x: 0, y: 0 };
+                });
+                document.getElementById("addCircle").addEventListener("click", function() {
+                    add2DCircle(80 + Math.random() * 620, 25 + Math.random() * 180);
+                });
+                document.getElementById("spinImpact2D").addEventListener("click", function() {
+                    var y = game2D.physics.mode === "topdown" ? 345 : 265;
+                    var body = add2DBox(75, y, "#f472b6", 0.3);
+                    body.applyImpulse(1200, 0);
                 });
                 document.getElementById("addBox").addEventListener("click", function() {
                     add2DBox(80 + Math.random() * 620, 25, "#a78bfa");
@@ -254,24 +331,47 @@
     <body>
         <header>
             <h1>GameLib Physics</h1>
-            <p>Each engine advances rigid bodies under gravity, tests their colliders, separates overlaps, and applies a bounce impulse on impact. The buttons let you apply an impulse and see collision-enter events counted live.</p>
+            <p>Experiment with gravity modes, physical surface materials, bounce, friction, and off-center impacts. Collision-enter events are counted live, and collisions can transfer angular velocity to both bodies.</p>
         </header>
         <main>
             <section>
                 <h2>2D: box and circle colliders</h2>
                 <canvas id="viewportCanvas" width="800" height="420" aria-label="2D physics simulation"></canvas>
-                <p class="description">Boxes and a circle fall under gravity and collide with the static floor and each other. Restitution controls how much speed is retained on impact.</p>
+                <p class="description">Switch between side and top-down motion, choose a surface, then drop or launch objects. Off-center impacts transfer spin; top-down mode uses surface friction to slow motion.</p>
                 <p class="status">Collision enters: <output id="contacts2D">0</output></p>
+                <label>View
+                    <select id="viewMode2D">
+                        <option value="side">Side view</option>
+                        <option value="topdown">Top-down</option>
+                    </select>
+                </label>
+                <label>Surface
+                    <select id="surface2D">
+                        <option value="0.001">Ice</option>
+                        <option value="0.15" selected>Wood</option>
+                        <option value="0.9">Rubber</option>
+                    </select>
+                </label>
                 <button id="addBox" type="button">Drop a 2D box</button>
+                <button id="addCircle" type="button">Drop a 2D circle</button>
                 <button id="launchBox" type="button">Impulse a box into the pile</button>
+                <button id="spinImpact2D" type="button">Launch a spin impact</button>
             </section>
             <section>
                 <h2>3D: boxes and sphere colliders</h2>
                 <canvas id="canvas3D" width="800" height="420" aria-label="3D physics simulation"></canvas>
-                <p class="description">Boxes and spheres fall along negative Y, collide with the static floor and each other, and bounce according to restitution.</p>
+                <p class="description">Choose a surface, drop spheres and boxes, or fire a box into the raised target to see friction and collision-induced rotation.</p>
                 <p class="status">Collision enters: <output id="contacts3D">0</output></p>
+                <label>Surface
+                    <select id="surface3D">
+                        <option value="0.001">Ice</option>
+                        <option value="0.15" selected>Wood</option>
+                        <option value="0.9">Rubber</option>
+                    </select>
+                </label>
                 <button id="addBall" type="button">Drop a 3D ball</button>
                 <button id="launchBall" type="button">Launch a 3D ball into the pile</button>
+                <button id="spinImpact3D" type="button">Launch a spin impact</button>
             </section>
         </main>
         <canvas id="renderCanvas" width="800" height="420"></canvas>

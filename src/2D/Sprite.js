@@ -6,6 +6,7 @@ class Sprite extends Box {
     this.scene = scene;
     this.image = null;
     this.fillColor = "#000000";
+    this.rotation = 0;
     this.gameLib = new GameLib();
     this.gameLib.addSprite(this);
     this.ctx = this.gameLib.ctx;
@@ -39,12 +40,16 @@ class Sprite extends Box {
   }
   update() {}
   draw() {
+    this.ctx.save();
+    this.ctx.translate(this.x + this.width / 2, this.y + this.height / 2);
+    this.ctx.rotate(this.rotation);
     if(this.image != null) {
-      this.ctx.drawImage(this.image, this.x, this.y, this.width, this.height);
+      this.ctx.drawImage(this.image, -this.width / 2, -this.height / 2, this.width, this.height);
     } else {
       this.ctx.fillStyle = this.fillColor;
-      this.ctx.fillRect(this.x, this.y, this.width, this.height);
+      this.ctx.fillRect(-this.width / 2, -this.height / 2, this.width, this.height);
     }
+    this.ctx.restore();
   }
   addTrigger(triggerID, callback) {
     this.triggers[triggerID] = callback;
