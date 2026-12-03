@@ -2,6 +2,7 @@ import { GameLibCore } from "../../Core/index.js"
 import { Collider } from "./Collider.js"
 import { BoxCollider } from "./BoxCollider.js"
 import { CircleCollider } from "./CircleCollider.js"
+import { PhysicsMaterial } from "./PhysicsMaterial.js"
 import { RigidBody } from "./RigidBody.js"
 import { World } from "./World.js"
 
@@ -14,6 +15,7 @@ class Physics {
   static Collider = Collider
   static BoxCollider = BoxCollider
   static CircleCollider = CircleCollider
+  static PhysicsMaterial = PhysicsMaterial
   static createWorld(options) { return new World(options) }
   static createRigidBody(targetOrOptions, options) { return new RigidBody(targetOrOptions, options) }
   static checkCollision(a, b) { return new World().checkCollision(a, b) }
@@ -25,5 +27,6 @@ export {
   RigidBody,
   Collider,
   BoxCollider,
-  CircleCollider
+  CircleCollider,
+  PhysicsMaterial
 }

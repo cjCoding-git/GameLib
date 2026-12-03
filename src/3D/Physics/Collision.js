@@ -8,19 +8,24 @@ var boxBox = function(a, b) {
   var overlapY = Math.min(ab.max.y - bb.min.y, bb.max.y - ab.min.y)
   var overlapZ = Math.min(ab.max.z - bb.min.z, bb.max.z - ab.min.z)
   if(overlapX <= 0 || overlapY <= 0 || overlapZ <= 0) return null
+  var point = {
+    x: (Math.max(ab.min.x, bb.min.x) + Math.min(ab.max.x, bb.max.x)) / 2,
+    y: (Math.max(ab.min.y, bb.min.y) + Math.min(ab.max.y, bb.max.y)) / 2,
+    z: (Math.max(ab.min.z, bb.min.z) + Math.min(ab.max.z, bb.max.z)) / 2
+  }
   if(overlapX <= overlapY && overlapX <= overlapZ) {
     var ac = a.getCenter()
     var bc = b.getCenter()
-    return { normal: { x: ac.x < bc.x ? -1 : 1, y: 0, z: 0 }, penetration: overlapX }
+    return { normal: { x: ac.x < bc.x ? -1 : 1, y: 0, z: 0 }, penetration: overlapX, point: point }
   }
   if(overlapY <= overlapZ) {
     var ac = a.getCenter()
     var bc = b.getCenter()
-    return { normal: { x: 0, y: ac.y < bc.y ? -1 : 1, z: 0 }, penetration: overlapY }
+    return { normal: { x: 0, y: ac.y < bc.y ? -1 : 1, z: 0 }, penetration: overlapY, point: point }
   }
   var ac = a.getCenter()
   var bc = b.getCenter()
-  return { normal: { x: 0, y: 0, z: ac.z < bc.z ? -1 : 1 }, penetration: overlapZ }
+  return { normal: { x: 0, y: 0, z: ac.z < bc.z ? -1 : 1 }, penetration: overlapZ, point: point }
 }
 
 var sphereSphere = function(a, b) {
@@ -33,7 +38,7 @@ var sphereSphere = function(a, b) {
   var radius = a.getRadius() + b.getRadius()
   if(distance >= radius) return null
   var normal = distance === 0 ? { x: 1, y: 0, z: 0 } : { x: dx / distance, y: dy / distance, z: dz / distance }
-  return { normal: normal, penetration: radius - distance }
+  return { normal: normal, penetration: radius - distance, point: { x: ac.x - normal.x * a.getRadius(), y: ac.y - normal.y * a.getRadius(), z: ac.z - normal.z * a.getRadius() } }
 }
 
 var boxSphere = function(box, sphere) {
@@ -53,7 +58,15 @@ var boxSphere = function(box, sphere) {
     ]
     var face = faces[0]
     for(var i=1;i<faces.length;i++) if(faces[i].distance < face.distance) face = faces[i]
-    return { normal: face.normal, penetration: sphere.getRadius() + face.distance }
+    return {
+      normal: face.normal,
+      penetration: sphere.getRadius() + face.distance,
+      point: {
+        x: face.normal.x < 0 ? bounds.min.x : face.normal.x > 0 ? bounds.max.x : center.x,
+        y: face.normal.y < 0 ? bounds.min.y : face.normal.y > 0 ? bounds.max.y : center.y,
+        z: face.normal.z < 0 ? bounds.min.z : face.normal.z > 0 ? bounds.max.z : center.z
+      }
+    }
   }
   var closest = {
     x: Math.max(bounds.min.x, Math.min(center.x, bounds.max.x)),
@@ -66,7 +79,7 @@ var boxSphere = function(box, sphere) {
   var distance = Math.sqrt(dx * dx + dy * dy + dz * dz)
   if(distance > sphere.getRadius()) return null
   var normal = distance === 0 ? { x: 0, y: 1, z: 0 } : { x: dx / distance, y: dy / distance, z: dz / distance }
-  return { normal: normal, penetration: sphere.getRadius() - distance }
+  return { normal: normal, penetration: sphere.getRadius() - distance, point: closest }
 }
 
 var collidersCollide = function(a, b) {

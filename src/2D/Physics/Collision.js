@@ -12,8 +12,12 @@ var boxBox = function(a, b) {
   var overlapBottom = bb.y + bb.height - ab.y
   var xOverlap = Math.min(overlapLeft, overlapRight)
   var yOverlap = Math.min(overlapTop, overlapBottom)
-  if(xOverlap < yOverlap) return { normal: { x: overlapLeft < overlapRight ? -1 : 1, y: 0 }, penetration: xOverlap }
-  return { normal: { x: 0, y: overlapTop < overlapBottom ? -1 : 1 }, penetration: yOverlap }
+  var point = {
+    x: (Math.max(ab.x, bb.x) + Math.min(ab.x + ab.width, bb.x + bb.width)) / 2,
+    y: (Math.max(ab.y, bb.y) + Math.min(ab.y + ab.height, bb.y + bb.height)) / 2
+  }
+  if(xOverlap < yOverlap) return { normal: { x: overlapLeft < overlapRight ? -1 : 1, y: 0 }, penetration: xOverlap, point: point }
+  return { normal: { x: 0, y: overlapTop < overlapBottom ? -1 : 1 }, penetration: yOverlap, point: point }
 }
 
 var circleCircle = function(a, b) {
@@ -26,7 +30,7 @@ var circleCircle = function(a, b) {
   if(distanceSquared >= radii * radii) return null
   var distance = Math.sqrt(distanceSquared)
   var normal = distance === 0 ? { x: 1, y: 0 } : { x: dx / distance, y: dy / distance }
-  return { normal: normal, penetration: radii - distance }
+  return { normal: normal, penetration: radii - distance, point: { x: ac.x - normal.x * a.radius, y: ac.y - normal.y * a.radius } }
 }
 
 var boxCircle = function(box, circle) {
@@ -43,7 +47,14 @@ var boxCircle = function(box, circle) {
     ]
     var face = faces[0]
     for(var i=1;i<faces.length;i++) if(faces[i].distance < face.distance) face = faces[i]
-    return { normal: face.normal, penetration: circle.radius + face.distance }
+    return {
+      normal: face.normal,
+      penetration: circle.radius + face.distance,
+      point: {
+        x: face.normal.x < 0 ? bounds.x : face.normal.x > 0 ? bounds.x + bounds.width : center.x,
+        y: face.normal.y < 0 ? bounds.y : face.normal.y > 0 ? bounds.y + bounds.height : center.y
+      }
+    }
   }
   var closestX = Math.max(bounds.x, Math.min(center.x, bounds.x + bounds.width))
   var closestY = Math.max(bounds.y, Math.min(center.y, bounds.y + bounds.height))
@@ -53,7 +64,7 @@ var boxCircle = function(box, circle) {
   if(distanceSquared > circle.radius * circle.radius) return null
   var distance = Math.sqrt(distanceSquared)
   var normal = distance === 0 ? { x: 0, y: -1 } : { x: dx / distance, y: dy / distance }
-  return { normal: normal, penetration: circle.radius - distance }
+  return { normal: normal, penetration: circle.radius - distance, point: { x: closestX, y: closestY } }
 }
 
 var collidersCollide = function(a, b) {
