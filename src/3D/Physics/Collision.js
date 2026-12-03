@@ -47,27 +47,52 @@ var boxBox = function(a, b) {
         : { x: axis.x, y: axis.y, z: axis.z }
     }
   }
-  var support = function(vertices, direction) {
-    var bestProjection = -Infinity
-    for(var vertex of vertices) {
-      var projection = vertex.x * direction.x + vertex.y * direction.y + vertex.z * direction.z
-      bestProjection = Math.max(bestProjection, projection)
-    }
-    var points = vertices.filter(vertex =>
-      bestProjection - (vertex.x * direction.x + vertex.y * direction.y + vertex.z * direction.z) < 1e-8
-    )
-    return points.reduce((point, vertex) => ({
-      x: point.x + vertex.x / points.length,
-      y: point.y + vertex.y / points.length,
-      z: point.z + vertex.z / points.length
-    }), { x: 0, y: 0, z: 0 })
+  var supportFeature = function(vertices, direction) {
+    var extreme = -Infinity
+    for(var vertex of vertices) extreme = Math.max(extreme, vertex.x * direction.x + vertex.y * direction.y + vertex.z * direction.z)
+    return vertices.filter(vertex => extreme - (vertex.x * direction.x + vertex.y * direction.y + vertex.z * direction.z) < 1e-8)
   }
-  var pointA = support(verticesA, { x: -normal.x, y: -normal.y, z: -normal.z })
-  var pointB = support(verticesB, normal)
+  var featureA = supportFeature(verticesA, { x: -normal.x, y: -normal.y, z: -normal.z })
+  var featureB = supportFeature(verticesB, normal)
+  var length = function(vector) { return Math.hypot(vector.x, vector.y, vector.z) }
+  var cross = function(left, right) {
+    return {
+      x: left.y * right.z - left.z * right.y,
+      y: left.z * right.x - left.x * right.z,
+      z: left.x * right.y - left.y * right.x
+    }
+  }
+  var reference = Math.abs(normal.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 }
+  var tangentA = cross(normal, reference)
+  var tangentLength = length(tangentA)
+  tangentA.x /= tangentLength; tangentA.y /= tangentLength; tangentA.z /= tangentLength
+  var tangentB = cross(normal, tangentA)
+  var interval = function(vertices, axis) {
+    var projections = vertices.map(vertex => vertex.x * axis.x + vertex.y * axis.y + vertex.z * axis.z)
+    return { min: Math.min(...projections), max: Math.max(...projections) }
+  }
+  var featureA1 = interval(featureA, tangentA)
+  var featureB1 = interval(featureB, tangentA)
+  var featureA2 = interval(featureA, tangentB)
+  var featureB2 = interval(featureB, tangentB)
+  var overlapCenter = function(first, second) {
+    var min = Math.max(first.min, second.min)
+    var max = Math.min(first.max, second.max)
+    return min <= max ? (min + max) / 2 : (first.min + first.max + second.min + second.max) / 4
+  }
+  var position1 = overlapCenter(featureA1, featureB1)
+  var position2 = overlapCenter(featureA2, featureB2)
+  var planeA = Math.min(...verticesA.map(vertex => vertex.x * normal.x + vertex.y * normal.y + vertex.z * normal.z))
+  var planeB = Math.max(...verticesB.map(vertex => vertex.x * normal.x + vertex.y * normal.y + vertex.z * normal.z))
+  var planePosition = (planeA + planeB) / 2
   return {
     normal: normal,
     penetration: minimumOverlap,
-    point: { x: (pointA.x + pointB.x) / 2, y: (pointA.y + pointB.y) / 2, z: (pointA.z + pointB.z) / 2 }
+    point: {
+      x: normal.x * planePosition + tangentA.x * position1 + tangentB.x * position2,
+      y: normal.y * planePosition + tangentA.y * position1 + tangentB.y * position2,
+      z: normal.z * planePosition + tangentA.z * position1 + tangentB.z * position2
+    }
   }
 }
 
