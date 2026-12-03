@@ -2280,9 +2280,39 @@
       var height = this.height != null ? this.height : target && typeof target.height === "number" ? target.height : number(target && target.size && target.size.height, 1);
       return { x: position.x, y: position.y, width, height };
     }
-    contains(x, y) {
+    getCenter() {
       var bounds = this.getBounds();
-      return x >= bounds.x && x <= bounds.x + bounds.width && y >= bounds.y && y <= bounds.y + bounds.height;
+      return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+    }
+    getRotation() {
+      return number(this.target && this.target.rotation, 0);
+    }
+    getVertices() {
+      var bounds = this.getBounds();
+      var center = this.getCenter();
+      var angle = this.getRotation();
+      var cos = Math.cos(angle);
+      var sin = Math.sin(angle);
+      var corners = [
+        { x: -bounds.width / 2, y: -bounds.height / 2 },
+        { x: bounds.width / 2, y: -bounds.height / 2 },
+        { x: bounds.width / 2, y: bounds.height / 2 },
+        { x: -bounds.width / 2, y: bounds.height / 2 }
+      ];
+      return corners.map((corner) => ({
+        x: center.x + corner.x * cos - corner.y * sin,
+        y: center.y + corner.x * sin + corner.y * cos
+      }));
+    }
+    contains(x, y) {
+      var center = this.getCenter();
+      var angle = -this.getRotation();
+      var dx = x - center.x;
+      var dy = y - center.y;
+      var localX = dx * Math.cos(angle) - dy * Math.sin(angle);
+      var localY = dx * Math.sin(angle) + dy * Math.cos(angle);
+      var bounds = this.getBounds();
+      return Math.abs(localX) <= bounds.width / 2 && Math.abs(localY) <= bounds.height / 2;
     }
   };
 
@@ -2433,21 +2463,59 @@
 
   // src/2D/Physics/Collision.js
   var boxBox = function(a, b) {
-    var ab = a.getBounds();
-    var bb = b.getBounds();
-    if (ab.x >= bb.x + bb.width || bb.x >= ab.x + ab.width || ab.y >= bb.y + bb.height || bb.y >= ab.y + ab.height) return null;
-    var overlapLeft = ab.x + ab.width - bb.x;
-    var overlapRight = bb.x + bb.width - ab.x;
-    var overlapTop = ab.y + ab.height - bb.y;
-    var overlapBottom = bb.y + bb.height - ab.y;
-    var xOverlap = Math.min(overlapLeft, overlapRight);
-    var yOverlap = Math.min(overlapTop, overlapBottom);
-    var point = {
-      x: (Math.max(ab.x, bb.x) + Math.min(ab.x + ab.width, bb.x + bb.width)) / 2,
-      y: (Math.max(ab.y, bb.y) + Math.min(ab.y + ab.height, bb.y + bb.height)) / 2
+    var verticesA = a.getVertices();
+    var verticesB = b.getVertices();
+    var centerA = a.getCenter();
+    var centerB = b.getCenter();
+    var axes = [];
+    for (var collider of [a, b]) {
+      var angle = collider.getRotation();
+      axes.push({ x: Math.cos(angle), y: Math.sin(angle) });
+      axes.push({ x: -Math.sin(angle), y: Math.cos(angle) });
+    }
+    var minimumOverlap = Infinity;
+    var normal = null;
+    for (var axis of axes) {
+      var minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+      for (var vertex of verticesA) {
+        var projection = vertex.x * axis.x + vertex.y * axis.y;
+        minA = Math.min(minA, projection);
+        maxA = Math.max(maxA, projection);
+      }
+      for (var vertex of verticesB) {
+        var projection = vertex.x * axis.x + vertex.y * axis.y;
+        minB = Math.min(minB, projection);
+        maxB = Math.max(maxB, projection);
+      }
+      var overlap = Math.min(maxA - minB, maxB - minA);
+      if (overlap <= 0) return null;
+      if (overlap < minimumOverlap) {
+        minimumOverlap = overlap;
+        var direction = (centerA.x - centerB.x) * axis.x + (centerA.y - centerB.y) * axis.y;
+        normal = direction < 0 ? { x: -axis.x, y: -axis.y } : { x: axis.x, y: axis.y };
+      }
+    }
+    var support = function(vertices, direction2) {
+      var bestProjection = -Infinity;
+      for (var vertex2 of vertices) {
+        var projection2 = vertex2.x * direction2.x + vertex2.y * direction2.y;
+        bestProjection = Math.max(bestProjection, projection2);
+      }
+      var points = vertices.filter(
+        (vertex3) => bestProjection - (vertex3.x * direction2.x + vertex3.y * direction2.y) < 1e-8
+      );
+      return points.reduce((point, vertex3) => ({
+        x: point.x + vertex3.x / points.length,
+        y: point.y + vertex3.y / points.length
+      }), { x: 0, y: 0 });
     };
-    if (xOverlap < yOverlap) return { normal: { x: overlapLeft < overlapRight ? -1 : 1, y: 0 }, penetration: xOverlap, point };
-    return { normal: { x: 0, y: overlapTop < overlapBottom ? -1 : 1 }, penetration: yOverlap, point };
+    var pointA = support(verticesA, { x: -normal.x, y: -normal.y });
+    var pointB = support(verticesB, normal);
+    return {
+      normal,
+      penetration: minimumOverlap,
+      point: { x: (pointA.x + pointB.x) / 2, y: (pointA.y + pointB.y) / 2 }
+    };
   };
   var circleCircle = function(a, b) {
     var ac = a.getCenter();
@@ -2462,36 +2530,50 @@
     return { normal, penetration: radii - distance, point: { x: ac.x - normal.x * a.radius, y: ac.y - normal.y * a.radius } };
   };
   var boxCircle = function(box, circle) {
-    var bounds = box.getBounds();
     var center = circle.getCenter();
-    var inside = center.x >= bounds.x && center.x <= bounds.x + bounds.width && center.y >= bounds.y && center.y <= bounds.y + bounds.height;
+    var boxCenter = box.getCenter();
+    var bounds = box.getBounds();
+    var angle = box.getRotation();
+    var cos = Math.cos(angle);
+    var sin = Math.sin(angle);
+    var dx = center.x - boxCenter.x;
+    var dy = center.y - boxCenter.y;
+    var local = { x: dx * cos + dy * sin, y: -dx * sin + dy * cos };
+    var halfWidth = bounds.width / 2;
+    var halfHeight = bounds.height / 2;
+    var inside = Math.abs(local.x) <= halfWidth && Math.abs(local.y) <= halfHeight;
+    var toWorld = function(vector2) {
+      return { x: vector2.x * cos - vector2.y * sin, y: vector2.x * sin + vector2.y * cos };
+    };
     if (inside) {
       var faces = [
-        { distance: center.x - bounds.x, normal: { x: -1, y: 0 } },
-        { distance: bounds.x + bounds.width - center.x, normal: { x: 1, y: 0 } },
-        { distance: center.y - bounds.y, normal: { x: 0, y: -1 } },
-        { distance: bounds.y + bounds.height - center.y, normal: { x: 0, y: 1 } }
+        { distance: local.x + halfWidth, normal: { x: -1, y: 0 } },
+        { distance: halfWidth - local.x, normal: { x: 1, y: 0 } },
+        { distance: local.y + halfHeight, normal: { x: 0, y: -1 } },
+        { distance: halfHeight - local.y, normal: { x: 0, y: 1 } }
       ];
       var face = faces[0];
       for (var i2 = 1; i2 < faces.length; i2++) if (faces[i2].distance < face.distance) face = faces[i2];
+      var faceOffset = toWorld({ x: face.normal.x * halfWidth, y: face.normal.y * halfHeight });
       return {
-        normal: face.normal,
+        normal: toWorld(face.normal),
         penetration: circle.radius + face.distance,
-        point: {
-          x: face.normal.x < 0 ? bounds.x : face.normal.x > 0 ? bounds.x + bounds.width : center.x,
-          y: face.normal.y < 0 ? bounds.y : face.normal.y > 0 ? bounds.y + bounds.height : center.y
-        }
+        point: { x: boxCenter.x + faceOffset.x, y: boxCenter.y + faceOffset.y }
       };
     }
-    var closestX = Math.max(bounds.x, Math.min(center.x, bounds.x + bounds.width));
-    var closestY = Math.max(bounds.y, Math.min(center.y, bounds.y + bounds.height));
-    var dx = center.x - closestX;
-    var dy = center.y - closestY;
+    var closestLocal = {
+      x: Math.max(-halfWidth, Math.min(local.x, halfWidth)),
+      y: Math.max(-halfHeight, Math.min(local.y, halfHeight))
+    };
+    var closestOffset = toWorld(closestLocal);
+    var closest = { x: boxCenter.x + closestOffset.x, y: boxCenter.y + closestOffset.y };
+    dx = center.x - closest.x;
+    dy = center.y - closest.y;
     var distanceSquared = dx * dx + dy * dy;
     if (distanceSquared > circle.radius * circle.radius) return null;
     var distance = Math.sqrt(distanceSquared);
-    var normal = distance === 0 ? { x: 0, y: -1 } : { x: dx / distance, y: dy / distance };
-    return { normal, penetration: circle.radius - distance, point: { x: closestX, y: closestY } };
+    var normal = distance === 0 ? toWorld({ x: 0, y: -1 }) : { x: dx / distance, y: dy / distance };
+    return { normal, penetration: circle.radius - distance, point: closest };
   };
   var collidersCollide = function(a, b) {
     if (a instanceof BoxCollider && b instanceof BoxCollider) return boxBox(a, b);
@@ -4922,9 +5004,59 @@ ${nodesText}`;
         max: { x: center.x + width / 2, y: center.y + height / 2, z: center.z + depth / 2 }
       };
     }
-    contains(x, y, z) {
+    getAxes() {
+      var rotation = this.target && this.target.rotation || { x: 0, y: 0, z: 0 };
+      var rotate = function(vector2) {
+        var cosX = Math.cos(rotation.x), sinX = Math.sin(rotation.x);
+        var cosY = Math.cos(rotation.y), sinY = Math.sin(rotation.y);
+        var cosZ = Math.cos(rotation.z), sinZ = Math.sin(rotation.z);
+        var zRotated = {
+          x: vector2.x * cosZ - vector2.y * sinZ,
+          y: vector2.x * sinZ + vector2.y * cosZ,
+          z: vector2.z
+        };
+        var yRotated = {
+          x: zRotated.x * cosY + zRotated.z * sinY,
+          y: zRotated.y,
+          z: -zRotated.x * sinY + zRotated.z * cosY
+        };
+        return {
+          x: yRotated.x,
+          y: yRotated.y * cosX - yRotated.z * sinX,
+          z: yRotated.y * sinX + yRotated.z * cosX
+        };
+      };
+      return [
+        rotate({ x: 1, y: 0, z: 0 }),
+        rotate({ x: 0, y: 1, z: 0 }),
+        rotate({ x: 0, y: 0, z: 1 })
+      ];
+    }
+    getVertices() {
       var bounds = this.getBounds();
-      return x >= bounds.min.x && x <= bounds.max.x && y >= bounds.min.y && y <= bounds.max.y && z >= bounds.min.z && z <= bounds.max.z;
+      var center = this.getCenter();
+      var axes = this.getAxes();
+      var half = {
+        x: (bounds.max.x - bounds.min.x) / 2,
+        y: (bounds.max.y - bounds.min.y) / 2,
+        z: (bounds.max.z - bounds.min.z) / 2
+      };
+      var vertices = [];
+      for (var x of [-1, 1]) for (var y of [-1, 1]) for (var z of [-1, 1]) {
+        vertices.push({
+          x: center.x + axes[0].x * half.x * x + axes[1].x * half.y * y + axes[2].x * half.z * z,
+          y: center.y + axes[0].y * half.x * x + axes[1].y * half.y * y + axes[2].y * half.z * z,
+          z: center.z + axes[0].z * half.x * x + axes[1].z * half.y * y + axes[2].z * half.z * z
+        });
+      }
+      return vertices;
+    }
+    contains(x, y, z) {
+      var center = this.getCenter();
+      var axes = this.getAxes();
+      var bounds = this.getBounds();
+      var dx = x - center.x, dy = y - center.y, dz = z - center.z;
+      return Math.abs(dx * axes[0].x + dy * axes[0].y + dz * axes[0].z) <= (bounds.max.x - bounds.min.x) / 2 && Math.abs(dx * axes[1].x + dy * axes[1].y + dz * axes[1].z) <= (bounds.max.y - bounds.min.y) / 2 && Math.abs(dx * axes[2].x + dy * axes[2].y + dz * axes[2].z) <= (bounds.max.z - bounds.min.z) / 2;
     }
   };
 
@@ -5133,30 +5265,69 @@ ${nodesText}`;
 
   // src/3D/Physics/Collision.js
   var boxBox2 = function(a, b) {
-    var ab = a.getBounds();
-    var bb = b.getBounds();
-    var overlapX = Math.min(ab.max.x - bb.min.x, bb.max.x - ab.min.x);
-    var overlapY = Math.min(ab.max.y - bb.min.y, bb.max.y - ab.min.y);
-    var overlapZ = Math.min(ab.max.z - bb.min.z, bb.max.z - ab.min.z);
-    if (overlapX <= 0 || overlapY <= 0 || overlapZ <= 0) return null;
-    var point = {
-      x: (Math.max(ab.min.x, bb.min.x) + Math.min(ab.max.x, bb.max.x)) / 2,
-      y: (Math.max(ab.min.y, bb.min.y) + Math.min(ab.max.y, bb.max.y)) / 2,
-      z: (Math.max(ab.min.z, bb.min.z) + Math.min(ab.max.z, bb.max.z)) / 2
+    var verticesA = a.getVertices();
+    var verticesB = b.getVertices();
+    var centerA = a.getCenter();
+    var centerB = b.getCenter();
+    var axesA = a.getAxes();
+    var axesB = b.getAxes();
+    var axes = axesA.concat(axesB);
+    var cross = function(left, right) {
+      return {
+        x: left.y * right.z - left.z * right.y,
+        y: left.z * right.x - left.x * right.z,
+        z: left.x * right.y - left.y * right.x
+      };
     };
-    if (overlapX <= overlapY && overlapX <= overlapZ) {
-      var ac = a.getCenter();
-      var bc = b.getCenter();
-      return { normal: { x: ac.x < bc.x ? -1 : 1, y: 0, z: 0 }, penetration: overlapX, point };
+    for (var axisA of axesA) for (var axisB of axesB) {
+      var crossAxis = cross(axisA, axisB);
+      var length = Math.hypot(crossAxis.x, crossAxis.y, crossAxis.z);
+      if (length > 1e-8) axes.push({ x: crossAxis.x / length, y: crossAxis.y / length, z: crossAxis.z / length });
     }
-    if (overlapY <= overlapZ) {
-      var ac = a.getCenter();
-      var bc = b.getCenter();
-      return { normal: { x: 0, y: ac.y < bc.y ? -1 : 1, z: 0 }, penetration: overlapY, point };
+    var minimumOverlap = Infinity;
+    var normal = null;
+    for (var axis of axes) {
+      var minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+      for (var vertex of verticesA) {
+        var projection = vertex.x * axis.x + vertex.y * axis.y + vertex.z * axis.z;
+        minA = Math.min(minA, projection);
+        maxA = Math.max(maxA, projection);
+      }
+      for (var vertex of verticesB) {
+        var projection = vertex.x * axis.x + vertex.y * axis.y + vertex.z * axis.z;
+        minB = Math.min(minB, projection);
+        maxB = Math.max(maxB, projection);
+      }
+      var overlap = Math.min(maxA - minB, maxB - minA);
+      if (overlap <= 0) return null;
+      if (overlap < minimumOverlap) {
+        minimumOverlap = overlap;
+        var direction = (centerA.x - centerB.x) * axis.x + (centerA.y - centerB.y) * axis.y + (centerA.z - centerB.z) * axis.z;
+        normal = direction < 0 ? { x: -axis.x, y: -axis.y, z: -axis.z } : { x: axis.x, y: axis.y, z: axis.z };
+      }
     }
-    var ac = a.getCenter();
-    var bc = b.getCenter();
-    return { normal: { x: 0, y: 0, z: ac.z < bc.z ? -1 : 1 }, penetration: overlapZ, point };
+    var support = function(vertices, direction2) {
+      var bestProjection = -Infinity;
+      for (var vertex2 of vertices) {
+        var projection2 = vertex2.x * direction2.x + vertex2.y * direction2.y + vertex2.z * direction2.z;
+        bestProjection = Math.max(bestProjection, projection2);
+      }
+      var points = vertices.filter(
+        (vertex3) => bestProjection - (vertex3.x * direction2.x + vertex3.y * direction2.y + vertex3.z * direction2.z) < 1e-8
+      );
+      return points.reduce((point, vertex3) => ({
+        x: point.x + vertex3.x / points.length,
+        y: point.y + vertex3.y / points.length,
+        z: point.z + vertex3.z / points.length
+      }), { x: 0, y: 0, z: 0 });
+    };
+    var pointA = support(verticesA, { x: -normal.x, y: -normal.y, z: -normal.z });
+    var pointB = support(verticesB, normal);
+    return {
+      normal,
+      penetration: minimumOverlap,
+      point: { x: (pointA.x + pointB.x) / 2, y: (pointA.y + pointB.y) / 2, z: (pointA.z + pointB.z) / 2 }
+    };
   };
   var sphereSphere = function(a, b) {
     var ac = a.getCenter();
@@ -5172,34 +5343,58 @@ ${nodesText}`;
   };
   var boxSphere = function(box, sphere) {
     var bounds = box.getBounds();
+    var boxCenter = box.getCenter();
+    var axes = box.getAxes();
     var center = sphere.getCenter();
-    var inside = center.x >= bounds.min.x && center.x <= bounds.max.x && center.y >= bounds.min.y && center.y <= bounds.max.y && center.z >= bounds.min.z && center.z <= bounds.max.z;
+    var half = {
+      x: (bounds.max.x - bounds.min.x) / 2,
+      y: (bounds.max.y - bounds.min.y) / 2,
+      z: (bounds.max.z - bounds.min.z) / 2
+    };
+    var delta = { x: center.x - boxCenter.x, y: center.y - boxCenter.y, z: center.z - boxCenter.z };
+    var local = {
+      x: delta.x * axes[0].x + delta.y * axes[0].y + delta.z * axes[0].z,
+      y: delta.x * axes[1].x + delta.y * axes[1].y + delta.z * axes[1].z,
+      z: delta.x * axes[2].x + delta.y * axes[2].y + delta.z * axes[2].z
+    };
+    var inside = Math.abs(local.x) <= half.x && Math.abs(local.y) <= half.y && Math.abs(local.z) <= half.z;
+    var toWorld = function(point) {
+      return {
+        x: boxCenter.x + axes[0].x * point.x + axes[1].x * point.y + axes[2].x * point.z,
+        y: boxCenter.y + axes[0].y * point.x + axes[1].y * point.y + axes[2].y * point.z,
+        z: boxCenter.z + axes[0].z * point.x + axes[1].z * point.y + axes[2].z * point.z
+      };
+    };
     if (inside) {
       var faces = [
-        { distance: center.x - bounds.min.x, normal: { x: -1, y: 0, z: 0 } },
-        { distance: bounds.max.x - center.x, normal: { x: 1, y: 0, z: 0 } },
-        { distance: center.y - bounds.min.y, normal: { x: 0, y: -1, z: 0 } },
-        { distance: bounds.max.y - center.y, normal: { x: 0, y: 1, z: 0 } },
-        { distance: center.z - bounds.min.z, normal: { x: 0, y: 0, z: -1 } },
-        { distance: bounds.max.z - center.z, normal: { x: 0, y: 0, z: 1 } }
+        { distance: local.x + half.x, normal: { x: -1, y: 0, z: 0 } },
+        { distance: half.x - local.x, normal: { x: 1, y: 0, z: 0 } },
+        { distance: local.y + half.y, normal: { x: 0, y: -1, z: 0 } },
+        { distance: half.y - local.y, normal: { x: 0, y: 1, z: 0 } },
+        { distance: local.z + half.z, normal: { x: 0, y: 0, z: -1 } },
+        { distance: half.z - local.z, normal: { x: 0, y: 0, z: 1 } }
       ];
       var face = faces[0];
       for (var i2 = 1; i2 < faces.length; i2++) if (faces[i2].distance < face.distance) face = faces[i2];
+      var faceIndex = Math.abs(face.normal.x) ? 0 : Math.abs(face.normal.y) ? 1 : 2;
+      var worldNormal = axes[faceIndex];
+      if (face.normal.x + face.normal.y + face.normal.z < 0) {
+        worldNormal = { x: -worldNormal.x, y: -worldNormal.y, z: -worldNormal.z };
+      }
+      var localPoint = { x: 0, y: 0, z: 0 };
+      localPoint[faceIndex === 0 ? "x" : faceIndex === 1 ? "y" : "z"] = face.normal.x + face.normal.y + face.normal.z < 0 ? -half[faceIndex === 0 ? "x" : faceIndex === 1 ? "y" : "z"] : half[faceIndex === 0 ? "x" : faceIndex === 1 ? "y" : "z"];
       return {
-        normal: face.normal,
+        normal: worldNormal,
         penetration: sphere.getRadius() + face.distance,
-        point: {
-          x: face.normal.x < 0 ? bounds.min.x : face.normal.x > 0 ? bounds.max.x : center.x,
-          y: face.normal.y < 0 ? bounds.min.y : face.normal.y > 0 ? bounds.max.y : center.y,
-          z: face.normal.z < 0 ? bounds.min.z : face.normal.z > 0 ? bounds.max.z : center.z
-        }
+        point: toWorld(localPoint)
       };
     }
-    var closest = {
-      x: Math.max(bounds.min.x, Math.min(center.x, bounds.max.x)),
-      y: Math.max(bounds.min.y, Math.min(center.y, bounds.max.y)),
-      z: Math.max(bounds.min.z, Math.min(center.z, bounds.max.z))
+    var closestLocal = {
+      x: Math.max(-half.x, Math.min(local.x, half.x)),
+      y: Math.max(-half.y, Math.min(local.y, half.y)),
+      z: Math.max(-half.z, Math.min(local.z, half.z))
     };
+    var closest = toWorld(closestLocal);
     var dx = center.x - closest.x;
     var dy = center.y - closest.y;
     var dz = center.z - closest.z;
