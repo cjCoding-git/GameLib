@@ -1,0 +1,4 @@
+  setCamera(camera) {
+    this._camera = camera;
+    if (camera && typeof camera.setCanvas === "function") camera.setCanvas(this._canvas);
+  }
