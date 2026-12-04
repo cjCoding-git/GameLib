@@ -1,3 +1,7 @@
+import workerSource from "./ProceduralTerrain.worker.txt"
+
+const TERRAIN_MODULE_URL_TOKEN = "__GAMELIB_TERRAIN_MODULE_URL__";
+
 function workerOptions(terrain) {
   const biomes = {};
   for (const [name, config] of terrain.biomeRegistry) {
@@ -36,19 +40,27 @@ function workerOptions(terrain) {
 }
 
 function runWorker(workerUrl, options, chunks) {
-  if (typeof Worker !== "function") {
-    return Promise.reject(new Error("Terrain worker generation requires browser module Worker support."));
+  if (typeof Worker !== "function" || typeof Blob !== "function" || !globalThis.URL?.createObjectURL) {
+    return Promise.reject(new Error("Terrain worker generation requires browser module Worker and Blob support."));
   }
   return new Promise((resolve, reject) => {
-    var worker;
+    const terrainModuleUrl = workerUrl instanceof URL ? workerUrl.href : String(workerUrl);
+    const source = workerSource.replace(TERRAIN_MODULE_URL_TOKEN, JSON.stringify(terrainModuleUrl));
+    const blobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+    let worker;
     try {
-      worker = new Worker(workerUrl, { type: "module" });
+      worker = new Worker(blobUrl, { type: "module" });
     } catch (error) {
+      URL.revokeObjectURL(blobUrl);
       reject(error);
       return;
     }
-    var finish = (callback, value) => {
+    let settled = false;
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
       worker.terminate();
+      URL.revokeObjectURL(blobUrl);
       callback(value);
     };
     worker.onmessage = event => {
@@ -68,6 +80,12 @@ function runWorker(workerUrl, options, chunks) {
   });
 }
 
+function terrainWorkerUrl() {
+  // In native-module builds this resolves next to this module. Bundled users may
+  // provide workerModuleUrl explicitly when deploying source modules elsewhere.
+  return new URL("./ProceduralTerrain.js", import.meta.url);
+}
+
 function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
   const key = chunkX + ":" + chunkZ;
   const stitching = terrain._stitchEdgesFromNeighbors(chunkX, chunkZ, lodLevel);
@@ -77,7 +95,7 @@ function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
   } catch (error) {
     return Promise.reject(error);
   }
-  return runWorker(new URL("./ProceduralTerrain.worker.js", import.meta.url), options, [{ chunkX, chunkZ, lodLevel, stitching }])
+  return runWorker(terrain.options?.workerModuleUrl || terrainWorkerUrl(), options, [{ chunkX, chunkZ, lodLevel, stitching }])
     .then(chunks => {
       const chunk = chunks[0];
       terrain.chunks.get(key)?.mesh?.dispose();
@@ -128,7 +146,7 @@ function updateChunksInWorker(terrain, centerX, centerZ, radius=1) {
   } catch (error) {
     return Promise.reject(error);
   }
-  return runWorker(new URL("./ProceduralTerrain.worker.js", import.meta.url), options, chunks)
+  return runWorker(terrain.options?.workerModuleUrl || terrainWorkerUrl(), options, chunks)
     .then(generated => {
       for (const chunk of generated) {
         terrain.chunks.get(chunk.key)?.mesh?.dispose();
