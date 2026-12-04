@@ -83,7 +83,7 @@ function runWorker(workerUrl, options, chunks) {
 function terrainWorkerUrl() {
   // In native-module builds this resolves next to this module. Bundled users may
   // provide workerModuleUrl explicitly when deploying source modules elsewhere.
-  return new URL("./ProceduralTerrain.js", import.meta.url);
+  return new URL("./ProceduralTerrain.js", "bundle://");
 }
 
 function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
