@@ -5550,7 +5550,7 @@ ${nodesText}`;
     var axesA = a.getAxes();
     var axesB = b.getAxes();
     var axes = axesA.concat(axesB);
-    var cross = function(left, right) {
+    var cross2 = function(left, right) {
       return {
         x: left.y * right.z - left.z * right.y,
         y: left.z * right.x - left.x * right.z,
@@ -5558,7 +5558,7 @@ ${nodesText}`;
       };
     };
     for (var axisA of axesA) for (var axisB of axesB) {
-      var crossAxis = cross(axisA, axisB);
+      var crossAxis = cross2(axisA, axisB);
       var length = Math.hypot(crossAxis.x, crossAxis.y, crossAxis.z);
       if (length > 1e-8) axes.push({ x: crossAxis.x / length, y: crossAxis.y / length, z: crossAxis.z / length });
     }
@@ -5594,7 +5594,7 @@ ${nodesText}`;
     var length = function(vector2) {
       return Math.hypot(vector2.x, vector2.y, vector2.z);
     };
-    var cross = function(left, right) {
+    var cross2 = function(left, right) {
       return {
         x: left.y * right.z - left.z * right.y,
         y: left.z * right.x - left.x * right.z,
@@ -5602,12 +5602,12 @@ ${nodesText}`;
       };
     };
     var reference = Math.abs(normal.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
-    var tangentA = cross(normal, reference);
+    var tangentA = cross2(normal, reference);
     var tangentLength = length(tangentA);
     tangentA.x /= tangentLength;
     tangentA.y /= tangentLength;
     tangentA.z /= tangentLength;
-    var tangentB = cross(normal, tangentA);
+    var tangentB = cross2(normal, tangentA);
     var interval = function(vertices, axis2) {
       var projections = vertices.map((vertex2) => vertex2.x * axis2.x + vertex2.y * axis2.y + vertex2.z * axis2.z);
       return { min: Math.min(...projections), max: Math.max(...projections) };
@@ -5851,7 +5851,7 @@ ${nodesText}`;
       };
       var rA = { x: point.x - centerA.x, y: point.y - centerA.y, z: point.z - centerA.z };
       var rB = { x: point.x - centerB.x, y: point.y - centerB.y, z: point.z - centerB.z };
-      var cross = function(a, b) {
+      var cross2 = function(a, b) {
         return {
           x: a.y * b.z - a.z * b.y,
           y: a.z * b.x - a.x * b.z,
@@ -5859,11 +5859,11 @@ ${nodesText}`;
         };
       };
       var angularTerm = function(radius, direction, inverseInertia) {
-        var arm = cross(radius, direction);
+        var arm = cross2(radius, direction);
         return arm.x * arm.x * inverseInertia.x + arm.y * arm.y * inverseInertia.y + arm.z * arm.z * inverseInertia.z;
       };
       var contactVelocity = function(body, radius) {
-        var angular = cross(body.angularVelocity, radius);
+        var angular = cross2(body.angularVelocity, radius);
         return { x: body.velocity.x + angular.x, y: body.velocity.y + angular.y, z: body.velocity.z + angular.z };
       };
       var velocityA = contactVelocity(bodyA, rA);
@@ -5881,8 +5881,8 @@ ${nodesText}`;
         y: normalImpulse * result.normal.y,
         z: normalImpulse * result.normal.z
       };
-      var torqueA = cross(rA, impulse);
-      var torqueB = cross(rB, impulse);
+      var torqueA = cross2(rA, impulse);
+      var torqueB = cross2(rB, impulse);
       bodyA.velocity.x += impulse.x * invA;
       bodyA.velocity.y += impulse.y * invA;
       bodyA.velocity.z += impulse.z * invA;
@@ -5919,8 +5919,8 @@ ${nodesText}`;
         y: frictionImpulse * tangent.y,
         z: frictionImpulse * tangent.z
       };
-      torqueA = cross(rA, frictionVector);
-      torqueB = cross(rB, frictionVector);
+      torqueA = cross2(rA, frictionVector);
+      torqueB = cross2(rB, frictionVector);
       bodyA.velocity.x += frictionVector.x * invA;
       bodyA.velocity.y += frictionVector.y * invA;
       bodyA.velocity.z += frictionVector.z * invA;
@@ -6178,14 +6178,14 @@ ${nodesText}`;
       }
       return location;
     }
-    setProgramAttribute(program, name, buffer, num, type, normalize = false, stride = 0, offset = 0, forceMode = null) {
+    setProgramAttribute(program, name, buffer, num, type, normalize2 = false, stride = 0, offset = 0, forceMode = null) {
       if (!type) type = this._gl.FLOAT;
       var location = this.getAttributeLocation(program, name, forceMode);
       if (location === null || location === -1) {
         return;
       }
       this._gl.bindBuffer(this._gl.ARRAY_BUFFER, buffer);
-      this._gl.vertexAttribPointer(location, num, type, normalize, stride, offset);
+      this._gl.vertexAttribPointer(location, num, type, normalize2, stride, offset);
       this._gl.enableVertexAttribArray(location);
     }
     addObject(object) {
@@ -6305,6 +6305,18 @@ ${nodesText}`;
   };
 
   // src/3D/Camera.js
+  function normalize(vector2) {
+    var length = Math.hypot(vector2[0], vector2[1], vector2[2]);
+    if (length === 0) return [0, 0, 0];
+    return [vector2[0] / length, vector2[1] / length, vector2[2] / length];
+  }
+  function cross(a, b) {
+    return [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0]
+    ];
+  }
   var Camera = class {
     constructor(fovDegrees = 45, near = 0.1, far = 100) {
       this.transform = new Transform(new Position(0, 0, 0));
@@ -6322,8 +6334,35 @@ ${nodesText}`;
       return proj;
     }
     getViewMatrix() {
-      var view = this.transform.getModelMatrix();
-      mat4.invert(view, view);
+      var yaw = this.transform.rotation.y;
+      var pitch = this.transform.rotation.x;
+      var cosPitch = Math.cos(pitch);
+      var forward = normalize([
+        Math.sin(yaw) * cosPitch,
+        Math.sin(pitch),
+        -Math.cos(yaw) * cosPitch
+      ]);
+      var right = normalize(cross(forward, [0, 1, 0]));
+      var up = normalize(cross(right, forward));
+      var position = this.transform.position;
+      var view = mat4.create();
+      view[0] = right[0];
+      view[1] = up[0];
+      view[2] = -forward[0];
+      view[3] = 0;
+      view[4] = right[1];
+      view[5] = up[1];
+      view[6] = -forward[1];
+      view[7] = 0;
+      view[8] = right[2];
+      view[9] = up[2];
+      view[10] = -forward[2];
+      view[11] = 0;
+      view[12] = -(right[0] * position.x + right[1] * position.y + right[2] * position.z);
+      view[13] = -(up[0] * position.x + up[1] * position.y + up[2] * position.z);
+      view[14] = forward[0] * position.x + forward[1] * position.y + forward[2] * position.z;
+      view[15] = 1;
+      this.transform.rotation.z = 0;
       return view;
     }
     setCanvas(canvas) {
@@ -6529,8 +6568,14 @@ ${nodesText}`;
     _getTargetPosition() {
       if (!this.target) return [0, 0, 0];
       if (typeof this.target.x === "number" && typeof this.target.y === "number" && typeof this.target.z === "number") return [this.target.x, this.target.y, this.target.z];
-      if (this.target.position) return [this.target.position.x, this.target.position.y, this.target.position.z];
-      if (this.target.transform && this.target.transform.position) return [this.target.transform.position.x, this.target.transform.position.y, this.target.transform.position.z];
+      if (this.target.position) {
+        var position = this.target.position;
+        return [position.x ?? 0, position.y ?? 0, position.z ?? 0];
+      }
+      if (this.target.transform && this.target.transform.position) {
+        var transformPosition = this.target.transform.position;
+        return [transformPosition.x ?? 0, transformPosition.y ?? 0, transformPosition.z ?? 0];
+      }
       return [0, 0, 0];
     }
     update(deltaTime = 1 / 60) {
