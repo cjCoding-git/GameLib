@@ -54,7 +54,11 @@ mesh.dispose(); // Releases GPU buffers and unregisters the mesh.
 ```
 
 `updateChunks(x, z, radius)` selects distance-based LOD and stitches neighboring
-chunk edges. `generateChunkMesh` accepts `{ material, lodLevel }`; the legacy
+chunk edges. `lodLevels` is an alias for the segment counts in `lodSegments`.
+Use `stream(game, scene, camera.transform.position, radius)` to create and
+register visible meshes, swap LODs, and dispose chunks as they leave the radius.
+Meshes use biome materials when supplied and otherwise share a generated
+standard material. `generateChunkMesh` accepts `{ material, lodLevel }`; the legacy
 `createChunkMesh(game, scene, x, z, material, lodLevel)` signature is also
 supported. Mesh geometry includes world-space normals, UVs, and vertex colors.
 
@@ -74,3 +78,12 @@ features are returned in `chunk.features` and grouped by type in
 `chunk.featureBatches`. To merge feature prototype geometries into one draw
 mesh per type, call `createFeatureMeshes(game, scene, chunk, prototypes)`,
 where each prototype contains a local-space `geometry` and a `material`.
+`registerBiome(name, config)` adds or overrides a preset. Config may contain
+`heightFn(x, z, noise, heightScale)`, `waterLevel`, `waterColor`, `palette`,
+`slopeRockThreshold`, and `spawns`. Slope thresholds at or below `Math.PI / 2`
+are interpreted as radians; larger values are degrees.
+
+First-person controls follow the camera pitch by default and clamp pitch to
+±85°. Set `moveOnGround: true` to opt into horizontal-only forward movement.
+`GameLib3D.Geometry.merge(meshes)` also combines geometry and applies each
+mesh's transform, for single-draw-call prop batches sharing one material.

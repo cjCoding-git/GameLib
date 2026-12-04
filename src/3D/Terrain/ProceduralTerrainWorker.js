@@ -1,4 +1,12 @@
 function workerOptions(terrain) {
+  const biomes = {};
+  for (const [name, config] of terrain.biomeRegistry) {
+    if (name === terrain.landscape && typeof config.heightFn === "function") {
+      throw new Error(`Biome "${name}" uses a custom heightFn and cannot be generated in a Web Worker.`);
+    }
+    const { heightFn, ...workerConfig } = config;
+    biomes[name] = workerConfig;
+  }
   return {
     seed: terrain.seed,
     scale: terrain.scale,
@@ -9,6 +17,8 @@ function workerOptions(terrain) {
     lodDistances: terrain.lodDistances,
     lodSegments: terrain.lodSegments,
     landscape: terrain.landscape,
+    biomes,
+    lodLevels: terrain.lodLevels,
     materials: terrain.materials,
     palette: terrain.palette,
     elevationThresholds: terrain.elevationThresholds,
@@ -61,7 +71,13 @@ function runWorker(workerUrl, options, chunks) {
 function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
   const key = chunkX + ":" + chunkZ;
   const stitching = terrain._stitchEdgesFromNeighbors(chunkX, chunkZ, lodLevel);
-  return runWorker(new URL("./ProceduralTerrain.worker.js", import.meta.url), workerOptions(terrain), [{ chunkX, chunkZ, lodLevel, stitching }])
+  let options;
+  try {
+    options = workerOptions(terrain);
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  return runWorker(new URL("./ProceduralTerrain.worker.js", import.meta.url), options, [{ chunkX, chunkZ, lodLevel, stitching }])
     .then(chunks => {
       const chunk = chunks[0];
       terrain.chunks.get(key)?.mesh?.dispose();
@@ -106,7 +122,13 @@ function updateChunksInWorker(terrain, centerX, centerZ, radius=1) {
     }
     chunks.push({ chunkX: entry.x, chunkZ: entry.z, lodLevel: entry.lodLevel, stitching: { stitchEdges, edgeSegments } });
   }
-  return runWorker(new URL("./ProceduralTerrain.worker.js", import.meta.url), workerOptions(terrain), chunks)
+  let options;
+  try {
+    options = workerOptions(terrain);
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  return runWorker(new URL("./ProceduralTerrain.worker.js", import.meta.url), options, chunks)
     .then(generated => {
       for (const chunk of generated) {
         terrain.chunks.get(chunk.key)?.mesh?.dispose();
