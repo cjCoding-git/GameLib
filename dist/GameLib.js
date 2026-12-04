@@ -9581,8 +9581,12 @@ ${nodesText}`;
   var LandscapeGenerator2 = class extends ProceduralTerrain2 {
   };
 
+  // src/3D/Terrain/ProceduralTerrain.worker.txt
+  var ProceduralTerrain_worker_default = 'import { ProceduralTerrain } from "__GAMELIB_TERRAIN_MODULE_URL__";\n\nself.onmessage = event => {\n  try {\n    const { options, chunks: requests } = event.data;\n    const terrain = new ProceduralTerrain(options);\n    const chunks = requests.map(({ chunkX=0, chunkZ=0, lodLevel=0, stitching=null }) =>\n      terrain.generateChunk(chunkX, chunkZ, lodLevel, stitching)\n    );\n    self.postMessage({ chunks });\n  } catch (error) {\n    self.postMessage({ error: error && error.message ? error.message : String(error) });\n  }\n};\n';
+
   // src/3D/Terrain/ProceduralTerrainWorker.js
   var import_meta = {};
+  var TERRAIN_MODULE_URL_TOKEN = "__GAMELIB_TERRAIN_MODULE_URL__";
   function workerOptions(terrain) {
     const biomes = {};
     for (const [name, config] of terrain.biomeRegistry) {
@@ -9620,19 +9624,27 @@ ${nodesText}`;
     };
   }
   function runWorker(workerUrl, options, chunks) {
-    if (typeof Worker !== "function") {
-      return Promise.reject(new Error("Terrain worker generation requires browser module Worker support."));
+    if (typeof Worker !== "function" || typeof Blob !== "function" || !globalThis.URL?.createObjectURL) {
+      return Promise.reject(new Error("Terrain worker generation requires browser module Worker and Blob support."));
     }
     return new Promise((resolve, reject) => {
-      var worker;
+      const terrainModuleUrl = workerUrl instanceof URL ? workerUrl.href : String(workerUrl);
+      const source = ProceduralTerrain_worker_default.replace(TERRAIN_MODULE_URL_TOKEN, JSON.stringify(terrainModuleUrl));
+      const blobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+      let worker;
       try {
-        worker = new Worker(workerUrl, { type: "module" });
+        worker = new Worker(blobUrl, { type: "module" });
       } catch (error) {
+        URL.revokeObjectURL(blobUrl);
         reject(error);
         return;
       }
-      var finish = (callback, value) => {
+      let settled = false;
+      const finish = (callback, value) => {
+        if (settled) return;
+        settled = true;
         worker.terminate();
+        URL.revokeObjectURL(blobUrl);
         callback(value);
       };
       worker.onmessage = (event) => {
@@ -9650,6 +9662,9 @@ ${nodesText}`;
         finish(reject, error);
       }
     });
+  }
+  function terrainWorkerUrl() {
+    return new URL("./ProceduralTerrain.js", import_meta.url);
   }
   function updateChunksInWorker(terrain, centerX, centerZ, radius = 1) {
     const centerChunkX = Math.floor(centerX / terrain.chunkSize);
@@ -9699,7 +9714,7 @@ ${nodesText}`;
     } catch (error) {
       return Promise.reject(error);
     }
-    return runWorker(new URL("./ProceduralTerrain.worker.js", import_meta.url), options, chunks).then((generated) => {
+    return runWorker(terrain.options?.workerModuleUrl || terrainWorkerUrl(), options, chunks).then((generated) => {
       for (const chunk of generated) {
         terrain.chunks.get(chunk.key)?.mesh?.dispose();
         terrain.chunks.set(chunk.key, chunk);
@@ -9709,7 +9724,11 @@ ${nodesText}`;
   }
 
   // src/3D/Terrain/ProceduralTerrainStreamWorker.js
-  async function streamTerrainInWorker(terrain, gameLib, scene, position, radius = 1) {
+  var yieldToFrame = () => new Promise((resolve) => {
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => resolve());
+    else setTimeout(resolve, 0);
+  });
+  async function streamTerrainInWorker(terrain, gameLib, scene, position, radius = 1, options = {}) {
     const x = position && Number(position.x);
     const z = position && Number(position.z);
     if (!terrain || typeof terrain.generateChunkMesh !== "function") {
@@ -9724,12 +9743,19 @@ ${nodesText}`;
     if (!Number.isInteger(radius) || radius < 0) {
       throw new TypeError("streamTerrainInWorker radius must be a non-negative integer.");
     }
+    const maxMeshesPerFrame = Math.max(1, Math.floor(options.maxMeshesPerFrame ?? 4));
     const chunks = await updateChunksInWorker(terrain, x, z, radius);
     const activeKeys = new Set(chunks.map((chunk) => chunk.key));
+    let builtThisFrame = 0;
     for (const chunk of chunks) {
       if (chunk.mesh && (chunk.mesh._disposed || chunk.mesh.scene !== scene)) chunk.mesh.dispose();
       if (!chunk.mesh) {
         terrain.generateChunkMesh(gameLib, scene, chunk.chunkX, chunk.chunkZ, { lodLevel: chunk.lodLevel });
+        builtThisFrame++;
+        if (builtThisFrame >= maxMeshesPerFrame) {
+          builtThisFrame = 0;
+          await yieldToFrame();
+        }
       }
       terrain.streamedChunks.set(chunk.key, chunk);
     }
@@ -9739,7 +9765,95 @@ ${nodesText}`;
     return chunks.map((chunk) => chunk.mesh);
   }
 
+  // src/3D/Terrain/TerrainOptimizations.js
+  var MAX_BATCH_VERTICES = 65535;
+  function installTerrainOptimizations(ProceduralTerrain3) {
+    if (!ProceduralTerrain3?.prototype || ProceduralTerrain3.prototype._terrainOptimizationsInstalled) return;
+    const prototype = ProceduralTerrain3.prototype;
+    const generateChunk = prototype.generateChunk;
+    const createFeatureMeshes = prototype.createFeatureMeshes;
+    prototype.generateChunk = function(...args) {
+      if (this.heightSampleCache === false) return generateChunk.apply(this, args);
+      const originalGetHeight = this.getHeight;
+      const samples = /* @__PURE__ */ new Map();
+      this.getHeight = function(x, z) {
+        const key2 = `${x},${z}`;
+        if (samples.has(key2)) return samples.get(key2);
+        const height = originalGetHeight.call(this, x, z);
+        samples.set(key2, height);
+        return height;
+      };
+      try {
+        return generateChunk.apply(this, args);
+      } finally {
+        this.getHeight = originalGetHeight;
+      }
+    };
+    prototype.setHeightSampleCacheEnabled = function(enabled = true) {
+      this.heightSampleCache = Boolean(enabled);
+      return this;
+    };
+    prototype.createFeatureMeshes = function(gameLib, scene, chunk, prototypes = {}) {
+      if (!gameLib || typeof gameLib.addObject !== "function") {
+        throw new Error("ProceduralTerrain.createFeatureMeshes requires a GameLib instance.");
+      }
+      const meshes = [];
+      for (const [type, features] of Object.entries(chunk.featureBatches || {})) {
+        const prototypeMesh = prototypes[type];
+        if (!prototypeMesh) continue;
+        const template = prototypeMesh.geometry;
+        if (!template?.positions || !template.normals || !template.indices || typeof prototypeMesh.material?.ensureProgram !== "function") {
+          throw new Error(`Feature prototype "${type}" requires positions, normals, indices, and a material.`);
+        }
+        const vertexCount = template.positions.length / 3;
+        if (!Number.isInteger(vertexCount) || template.normals.length !== template.positions.length) {
+          throw new Error(`Feature prototype "${type}" has invalid vertex data.`);
+        }
+        if (vertexCount === 0 || template.indices.length === 0) continue;
+        const instancesPerMesh = Math.max(1, Math.floor(MAX_BATCH_VERTICES / vertexCount));
+        for (let start = 0; start < features.length; start += instancesPerMesh) {
+          const batch = features.slice(start, start + instancesPerMesh);
+          const totalVertices = batch.length * vertexCount;
+          const positions = new Array(totalVertices * 3);
+          const normals = new Array(totalVertices * 3);
+          const uv = template.uv ? new Array(totalVertices * 2) : new Array(totalVertices * 2).fill(0);
+          const colors = template.colors ? new Array(totalVertices * 4) : null;
+          const indices = new Array(batch.length * template.indices.length);
+          let positionOffset = 0, uvOffset = 0, colorOffset = 0, indexOffset = 0;
+          for (let instance = 0; instance < batch.length; instance++) {
+            const feature = batch[instance];
+            const x = feature.x ?? 0, y = feature.y ?? 0, z = feature.z ?? 0;
+            const vertexOffset = instance * vertexCount;
+            for (let i2 = 0; i2 < template.positions.length; i2 += 3) {
+              positions[positionOffset++] = template.positions[i2] + x;
+              positions[positionOffset++] = template.positions[i2 + 1] + y;
+              positions[positionOffset++] = template.positions[i2 + 2] + z;
+            }
+            for (let i2 = 0; i2 < template.normals.length; i2++) normals[vertexOffset * 3 + i2] = template.normals[i2];
+            if (template.uv) {
+              for (let i2 = 0; i2 < template.uv.length; i2++) uv[uvOffset++] = template.uv[i2];
+            } else {
+              uvOffset += vertexCount * 2;
+            }
+            if (template.colors) {
+              for (let i2 = 0; i2 < template.colors.length; i2++) colors[colorOffset++] = template.colors[i2];
+            }
+            for (let i2 = 0; i2 < template.indices.length; i2++) indices[indexOffset++] = template.indices[i2] + vertexOffset;
+          }
+          const geometry = { positions, normals, uv, indices };
+          if (colors) geometry.colors = colors;
+          const mesh = new Mesh(gameLib, scene, geometry, prototypeMesh.material);
+          gameLib.addObject(mesh);
+          meshes.push(mesh);
+        }
+      }
+      return meshes;
+    };
+    Object.defineProperty(prototype, "_terrainOptimizationsInstalled", { value: true });
+  }
+
   // src/3D/Terrain/index.js
+  installTerrainOptimizations(ProceduralTerrain2);
   var Terrain2 = class {
     static ProceduralTerrain = ProceduralTerrain2;
     static LandscapeGenerator = LandscapeGenerator2;
