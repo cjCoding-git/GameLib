@@ -6232,19 +6232,24 @@ ${nodesText}`;
     }
     draw() {
       if (!this._rendering) return;
-      this.clearCanvas();
-      this.callHook("pre-render");
-      for (var i2 = 0; i2 < this._objects.length; i2++) {
-        if (this._objects[i2].scene === this._scene) {
-          this._objects[i2].draw(this._camera);
+      this._renderLightCache = /* @__PURE__ */ new Map();
+      try {
+        this.clearCanvas();
+        this.callHook("pre-render");
+        for (var i2 = 0; i2 < this._objects.length; i2++) {
+          if (this._objects[i2].scene === this._scene) {
+            this._objects[i2].draw(this._camera);
+          }
         }
+        if (this._skybox !== null) {
+          var aspectRatio = this._canvas.width / this._canvas.height;
+          this._skybox.render(this._camera.getProjectionMatrix(aspectRatio), this._camera.getViewMatrix());
+        }
+        this._uiRenderer.render(this._scene);
+        this.callHook("post-render");
+      } finally {
+        this._renderLightCache = null;
       }
-      if (this._skybox !== null) {
-        var aspectRatio = this._canvas.width / this._canvas.height;
-        this._skybox.render(this._camera.getProjectionMatrix(aspectRatio), this._camera.getViewMatrix());
-      }
-      this._uiRenderer.render(this._scene);
-      this.callHook("post-render");
     }
     addUIObject(object) {
       return this._uiRenderer.addObject(object);
@@ -6301,6 +6306,13 @@ ${nodesText}`;
     getLights(scene) {
       if (!scene) scene = this._scene;
       return this._objects.filter((object) => object.isLight && object.scene === scene);
+    }
+    _getLightsForRender(scene) {
+      if (!this._renderLightCache) return this.getLights(scene);
+      if (!this._renderLightCache.has(scene)) {
+        this._renderLightCache.set(scene, this.getLights(scene));
+      }
+      return this._renderLightCache.get(scene);
     }
   };
 
@@ -6364,6 +6376,34 @@ ${nodesText}`;
       view[15] = 1;
       this.transform.rotation.z = 0;
       return view;
+    }
+    /**
+     * Move in a camera-relative direction. Speed is measured in units per second.
+     * @param direction One of "forward", "backward", "left", or "right".
+     * @param speed Movement speed in units per second.
+     * @param deltaTime Elapsed time in seconds.
+     */
+    move(direction, speed = 1, deltaTime = 1) {
+      if (!["forward", "backward", "left", "right"].includes(direction)) {
+        throw new Error('Camera.move direction must be "forward", "backward", "left", or "right".');
+      }
+      if (!Number.isFinite(speed) || !Number.isFinite(deltaTime)) {
+        throw new TypeError("Camera.move speed and deltaTime must be finite numbers.");
+      }
+      var yaw = this.transform.rotation.y;
+      var pitch = this.transform.rotation.x;
+      var cosPitch = Math.cos(pitch);
+      var forward = normalize([
+        Math.sin(yaw) * cosPitch,
+        Math.sin(pitch),
+        -Math.cos(yaw) * cosPitch
+      ]);
+      var right = normalize([Math.cos(yaw), 0, -Math.sin(yaw)]);
+      var axis = direction === "forward" || direction === "backward" ? forward : right;
+      var sign = direction === "forward" || direction === "right" ? 1 : -1;
+      var distance = sign * speed * deltaTime;
+      this.transform.translate(axis[0] * distance, axis[1] * distance, axis[2] * distance);
+      return this;
     }
     setCanvas(canvas) {
       this._canvas = canvas;
@@ -7302,7 +7342,7 @@ ${nodesText}`;
         webgl.uniformMatrix4fv(normalLocation, false, normalMatrix);
       }
       var MAX_LIGHTS = 8;
-      var lights = this._gameLib.getLights(this.scene).slice(0, MAX_LIGHTS);
+      var lights = this._gameLib._getLightsForRender ? this._gameLib._getLightsForRender(this.scene).slice(0, MAX_LIGHTS) : this._gameLib.getLights(this.scene).slice(0, MAX_LIGHTS);
       var lightTypes = [];
       var lightColors = [];
       var lightVectors = [];
