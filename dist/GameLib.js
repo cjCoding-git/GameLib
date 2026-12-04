@@ -3751,6 +3751,79 @@
       this.landscape = options.landscape || options.biome || "terrain";
       this.noise = options.noise || new GameLibCore2.ProceduralNoise(this.seed);
       this.featureGenerator = options.featureGenerator || options.features || null;
+      this.materials = options.materials || options.biomeMaterials || {};
+      this.spawnRules = options.spawnRules || options.spawns || null;
+      this.spawnScale = options.spawnScale ?? options.featureScale ?? 1;
+      this.spawnLocations = options.spawnLocations || options.spawnWhere || null;
+    }
+    configure(options = {}) {
+      if (options.seed != null) {
+        this.seed = options.seed;
+        this.noise = new GameLibCore2.ProceduralNoise(this.seed);
+      }
+      if (options.scale != null) this.scale = options.scale;
+      if (options.octaves != null) this.octaves = options.octaves;
+      if (options.heightScale != null) this.heightScale = options.heightScale;
+      if (options.landscape != null) this.landscape = options.landscape;
+      if (options.biome != null) this.landscape = options.biome;
+      if (options.featureGenerator != null) this.featureGenerator = options.featureGenerator;
+      if (options.features != null) this.featureGenerator = options.features;
+      if (options.materials != null) this.materials = options.materials;
+      if (options.biomeMaterials != null) this.materials = options.biomeMaterials;
+      if (options.spawnRules != null) this.spawnRules = options.spawnRules;
+      if (options.spawns != null) this.spawnRules = options.spawns;
+      if (options.spawnScale != null) this.spawnScale = options.spawnScale;
+      if (options.featureScale != null) this.spawnScale = options.featureScale;
+      if (options.spawnLocations != null) this.spawnLocations = options.spawnLocations;
+      if (options.spawnWhere != null) this.spawnLocations = options.spawnWhere;
+      return this;
+    }
+    setScale(scale) {
+      this.scale = Number(scale);
+      return this;
+    }
+    setHeightScale(heightScale) {
+      this.heightScale = Number(heightScale);
+      return this;
+    }
+    setLandscape(landscape) {
+      this.landscape = landscape;
+      return this;
+    }
+    setBiome(landscape) {
+      return this.setLandscape(landscape);
+    }
+    setMaterials(materials) {
+      this.materials = materials || {};
+      return this;
+    }
+    setBiomeMaterials(materials) {
+      return this.setMaterials(materials);
+    }
+    setSpawnRules(rules) {
+      this.spawnRules = rules || null;
+      return this;
+    }
+    setSpawns(rules) {
+      return this.setSpawnRules(rules);
+    }
+    setSpawnScale(scale) {
+      this.spawnScale = Math.max(0.01, Number(scale) || 1);
+      return this;
+    }
+    setFeatureScale(scale) {
+      return this.setSpawnScale(scale);
+    }
+    setSpawnLocations(locations) {
+      this.spawnLocations = locations || null;
+      return this;
+    }
+    setSpawnWhere(locations) {
+      return this.setSpawnLocations(locations);
+    }
+    setFeatureGenerator(generator) {
+      this.featureGenerator = generator || null;
+      return this;
     }
     getHeight(x, y = 0) {
       var broad = this.noise.fbm(x * this.scale, y * this.scale, this.octaves);
@@ -3768,23 +3841,61 @@
       if (height > 0.4) return "rock";
       return "grass";
     }
+    getMaterial(biome) {
+      return this.materials && this.materials[biome] != null ? this.materials[biome] : null;
+    }
+    getBiomeMaterial(biome) {
+      return this.getMaterial(biome);
+    }
+    _locationAllows(x, y) {
+      if (!this.spawnLocations) return true;
+      if (typeof this.spawnLocations === "function") return this.spawnLocations(x, y) !== false;
+      if (Array.isArray(this.spawnLocations)) return this.spawnLocations.some((location2) => {
+        if (typeof location2 === "function") return location2(x, y);
+        var dx = x - (location2.x ?? 0), dy = y - (location2.y ?? 0);
+        var radius = location2.radius ?? 0;
+        return dx * dx + dy * dy <= radius * radius;
+      });
+      var location = this.spawnLocations;
+      if (location.xMin != null && x < location.xMin) return false;
+      if (location.xMax != null && x > location.xMax) return false;
+      if (location.yMin != null && y < location.yMin) return false;
+      if (location.yMax != null && y > location.yMax) return false;
+      return true;
+    }
+    _spawnAllows(biome, x, y) {
+      if (!this._locationAllows(x, y)) return false;
+      if (!this.spawnRules) return true;
+      if (typeof this.spawnRules === "function") return this.spawnRules(biome, x, y) !== false;
+      var rule = this.spawnRules[biome] ?? this.spawnRules.types?.[biome] ?? this.spawnRules;
+      if (rule === false) return false;
+      if (rule == null) return true;
+      if (typeof rule === "number") return this.noise.hash(x, y) < rule;
+      if (typeof rule === "object") {
+        if (rule.enabled === false) return false;
+        if (rule.probability != null && this.noise.hash(x, y) >= rule.probability) return false;
+        if (typeof rule.where === "function" && rule.where(x, y) === false) return false;
+      }
+      return true;
+    }
     generateChunk(chunkX = 0, chunkY = 0, width = 16, height = 16) {
       var originX = chunkX * width, originY = chunkY * height;
-      var cells = [];
-      var features = [];
+      var cells = [], features = [];
+      var spacing = Math.max(1, Math.round(1 / this.spawnScale));
       for (var y = 0; y < height; y++) {
         var row = [];
         for (var x = 0; x < width; x++) {
           var worldX = originX + x, worldY = originY + y;
           var elevation = this.getHeight(worldX, worldY);
           var biome = this.getBiome(worldX, worldY);
-          row.push({ x: worldX, y: worldY, height: elevation, biome });
+          row.push({ x: worldX, y: worldY, height: elevation, biome, material: this.getMaterial(biome) });
+          if (x % spacing !== 0 || y % spacing !== 0) continue;
           if (this.featureGenerator) {
             var feature = this.featureGenerator(worldX, worldY, elevation, biome);
-            if (feature) features.push(feature);
-          } else if (biome === "grass" && this.noise.hash(worldX, worldY) > 0.985) {
+            if (feature && this._spawnAllows(feature.biome || biome, worldX, worldY)) features.push(feature);
+          } else if (this._spawnAllows(biome, worldX, worldY) && biome === "grass" && this.noise.hash(worldX, worldY) > 0.985) {
             features.push({ type: "tree", x: worldX, y: worldY });
-          } else if (biome === "water" && this.noise.hash(worldX + 17, worldY + 31) > 0.994) {
+          } else if (this._spawnAllows(biome, worldX, worldY) && biome === "water" && this.noise.hash(worldX + 17, worldY + 31) > 0.994) {
             features.push({ type: "river", x: worldX, y: worldY });
           }
         }
@@ -3799,7 +3910,8 @@
       return this.generate(width, height, originX, originY).cells;
     }
     getTile(x, y) {
-      return { x, y, height: this.getHeight(x, y), biome: this.getBiome(x, y) };
+      var biome = this.getBiome(x, y);
+      return { x, y, height: this.getHeight(x, y), biome, material: this.getMaterial(biome) };
     }
   };
   var LandscapeGenerator = class extends ProceduralTerrain {
@@ -6054,6 +6166,7 @@ ${nodesText}`;
     }
     setCamera(camera) {
       this._camera = camera;
+      if (camera && typeof camera.setCanvas === "function") camera.setCanvas(this._canvas);
     }
     getAttributeLocation(program, name, forceMode = null) {
       var location;
@@ -6195,9 +6308,11 @@ ${nodesText}`;
   var Camera = class {
     constructor(fovDegrees = 45, near = 0.1, far = 100) {
       this.transform = new Transform(new Position(0, 0, 0));
+      this.transform.rotation.z = 0;
       this.fov = Rotation2.d2r(fovDegrees);
       this.near = near;
       this.far = far;
+      this._canvas = null;
       this._firstPersonControl = null;
       this._thirdPersonControl = null;
     }
@@ -6211,12 +6326,13 @@ ${nodesText}`;
       mat4.invert(view, view);
       return view;
     }
+    setCanvas(canvas) {
+      this._canvas = canvas;
+      return this;
+    }
     enableFirstPersonControl(options = {}) {
-      if (!this._firstPersonControl) {
-        this._firstPersonControl = new FirstPersonCameraControl(this, options);
-      } else {
-        this._firstPersonControl.configure(options);
-      }
+      if (!this._firstPersonControl) this._firstPersonControl = new FirstPersonCameraControl(this, options);
+      else this._firstPersonControl.configure(options);
       this._firstPersonControl.enable();
       return this._firstPersonControl;
     }
@@ -6225,9 +6341,8 @@ ${nodesText}`;
       return this;
     }
     enableThirdPersonControl(target, options = {}) {
-      if (!this._thirdPersonControl) {
-        this._thirdPersonControl = new ThirdPersonCameraControl(this, target, options);
-      } else {
+      if (!this._thirdPersonControl) this._thirdPersonControl = new ThirdPersonCameraControl(this, target, options);
+      else {
         this._thirdPersonControl.setTarget(target);
         this._thirdPersonControl.configure(options);
       }
@@ -6269,6 +6384,9 @@ ${nodesText}`;
       this.smoothing = Math.max(0, Number(value) || 0);
       return this;
     }
+    setEnabled(enabled) {
+      return enabled ? this.enable() : this.disable();
+    }
     enable() {
       if (this.enabled) return this;
       this.enabled = true;
@@ -6280,21 +6398,35 @@ ${nodesText}`;
       document.removeEventListener("mousemove", this._boundMouseMove);
       return this;
     }
-    setEnabled(enabled) {
-      return enabled ? this.enable() : this.disable();
-    }
     toggle() {
       return this.enabled ? this.disable() : this.enable();
     }
     requestPointerLock() {
-      var element = document.pointerLockElement ? document : null;
       var target = this.camera._canvas || document.body;
-      if (target.requestPointerLock) target.requestPointerLock();
+      if (target && target.requestPointerLock) target.requestPointerLock();
       return this;
     }
     look(yawDelta = 0, pitchDelta = 0) {
       this.targetYaw += yawDelta;
       this.targetPitch = Math.max(this.minPitch, Math.min(this.maxPitch, this.targetPitch + pitchDelta));
+      return this;
+    }
+    setYaw(yaw) {
+      this.yaw = yaw;
+      this.targetYaw = yaw;
+      this.camera.transform.rotation.y = yaw;
+      this.camera.transform.rotation.z = 0;
+      return this;
+    }
+    setPitch(pitch) {
+      this.pitch = Math.max(this.minPitch, Math.min(this.maxPitch, pitch));
+      this.targetPitch = this.pitch;
+      this.camera.transform.rotation.x = this.pitch;
+      this.camera.transform.rotation.z = 0;
+      return this;
+    }
+    resetRoll() {
+      this.camera.transform.rotation.z = 0;
       return this;
     }
     _mouseMove(event) {
@@ -6379,6 +6511,10 @@ ${nodesText}`;
     look(yawDelta = 0, pitchDelta = 0) {
       this.targetYaw += yawDelta;
       this.targetPitch = Math.max(-1.4, Math.min(1.4, this.targetPitch + pitchDelta));
+    }
+    resetRoll() {
+      this.camera.transform.rotation.z = 0;
+      return this;
     }
     _mouseMove(event) {
       if (!this.enabled || document.pointerLockElement == null) return;
@@ -8487,10 +8623,116 @@ ${nodesText}`;
       this.octaves = options.octaves ?? 5;
       this.chunkSize = options.chunkSize ?? 32;
       this.segmentSize = options.segmentSize ?? options.segments ?? 32;
+      this.lodDistances = options.lodDistances || [this.chunkSize * 1.5, this.chunkSize * 3, this.chunkSize * 6];
+      this.lodSegments = options.lodSegments || [Math.max(this.segmentSize * 2, 64), this.segmentSize, Math.max(1, Math.floor(this.segmentSize / 2)), Math.max(1, Math.floor(this.segmentSize / 4))];
       this.landscape = options.landscape || options.biome || "terrain";
       this.noise = options.noise || new GameLibCore2.ProceduralNoise(this.seed);
       this.featureGenerator = options.featureGenerator || options.features || null;
+      this.materials = options.materials || options.biomeMaterials || {};
+      this.spawnRules = options.spawnRules || options.spawns || null;
+      this.spawnScale = options.spawnScale ?? options.featureScale ?? 1;
+      this.spawnLocations = options.spawnLocations || options.spawnWhere || null;
       this.chunks = /* @__PURE__ */ new Map();
+    }
+    configure(options = {}) {
+      if (options.seed != null) {
+        this.seed = options.seed;
+        this.noise = new GameLibCore2.ProceduralNoise(this.seed);
+      }
+      if (options.scale != null) this.scale = options.scale;
+      if (options.heightScale != null) this.heightScale = options.heightScale;
+      if (options.octaves != null) this.octaves = options.octaves;
+      if (options.chunkSize != null) this.chunkSize = options.chunkSize;
+      if (options.segmentSize != null) this.segmentSize = options.segmentSize;
+      if (options.segments != null) this.segmentSize = options.segments;
+      if (options.lodDistances != null) this.lodDistances = options.lodDistances;
+      if (options.lodSegments != null) this.lodSegments = options.lodSegments;
+      if (options.landscape != null) this.landscape = options.landscape;
+      if (options.biome != null) this.landscape = options.biome;
+      if (options.featureGenerator != null) this.featureGenerator = options.featureGenerator;
+      if (options.features != null) this.featureGenerator = options.features;
+      if (options.materials != null) this.materials = options.materials;
+      if (options.biomeMaterials != null) this.materials = options.biomeMaterials;
+      if (options.spawnRules != null) this.spawnRules = options.spawnRules;
+      if (options.spawns != null) this.spawnRules = options.spawns;
+      if (options.spawnScale != null) this.spawnScale = options.spawnScale;
+      if (options.featureScale != null) this.spawnScale = options.featureScale;
+      if (options.spawnLocations != null) this.spawnLocations = options.spawnLocations;
+      if (options.spawnWhere != null) this.spawnLocations = options.spawnWhere;
+      this.chunks.clear();
+      return this;
+    }
+    setScale(scale) {
+      this.scale = Number(scale);
+      this.chunks.clear();
+      return this;
+    }
+    setHeightScale(heightScale) {
+      this.heightScale = Number(heightScale);
+      this.chunks.clear();
+      return this;
+    }
+    setLandscape(landscape) {
+      this.landscape = landscape;
+      this.chunks.clear();
+      return this;
+    }
+    setBiome(landscape) {
+      return this.setLandscape(landscape);
+    }
+    setMaterials(materials) {
+      this.materials = materials || {};
+      return this;
+    }
+    setBiomeMaterials(materials) {
+      return this.setMaterials(materials);
+    }
+    setSpawnRules(rules) {
+      this.spawnRules = rules || null;
+      this.chunks.clear();
+      return this;
+    }
+    setSpawns(rules) {
+      return this.setSpawnRules(rules);
+    }
+    setSpawnScale(scale) {
+      this.spawnScale = Math.max(0.01, Number(scale) || 1);
+      this.chunks.clear();
+      return this;
+    }
+    setFeatureScale(scale) {
+      return this.setSpawnScale(scale);
+    }
+    setSpawnLocations(locations) {
+      this.spawnLocations = locations || null;
+      this.chunks.clear();
+      return this;
+    }
+    setSpawnWhere(locations) {
+      return this.setSpawnLocations(locations);
+    }
+    setFeatureGenerator(generator) {
+      this.featureGenerator = generator || null;
+      this.chunks.clear();
+      return this;
+    }
+    setLODOptions({ distances = this.lodDistances, segments = this.lodSegments } = {}) {
+      this.lodDistances = distances;
+      this.lodSegments = segments;
+      this.chunks.clear();
+      return this;
+    }
+    getLODLevel(distance) {
+      for (var level = 0; level < this.lodDistances.length; level++) {
+        if (distance <= this.lodDistances[level]) return level;
+      }
+      return this.lodDistances.length;
+    }
+    getLODForPosition(x, z) {
+      var centerChunkX = Math.floor(x / this.chunkSize), centerChunkZ = Math.floor(z / this.chunkSize);
+      var dx = x - (centerChunkX + 0.5) * this.chunkSize;
+      var dz = z - (centerChunkZ + 0.5) * this.chunkSize;
+      return this.getLODLevel(Math.sqrt(dx * dx + dz * dz));
     }
     getHeight(x, z) {
       var broad = this.noise.fbm(x * this.scale, z * this.scale, this.octaves);
@@ -8509,11 +8751,52 @@ ${nodesText}`;
       if (height > this.heightScale * 0.42) return "rock";
       return "grass";
     }
-    generateChunk(chunkX = 0, chunkZ = 0) {
+    getMaterial(biome) {
+      return this.materials && this.materials[biome] != null ? this.materials[biome] : null;
+    }
+    getBiomeMaterial(biome) {
+      return this.getMaterial(biome);
+    }
+    _locationAllows(x, z) {
+      if (!this.spawnLocations) return true;
+      if (typeof this.spawnLocations === "function") return this.spawnLocations(x, z) !== false;
+      if (Array.isArray(this.spawnLocations)) return this.spawnLocations.some((location2) => {
+        if (typeof location2 === "function") return location2(x, z);
+        var dx = x - (location2.x ?? 0), dz = z - (location2.z ?? location2.y ?? 0);
+        var radius = location2.radius ?? 0;
+        return dx * dx + dz * dz <= radius * radius;
+      });
+      var location = this.spawnLocations;
+      if (location.xMin != null && x < location.xMin) return false;
+      if (location.xMax != null && x > location.xMax) return false;
+      if (location.zMin != null && z < location.zMin) return false;
+      if (location.yMin != null && z < location.yMin) return false;
+      if (location.zMax != null && z > location.zMax) return false;
+      if (location.yMax != null && z > location.yMax) return false;
+      return true;
+    }
+    _spawnAllows(biome, x, z) {
+      if (!this._locationAllows(x, z)) return false;
+      if (!this.spawnRules) return true;
+      if (typeof this.spawnRules === "function") return this.spawnRules(biome, x, z) !== false;
+      var rule = this.spawnRules[biome] ?? this.spawnRules.types?.[biome] ?? this.spawnRules;
+      if (rule === false) return false;
+      if (rule == null) return true;
+      if (typeof rule === "number") return this.noise.hash(Math.floor(x), Math.floor(z)) < rule;
+      if (typeof rule === "object") {
+        if (rule.enabled === false) return false;
+        if (rule.probability != null && this.noise.hash(Math.floor(x), Math.floor(z)) >= rule.probability) return false;
+        if (typeof rule.where === "function" && rule.where(x, z) === false) return false;
+      }
+      return true;
+    }
+    generateChunk(chunkX = 0, chunkZ = 0, lodLevel = 0) {
       var key2 = chunkX + ":" + chunkZ;
-      if (this.chunks.has(key2)) return this.chunks.get(key2);
-      var segments = Math.max(1, Math.floor(this.segmentSize));
-      var positions = [], normals = [], uv = [], indices = [];
+      var level = Math.max(0, Math.floor(lodLevel));
+      var segments = Math.max(1, Math.floor(this.lodSegments[level] ?? this.segmentSize / Math.pow(2, level)));
+      var cached = this.chunks.get(key2);
+      if (cached && cached.lodLevel === level && cached.segments === segments) return cached;
+      var positions = [], normals = [], uv = [], indices = [], colors = [];
       var originX = chunkX * this.chunkSize, originZ = chunkZ * this.chunkSize;
       for (var z = 0; z <= segments; z++) {
         for (var x = 0; x <= segments; x++) {
@@ -8522,70 +8805,60 @@ ${nodesText}`;
           var y = this.getHeight(worldX, worldZ);
           positions.push(worldX, y, worldZ);
           uv.push(x / segments, z / segments);
-          var left = this.getHeight(worldX - this.chunkSize / segments, worldZ);
-          var right = this.getHeight(worldX + this.chunkSize / segments, worldZ);
-          var back = this.getHeight(worldX, worldZ - this.chunkSize / segments);
-          var front = this.getHeight(worldX, worldZ + this.chunkSize / segments);
+          var biome = this.getBiome(worldX, worldZ);
+          var material = this.getMaterial(biome);
+          if (Array.isArray(material) && material.length >= 3) colors.push(material[0] ?? 1, material[1] ?? 1, material[2] ?? 1, material[3] ?? 1);
+          else colors.push(1, 1, 1, 1);
+          var spacing = this.chunkSize / segments;
+          var left = this.getHeight(worldX - spacing, worldZ), right = this.getHeight(worldX + spacing, worldZ);
+          var back = this.getHeight(worldX, worldZ - spacing), front = this.getHeight(worldX, worldZ + spacing);
           var nx = left - right, nz = back - front, ny = 2;
           var length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
           normals.push(nx / length, ny / length, nz / length);
         }
       }
       var row = segments + 1;
-      for (var z = 0; z < segments; z++) {
-        for (var x = 0; x < segments; x++) {
-          var i2 = z * row + x;
-          indices.push(i2, i2 + row, i2 + 1, i2 + 1, i2 + row, i2 + row + 1);
-        }
+      for (var z = 0; z < segments; z++) for (var x = 0; x < segments; x++) {
+        var i2 = z * row + x;
+        indices.push(i2, i2 + row, i2 + 1, i2 + 1, i2 + row, i2 + row + 1);
       }
       var features = [];
-      for (var fz = 0; fz < segments; fz += 4) {
-        for (var fx = 0; fx < segments; fx += 4) {
-          var worldX = originX + fx / segments * this.chunkSize;
-          var worldZ = originZ + fz / segments * this.chunkSize;
-          var y = this.getHeight(worldX, worldZ);
-          var biome = this.getBiome(worldX, worldZ);
-          var feature = this.featureGenerator ? this.featureGenerator(worldX, y, worldZ, biome) : null;
-          if (feature) features.push(feature);
-          else if (biome === "grass" && this.noise.hash(Math.floor(worldX), Math.floor(worldZ)) > 0.985) features.push({ type: "tree", x: worldX, y, z: worldZ });
-          else if (biome === "water" && this.noise.hash(Math.floor(worldX + 17), Math.floor(worldZ + 31)) > 0.994) features.push({ type: "river", x: worldX, y, z: worldZ });
-        }
+      var step = Math.max(1, Math.round(4 / this.spawnScale));
+      for (var fz = 0; fz < segments; fz += step) for (var fx = 0; fx < segments; fx += step) {
+        var worldX = originX + fx / segments * this.chunkSize;
+        var worldZ = originZ + fz / segments * this.chunkSize;
+        var y = this.getHeight(worldX, worldZ);
+        var biome = this.getBiome(worldX, worldZ);
+        var feature = this.featureGenerator ? this.featureGenerator(worldX, y, worldZ, biome) : null;
+        if (feature && this._spawnAllows(feature.biome || biome, worldX, worldZ)) features.push(feature);
+        else if (!feature && this._spawnAllows(biome, worldX, worldZ) && biome === "grass" && this.noise.hash(Math.floor(worldX), Math.floor(worldZ)) > 0.985) features.push({ type: "tree", x: worldX, y, z: worldZ });
+        else if (!feature && this._spawnAllows(biome, worldX, worldZ) && biome === "water" && this.noise.hash(Math.floor(worldX + 17), Math.floor(worldZ + 31)) > 0.994) features.push({ type: "river", x: worldX, y, z: worldZ });
       }
-      var chunk = {
-        key: key2,
-        chunkX,
-        chunkZ,
-        originX,
-        originZ,
-        positions,
-        normals,
-        uv,
-        indices,
-        features,
-        geometry: { positions, normals, uv, indices }
-      };
+      var chunk = { key: key2, chunkX, chunkZ, originX, originZ, lodLevel: level, segments, positions, normals, uv, colors, indices, features, geometry: { positions, normals, uv, colors, indices } };
       this.chunks.set(key2, chunk);
       return chunk;
     }
-    generate(chunkX = 0, chunkZ = 0) {
-      return this.generateChunk(chunkX, chunkZ).geometry;
+    generate(chunkX = 0, chunkZ = 0, lodLevel = 0) {
+      return this.generateChunk(chunkX, chunkZ, lodLevel).geometry;
     }
-    generateGrid(chunkX = 0, chunkZ = 0) {
-      return this.generateChunk(chunkX, chunkZ).geometry;
+    generateGrid(chunkX = 0, chunkZ = 0, lodLevel = 0) {
+      return this.generateChunk(chunkX, chunkZ, lodLevel).geometry;
     }
-    createChunkMesh(gameLib, scene, chunkX = 0, chunkZ = 0, material) {
+    createChunkMesh(gameLib, scene, chunkX = 0, chunkZ = 0, material, lodLevel = 0) {
       if (!material) throw new GameLibCore2.Error("ProceduralTerrain.createChunkMesh requires a Material.");
-      var chunk = this.generateChunk(chunkX, chunkZ);
+      var chunk = this.generateChunk(chunkX, chunkZ, lodLevel);
       var mesh = new Mesh(gameLib, scene, chunk.geometry, material);
       chunk.mesh = mesh;
       return mesh;
     }
     updateChunks(centerX, centerZ, radius = 1) {
-      var centerChunkX = Math.floor(centerX / this.chunkSize);
-      var centerChunkZ = Math.floor(centerZ / this.chunkSize);
+      var centerChunkX = Math.floor(centerX / this.chunkSize), centerChunkZ = Math.floor(centerZ / this.chunkSize);
       var chunks = [];
-      for (var z = centerChunkZ - radius; z <= centerChunkZ + radius; z++) {
-        for (var x = centerChunkX - radius; x <= centerChunkX + radius; x++) chunks.push(this.generateChunk(x, z));
+      for (var z = centerChunkZ - radius; z <= centerChunkZ + radius; z++) for (var x = centerChunkX - radius; x <= centerChunkX + radius; x++) {
+        var chunkCenterX = (x + 0.5) * this.chunkSize, chunkCenterZ = (z + 0.5) * this.chunkSize;
+        var dx = centerX - chunkCenterX, dz = centerZ - chunkCenterZ;
+        var lodLevel = this.getLODLevel(Math.sqrt(dx * dx + dz * dz));
+        chunks.push(this.generateChunk(x, z, lodLevel));
       }
       return chunks;
     }
