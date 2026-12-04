@@ -1,1 +1,0 @@
-This file is intentionally no longer used as the worker source template. The build bundles src/3D/Terrain/ProceduralTerrain.worker.js and embeds the self-contained worker code in the main GameLib bundle.
