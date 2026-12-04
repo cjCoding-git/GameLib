@@ -213,19 +213,24 @@ class GameLib extends GameLibCore.GameLibBase {
   }
   draw() {
     if(!this._rendering) return;
-    this.clearCanvas();
-    this.callHook('pre-render');
-    for(var i=0;i<this._objects.length;i++) {
-      if(this._objects[i].scene === this._scene) {
-        this._objects[i].draw(this._camera);
+    this._renderLightCache = new Map();
+    try {
+      this.clearCanvas();
+      this.callHook('pre-render');
+      for(var i=0;i<this._objects.length;i++) {
+        if(this._objects[i].scene === this._scene) {
+          this._objects[i].draw(this._camera);
+        }
       }
+      if(this._skybox !== null) {
+        var aspectRatio = this._canvas.width / this._canvas.height;
+        this._skybox.render(this._camera.getProjectionMatrix(aspectRatio), this._camera.getViewMatrix());
+      }
+      this._uiRenderer.render(this._scene);
+      this.callHook('post-render');
+    } finally {
+      this._renderLightCache = null;
     }
-    if(this._skybox !== null) {
-      var aspectRatio = this._canvas.width / this._canvas.height;
-      this._skybox.render(this._camera.getProjectionMatrix(aspectRatio), this._camera.getViewMatrix());
-    }
-    this._uiRenderer.render(this._scene);
-    this.callHook('post-render');
   }
   addUIObject(object) {
     return this._uiRenderer.addObject(object);
@@ -282,6 +287,13 @@ class GameLib extends GameLibCore.GameLibBase {
   getLights(scene) {
     if(!scene) scene = this._scene;
     return this._objects.filter(object => object.isLight && object.scene === scene);
+  }
+  _getLightsForRender(scene) {
+    if (!this._renderLightCache) return this.getLights(scene);
+    if (!this._renderLightCache.has(scene)) {
+      this._renderLightCache.set(scene, this.getLights(scene));
+    }
+    return this._renderLightCache.get(scene);
   }
 }
 export {

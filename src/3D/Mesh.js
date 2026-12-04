@@ -76,7 +76,9 @@ class Mesh extends Object {
       webgl.uniformMatrix4fv(normalLocation, false, normalMatrix);
     }
     var MAX_LIGHTS = 8;
-    var lights = this._gameLib.getLights(this.scene).slice(0, MAX_LIGHTS);
+    var lights = this._gameLib._getLightsForRender
+      ? this._gameLib._getLightsForRender(this.scene).slice(0, MAX_LIGHTS)
+      : this._gameLib.getLights(this.scene).slice(0, MAX_LIGHTS);
     var lightTypes = [];
     var lightColors = [];
     var lightVectors = [];
