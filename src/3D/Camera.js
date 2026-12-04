@@ -101,11 +101,17 @@ class FirstPersonCameraControl {
     this.requirePointerLock = options.requirePointerLock ?? true;
     this.minPitch = options.minPitch ?? -Math.PI / 2 + 0.05;
     this.maxPitch = options.maxPitch ?? Math.PI / 2 - 0.05;
+    this.moveSpeed = options.moveSpeed ?? 5;
+    this.moveWithKeyboard = options.moveWithKeyboard ?? true;
+    this.moveOnGround = options.moveOnGround ?? true;
     this.yaw = camera.transform.rotation.y;
     this.pitch = camera.transform.rotation.x;
     this.targetYaw = this.yaw;
     this.targetPitch = this.pitch;
+    this._pressedKeys = new Set();
     this._boundMouseMove = this._mouseMove.bind(this);
+    this._boundKeyDown = this._keyDown.bind(this);
+    this._boundKeyUp = this._keyUp.bind(this);
   }
   configure(options={}) {
     if (options.sensitivity != null) this.sensitivity = options.sensitivity;
@@ -113,17 +119,32 @@ class FirstPersonCameraControl {
     if (options.requirePointerLock != null) this.requirePointerLock = options.requirePointerLock;
     if (options.minPitch != null) this.minPitch = options.minPitch;
     if (options.maxPitch != null) this.maxPitch = options.maxPitch;
+    if (options.moveSpeed != null) this.moveSpeed = options.moveSpeed;
+    if (options.moveWithKeyboard != null) this.moveWithKeyboard = options.moveWithKeyboard;
+    if (options.moveOnGround != null) this.moveOnGround = options.moveOnGround;
   }
   setSensitivity(value) { this.sensitivity = Number(value) || 0; return this; }
   setSmoothing(value) { this.smoothing = Math.max(0, Number(value) || 0); return this; }
+  setMoveSpeed(value) { this.moveSpeed = Math.max(0, Number(value) || 0); return this; }
   setEnabled(enabled) { return enabled ? this.enable() : this.disable(); }
   enable() {
     if (this.enabled) return this;
     this.enabled = true;
     document.addEventListener("mousemove", this._boundMouseMove);
+    if (this.moveWithKeyboard) {
+      document.addEventListener("keydown", this._boundKeyDown);
+      document.addEventListener("keyup", this._boundKeyUp);
+    }
     return this;
   }
-  disable() { this.enabled = false; document.removeEventListener("mousemove", this._boundMouseMove); return this; }
+  disable() {
+    this.enabled = false;
+    this._pressedKeys.clear();
+    document.removeEventListener("mousemove", this._boundMouseMove);
+    document.removeEventListener("keydown", this._boundKeyDown);
+    document.removeEventListener("keyup", this._boundKeyUp);
+    return this;
+  }
   toggle() { return this.enabled ? this.disable() : this.enable(); }
   requestPointerLock() {
     var target = this.camera._canvas || document.body;
@@ -138,12 +159,45 @@ class FirstPersonCameraControl {
   setYaw(yaw) { this.yaw = yaw; this.targetYaw = yaw; this.camera.transform.rotation.y = yaw; this.camera.transform.rotation.z = 0; return this; }
   setPitch(pitch) { this.pitch = Math.max(this.minPitch, Math.min(this.maxPitch, pitch)); this.targetPitch = this.pitch; this.camera.transform.rotation.x = this.pitch; this.camera.transform.rotation.z = 0; return this; }
   resetRoll() { this.camera.transform.rotation.z = 0; return this; }
+  getForwardDirection(includePitch=!this.moveOnGround) {
+    var cosPitch = includePitch ? Math.cos(this.pitch) : 1;
+    var direction = [Math.sin(this.yaw) * cosPitch, includePitch ? Math.sin(this.pitch) : 0, -Math.cos(this.yaw) * cosPitch];
+    return normalize(direction);
+  }
+  getRightDirection() {
+    return normalize(cross(this.getForwardDirection(false), [0, 1, 0]).map(function(value) { return -value; }));
+  }
+  move(forward=0, right=0, up=0) {
+    var forwardDirection = this.getForwardDirection(false);
+    var rightDirection = this.getRightDirection();
+    this.camera.transform.translate(
+      forwardDirection[0] * forward + rightDirection[0] * right,
+      forwardDirection[1] * forward + rightDirection[1] * right + up,
+      forwardDirection[2] * forward + rightDirection[2] * right
+    );
+    return this;
+  }
+  moveForward(distance) { return this.move(distance, 0, 0); }
+  moveRight(distance) { return this.move(0, distance, 0); }
+  translateInView(forward=0, right=0, up=0) { return this.move(forward, right, up); }
   _mouseMove(event) {
     if (!this.enabled) return;
     if (this.requirePointerLock && document.pointerLockElement == null) return;
     var movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
     var movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
     this.look(-movementX * this.sensitivity, -movementY * this.sensitivity);
+  }
+  _keyDown(event) {
+    if (!this.enabled) return;
+    var key = event.key.toLowerCase();
+    if (["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright", "q", "e", " "].includes(key)) {
+      this._pressedKeys.add(key);
+      event.preventDefault();
+    }
+  }
+  _keyUp(event) {
+    var key = event.key.toLowerCase();
+    this._pressedKeys.delete(key);
   }
   update(deltaTime=1 / 60) {
     if (!this.enabled) return;
@@ -153,6 +207,15 @@ class FirstPersonCameraControl {
     this.camera.transform.rotation.y = this.yaw;
     this.camera.transform.rotation.x = this.pitch;
     this.camera.transform.rotation.z = 0;
+
+    var forward = (this._pressedKeys.has("w") || this._pressedKeys.has("arrowup") ? 1 : 0) - (this._pressedKeys.has("s") || this._pressedKeys.has("arrowdown") ? 1 : 0);
+    var right = (this._pressedKeys.has("d") || this._pressedKeys.has("arrowright") ? 1 : 0) - (this._pressedKeys.has("a") || this._pressedKeys.has("arrowleft") ? 1 : 0);
+    var up = (this._pressedKeys.has("e") || this._pressedKeys.has(" ") ? 1 : 0) - (this._pressedKeys.has("q") ? 1 : 0);
+    if (forward !== 0 || right !== 0 || up !== 0) {
+      var length = Math.hypot(forward, right);
+      if (length > 1) { forward /= length; right /= length; }
+      this.move(forward * this.moveSpeed * deltaTime, right * this.moveSpeed * deltaTime, up * this.moveSpeed * deltaTime);
+    }
   }
 }
 
@@ -175,7 +238,7 @@ class ThirdPersonCameraControl {
     this._boundMouseMove = this._mouseMove.bind(this);
     this._boundWheel = this._wheel.bind(this);
   }
-  configure(options={}) { if (options.distance != null) { this.distance = options.distance; this.targetDistance = options.distance; } if (options.minDistance != null) this.minDistance = options.minDistance; if (options.maxDistance != null) this.maxDistance = options.maxDistance; if (options.yaw != null) { this.yaw = options.yaw; this.targetYaw = options.yaw; } if (options.pitch != null) { this.pitch = options.pitch; this.targetPitch = options.pitch; } if (options.height != null) this.height = options.height; if (options.sensitivity != null) this.sensitivity = options.sensitivity; if (options.smoothing != null) this.smoothing = options.smoothing; }
+  configure(options={}) { if (options.distance != null) { this.distance = options.distance; this.targetDistance = options.distance; } if (options.minDistance != null) this.minDistance = options.minDistance; if (options.maxDistance != null) this.maxDistance = options.maxDistance; if (options.yaw != null) { this.yaw = options.yaw; this.targetYaw = options.yaw; } if (options.pitch != null) this.pitch = options.pitch; if (options.height != null) this.height = options.height; if (options.sensitivity != null) this.sensitivity = options.sensitivity; if (options.smoothing != null) this.smoothing = options.smoothing; }
   setTarget(target) { this.target = target; return this; }
   setDistance(distance) { this.targetDistance = Math.max(this.minDistance, Math.min(this.maxDistance, distance)); return this; }
   setEnabled(enabled) { return enabled ? this.enable() : this.disable(); }
