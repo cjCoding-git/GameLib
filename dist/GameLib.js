@@ -7064,7 +7064,21 @@ ${nodesText}`;
       ctx.fillStyle = this.fillStyle;
       ctx.textAlign = this.textAlign;
       ctx.textBaseline = this.textBaseline;
-      ctx.fillText(this.text, 0, 0, this.source.width);
+      var x = this.source.width / 2;
+      if (this.textAlign === "left" || this.textAlign === "start") x = 0;
+      if (this.textAlign === "right" || this.textAlign === "end") x = this.source.width;
+      var y = 0;
+      if (this.textBaseline === "middle") {
+        y = this.source.height / 2;
+      } else if (this.textBaseline === "alphabetic") {
+        var metrics = ctx.measureText(this.text);
+        var ascent = metrics.actualBoundingBoxAscent || metrics.fontBoundingBoxAscent || 0;
+        var descent = metrics.actualBoundingBoxDescent || metrics.fontBoundingBoxDescent || 0;
+        y = (this.source.height + ascent - descent) / 2;
+      } else if (this.textBaseline === "ideographic" || this.textBaseline === "bottom") {
+        y = this.source.height;
+      }
+      ctx.fillText(this.text, x, y, this.source.width);
       this.textureDirty = true;
     }
   };
