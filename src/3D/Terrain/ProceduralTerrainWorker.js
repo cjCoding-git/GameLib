@@ -1,6 +1,4 @@
-import workerSource from "./ProceduralTerrain.worker.txt"
-
-const TERRAIN_MODULE_URL_TOKEN = "__GAMELIB_TERRAIN_MODULE_URL__";
+import workerSource from "./ProceduralTerrain.worker.js?worker"
 
 function workerOptions(terrain) {
   const biomes = {};
@@ -39,17 +37,17 @@ function workerOptions(terrain) {
   };
 }
 
-function runWorker(workerUrl, options, chunks) {
+function runWorker(options, chunks) {
   if (typeof Worker !== "function" || typeof Blob !== "function" || !globalThis.URL?.createObjectURL) {
-    return Promise.reject(new Error("Terrain worker generation requires browser module Worker and Blob support."));
+    return Promise.reject(new Error("Terrain worker generation requires browser Worker and Blob support."));
   }
   return new Promise((resolve, reject) => {
-    const terrainModuleUrl = workerUrl instanceof URL ? workerUrl.href : String(workerUrl);
-    const source = workerSource.replace(TERRAIN_MODULE_URL_TOKEN, JSON.stringify(terrainModuleUrl));
-    const blobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+    const blobUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
     let worker;
     try {
-      worker = new Worker(blobUrl, { type: "module" });
+      // The worker bundle is self-contained, so it does not need module loading
+      // or any network requests after the application bundle has loaded.
+      worker = new Worker(blobUrl);
     } catch (error) {
       URL.revokeObjectURL(blobUrl);
       reject(error);
@@ -80,12 +78,6 @@ function runWorker(workerUrl, options, chunks) {
   });
 }
 
-function terrainWorkerUrl() {
-  // In native-module builds this resolves next to this module. Bundled users may
-  // provide workerModuleUrl explicitly when deploying source modules elsewhere.
-  return new URL("./ProceduralTerrain.js", "bundle://");
-}
-
 function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
   const key = chunkX + ":" + chunkZ;
   const stitching = terrain._stitchEdgesFromNeighbors(chunkX, chunkZ, lodLevel);
@@ -95,7 +87,7 @@ function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
   } catch (error) {
     return Promise.reject(error);
   }
-  return runWorker(terrain.options?.workerModuleUrl || terrainWorkerUrl(), options, [{ chunkX, chunkZ, lodLevel, stitching }])
+  return runWorker(options, [{ chunkX, chunkZ, lodLevel, stitching }])
     .then(chunks => {
       const chunk = chunks[0];
       terrain.chunks.get(key)?.mesh?.dispose();
@@ -146,7 +138,7 @@ function updateChunksInWorker(terrain, centerX, centerZ, radius=1) {
   } catch (error) {
     return Promise.reject(error);
   }
-  return runWorker(terrain.options?.workerModuleUrl || terrainWorkerUrl(), options, chunks)
+  return runWorker(options, chunks)
     .then(generated => {
       for (const chunk of generated) {
         terrain.chunks.get(chunk.key)?.mesh?.dispose();
