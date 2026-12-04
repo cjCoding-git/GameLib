@@ -1,5 +1,7 @@
 precision mediump float;
 varying vec4 vColor;
+varying vec4 vOutlineColor;
+varying float vOutlineWidth;
 uniform float uShape;
 uniform vec4 uOutlineColor;
 uniform float uOutlineWidth;
@@ -33,9 +35,9 @@ void main() {
   float mask = shapeMask(uShape, p);
   if (mask <= 0.0) discard;
   vec4 color = vColor;
-  if (uOutlineWidth > 0.0) {
-    float edge = 1.0 - smoothstep(1.0 - uOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));
-    color = mix(color, uOutlineColor, edge * 0.9);
+  if (vOutlineWidth > 0.0) {
+    float edge = 1.0 - smoothstep(1.0 - vOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));
+    color = mix(color, vOutlineColor, edge * 0.9);
   }
   gl_FragColor = color;
 }

@@ -43,6 +43,8 @@ class ParticleOptions {
     this.collision = false;
     this.restitution = 0;
     this.friction = 0;
+    this.shape = "circle";
+    this.updateOptions = null;
   }
 }
 export {

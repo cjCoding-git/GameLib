@@ -46,11 +46,15 @@ class Particle {
       this.velocity[i] += (acceleration[i] + (target - this.velocity[i]) * Math.min(1, dt)) * dt;
       this.velocity[i] *= Math.max(0, 1 - drag * dt);
       this.position[i] += this.velocity[i] * dt;
+      this.rotation[i] = lerp(Number(options.rotation?.start?.[i]) || 0, Number(options.rotation?.end?.[i]) || 0, t);
       this.rotation[i] += (this.angularVelocity[i] + (Number(options.angularAcceleration?.[i]) || 0) * dt) * dt;
     }
     this.transform.position.x = this.position[0];
     this.transform.position.y = this.position[1];
     this.transform.position.z = this.position[2];
+    this.transform.rotation.x = this.rotation[0];
+    this.transform.rotation.y = this.rotation[1];
+    this.transform.rotation.z = this.rotation[2];
     this.size = Math.max(0, lerp(Number(options.size?.start) || 0, Number(options.size?.end) || 0, t));
     if (Number(options.sizeVariance) > 0) this.size += range(-Math.abs(Number(options.sizeVariance) || 0), Math.abs(Number(options.sizeVariance) || 0)) * (1 - t);
     this.opacity = lerp(Number(options.opacity?.start ?? 1), Number(options.opacity?.end ?? 0), t);

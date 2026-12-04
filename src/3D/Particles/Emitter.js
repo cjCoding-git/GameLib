@@ -6,12 +6,18 @@ import GL1Vertex from "../../Shaders/Particle/Vertex/GL1.glsl"
 import GL2Vertex from "../../Shaders/Particle/Vertex/GL2.glsl"
 import GL1Fragment from "../../Shaders/Particle/Fragment/GL1.glsl"
 import GL2Fragment from "../../Shaders/Particle/Fragment/GL2.glsl"
+import { mat4 } from "../../Core/Matrix/mat4.js"
 var vec = (value, size) => Array.from({ length: size }, (_, i) => Number(value?.[i]) || 0);
 var range = (min, max) => min + Math.random() * (max - min);
 var clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 class Emitter extends Object {
   constructor(gameLib, scene, transform = new Transform(), options = new EmitterOptions()) {
     super(gameLib, scene);
+    if (transform && !(transform instanceof Transform) && transform.particleOptions) {
+      options = transform;
+      transform = new Transform();
+    }
+    if (options == null) options = new EmitterOptions();
     this.transform = transform;
     this.options = options;
     this._particles = [];
@@ -20,6 +26,12 @@ class Emitter extends Object {
     this._lastTime = null;
     this._playing = Boolean(options.playOnAwake && options.active);
     if (options.burstCount > 0 && this._playing) this.emit(options.burstCount);
+    if (options.prewarm && this._playing) {
+      var duration = Number(options.duration);
+      var warmDuration = Number.isFinite(duration) ? duration * 1000 : 1000;
+      var warmSteps = Math.min(120, Math.max(1, Math.ceil(warmDuration / (1000 / 60))));
+      for (var i = 0; i < warmSteps; i++) this.update(warmDuration / warmSteps);
+    }
     this._program = null;
     this._buffer = null;
   }
@@ -162,10 +174,8 @@ class Emitter extends Object {
     var aspect = width / height;
     var projection = camera.getProjectionMatrix(aspect);
     var view = camera.getViewMatrix();
-    var matrix = new Float32Array(16);
-    for (var column = 0; column < 4; column++) for (var row = 0; row < 4; row++) {
-      matrix[column * 4 + row] = projection[row] * view[column * 4] + projection[4 + row] * view[column * 4 + 1] + projection[8 + row] * view[column * 4 + 2] + projection[12 + row] * view[column * 4 + 3];
-    }
+    var matrix = mat4.create();
+    mat4.multiply(matrix, projection, view);
     var shape = this._resolveParticleShape(this.options.particleOptions?.shape || "circle");
     var outline = this.options.particleOptions?.outline || { width: 0, color: [0, 0, 0, 1] };
     var outlineWidth = clamp(Number(outline.width) || 0, 0, 1);
@@ -178,7 +188,7 @@ class Emitter extends Object {
       data.push(
         ...particle.position,
         ...(particle.color || [1, 1, 1]),
-        1,
+        Math.max(0, Math.min(1, Number(particle.opacity) || 0)),
         particleSize,
         ...particleOutlineColor,
         clamp(Number(particleOutline.width) || 0, 0, 1),
@@ -203,7 +213,11 @@ class Emitter extends Object {
     gl.uniform4fv(this._outlineColorUniformLocation, new Float32Array(outlineColor));
     gl.uniform1f(this._outlineWidthUniformLocation, outlineWidth);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    var blendMode = String(this.options.particleOptions?.blendMode || this.options.blendMode || "normal").toLowerCase();
+    if (blendMode === "additive") gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    else if (blendMode === "multiply") gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA);
+    else if (blendMode === "screen") gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+    else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.POINTS, 0, this._particles.length);
   }
 }

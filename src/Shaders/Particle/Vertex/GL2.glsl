@@ -10,8 +10,12 @@ uniform float uShape;
 uniform vec4 uOutlineColor;
 uniform float uOutlineWidth;
 out vec4 vColor;
+out vec4 vOutlineColor;
+out float vOutlineWidth;
 void main() {
   gl_Position = uViewProjection * vec4(aPosition, 1.0);
   gl_PointSize = max(1.0, aSize);
   vColor = aColor;
+  vOutlineColor = aOutlineColor;
+  vOutlineWidth = aOutlineWidth;
 }

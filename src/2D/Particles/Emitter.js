@@ -3,7 +3,8 @@ import { EmitterOptions } from "./EmitterOptions.js"
 import { Particle } from "./Particle.js"
 class Emitter extends Renderable {
   constructor(options = new EmitterOptions(), scene = null) {
-    if (options && !options.particleOptions && typeof options === "object") {
+    if (options == null) options = new EmitterOptions();
+    if (typeof options === "string" || (options && !options.particleOptions && typeof options === "object")) {
       scene = options;
       options = new EmitterOptions();
     }
@@ -16,6 +17,12 @@ class Emitter extends Renderable {
     this._playing = Boolean(options.playOnAwake && options.active);
     this.position = [0, 0];
     if (options.burstCount > 0 && this._playing) this.emit(options.burstCount);
+    if (options.prewarm && this._playing) {
+      var duration = Number(options.duration);
+      var warmDuration = Number.isFinite(duration) ? duration * 1000 : 1000;
+      var warmSteps = Math.min(120, Math.max(1, Math.ceil(warmDuration / (1000 / 60))));
+      for (var i = 0; i < warmSteps; i++) this.update(warmDuration / warmSteps);
+    }
   }
   get particles() { return this._particles; }
   get isPlaying() { return this._playing; }

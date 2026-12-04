@@ -13,10 +13,12 @@ class Particle {
     this.lifetime = Math.max(0, this.lifetime);
     this.alive = this.lifetime > 0;
     this.rotation = Number(options.rotation?.start) || 0;
+    this.rotationEnd = Number(options.rotation?.end ?? options.rotation?.start) || 0;
     this.angularVelocity = Number(options.angularVelocity) || 0;
     this.size = Number(options.size?.start) || 0;
     this.opacity = Number(options.opacity?.start ?? 1);
     this.color = [...(options.color?.start || [1, 1, 1])];
+    this.shape = String(options.shape || "circle").toLowerCase();
   }
   update(deltaMs) {
     if (!this.alive || deltaMs <= 0) return;
@@ -33,8 +35,11 @@ class Particle {
       this.velocity[i] *= Math.max(0, 1 - drag * dt);
       this.position[i] += this.velocity[i] * dt;
     }
-    this.rotation += (this.angularVelocity + (Number(options.angularAcceleration) || 0) * dt) * dt;
-    this.size = Math.max(0, lerp(Number(options.size?.start) || 0, Number(options.size?.end) || 0, t) + randomBetween(-Math.abs(Number(options.sizeVariance) || 0), Math.abs(Number(options.sizeVariance) || 0)) * Math.min(1, dt));
+    var endRotation = this.rotationEnd;
+    this.rotation = lerp(Number(options.rotation?.start) || 0, endRotation, t);
+    this.rotation += this.angularVelocity * dt + (Number(options.angularAcceleration) || 0) * dt * dt * 0.5;
+    this.size = Math.max(0, lerp(Number(options.size?.start) || 0, Number(options.size?.end) || 0, t));
+    if (Number(options.sizeVariance) > 0) this.size += randomBetween(-Math.abs(Number(options.sizeVariance) || 0), Math.abs(Number(options.sizeVariance) || 0)) * (1 - t);
     this.opacity = lerp(Number(options.opacity?.start ?? 1), Number(options.opacity?.end ?? 0), t);
     this.color = lerpArray(options.color?.start, options.color?.end, t, 3);
     if (options.collision && this.position[1] > 0 && this.velocity[1] > 0) {
@@ -46,9 +51,15 @@ class Particle {
   draw(ctx) {
     if (!this.alive || !ctx) return;
     var size = this.size;
-    var color = this.options.color?.start;
-    var cssColor = typeof color === "string" ? color : `rgb(${this.color.map(value => Math.round(Math.max(0, Math.min(1, value)) * 255)).join(",")})`;
+    var cssColor = `rgb(${this.color.map(value => Math.round(Math.max(0, Math.min(1, value)) * 255)).join(",")})`;
     ctx.save();
+    var blendModes = {
+      additive: "lighter",
+      multiply: "multiply",
+      screen: "screen",
+      normal: "source-over"
+    };
+    ctx.globalCompositeOperation = blendModes[String(this.options.blendMode || "normal").toLowerCase()] || "source-over";
     ctx.globalAlpha *= Math.max(0, Math.min(1, this.opacity));
     ctx.translate(this.position[0], this.position[1]);
     ctx.rotate(this.rotation * Math.PI / 180);

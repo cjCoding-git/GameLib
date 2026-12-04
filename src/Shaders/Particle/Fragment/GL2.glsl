@@ -1,6 +1,8 @@
 #version 300 es
 precision mediump float;
 in vec4 vColor;
+in vec4 vOutlineColor;
+in float vOutlineWidth;
 out vec4 outColor;
 uniform float uShape;
 uniform vec4 uOutlineColor;
@@ -35,9 +37,9 @@ void main() {
   float mask = shapeMask(uShape, p);
   if (mask <= 0.0) discard;
   vec4 color = vColor;
-  if (uOutlineWidth > 0.0) {
-    float edge = 1.0 - smoothstep(1.0 - uOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));
-    color = mix(color, uOutlineColor, edge * 0.9);
+  if (vOutlineWidth > 0.0) {
+    float edge = 1.0 - smoothstep(1.0 - vOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));
+    color = mix(color, vOutlineColor, edge * 0.9);
   }
   outColor = color;
 }
