@@ -9585,7 +9585,6 @@ ${nodesText}`;
   var ProceduralTerrain_worker_default = 'import { ProceduralTerrain } from "__GAMELIB_TERRAIN_MODULE_URL__";\n\nself.onmessage = event => {\n  try {\n    const { options, chunks: requests } = event.data;\n    const terrain = new ProceduralTerrain(options);\n    const chunks = requests.map(({ chunkX=0, chunkZ=0, lodLevel=0, stitching=null }) =>\n      terrain.generateChunk(chunkX, chunkZ, lodLevel, stitching)\n    );\n    self.postMessage({ chunks });\n  } catch (error) {\n    self.postMessage({ error: error && error.message ? error.message : String(error) });\n  }\n};\n';
 
   // src/3D/Terrain/ProceduralTerrainWorker.js
-  var import_meta = {};
   var TERRAIN_MODULE_URL_TOKEN = "__GAMELIB_TERRAIN_MODULE_URL__";
   function workerOptions(terrain) {
     const biomes = {};
@@ -9664,7 +9663,7 @@ ${nodesText}`;
     });
   }
   function terrainWorkerUrl() {
-    return new URL("./ProceduralTerrain.js", import_meta.url);
+    return new URL("./ProceduralTerrain.js", "bundle://");
   }
   function updateChunksInWorker(terrain, centerX, centerZ, radius = 1) {
     const centerChunkX = Math.floor(centerX / terrain.chunkSize);
