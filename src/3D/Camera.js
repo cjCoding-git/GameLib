@@ -17,6 +17,8 @@ function cross(a, b) {
   ];
 }
 
+const MAX_FIRST_PERSON_PITCH = 85 * Math.PI / 180;
+
 class Camera {
   constructor(fovDegrees=45, near=0.1, far=100.0) {
     this.transform = new Transform(new Position(0, 0, 0));
@@ -90,7 +92,7 @@ class Camera {
       Math.sin(pitch),
       -Math.cos(yaw) * cosPitch
     ]);
-    var right = normalize([Math.cos(yaw), 0, -Math.sin(yaw)]);
+    var right = normalize(cross(forward, [0, 1, 0]));
     var axis = direction === "forward" || direction === "backward" ? forward : right;
     var sign = direction === "forward" || direction === "right" ? 1 : -1;
     var distance = sign * speed * deltaTime;
@@ -127,13 +129,15 @@ class FirstPersonCameraControl {
     this.sensitivity = options.sensitivity ?? 0.002;
     this.smoothing = options.smoothing ?? 12;
     this.requirePointerLock = options.requirePointerLock ?? true;
-    this.minPitch = options.minPitch ?? -Math.PI / 2 + 0.05;
-    this.maxPitch = options.maxPitch ?? Math.PI / 2 - 0.05;
+    this.minPitch = options.minPitch ?? -MAX_FIRST_PERSON_PITCH;
+    this.maxPitch = options.maxPitch ?? MAX_FIRST_PERSON_PITCH;
     this.moveSpeed = options.moveSpeed ?? 5;
     this.moveWithKeyboard = options.moveWithKeyboard ?? true;
-    this.moveOnGround = options.moveOnGround ?? true;
+    this.moveOnGround = options.moveOnGround ?? false;
     this.yaw = camera.transform.rotation.y;
-    this.pitch = camera.transform.rotation.x;
+    if (this.minPitch > this.maxPitch) throw new RangeError("First-person minPitch must not exceed maxPitch.");
+    this.pitch = Math.max(this.minPitch, Math.min(this.maxPitch, camera.transform.rotation.x));
+    camera.transform.rotation.x = this.pitch;
     this.targetYaw = this.yaw;
     this.targetPitch = this.pitch;
     this._pressedKeys = new Set();
@@ -145,8 +149,13 @@ class FirstPersonCameraControl {
     if (options.sensitivity != null) this.sensitivity = options.sensitivity;
     if (options.smoothing != null) this.smoothing = options.smoothing;
     if (options.requirePointerLock != null) this.requirePointerLock = options.requirePointerLock;
-    if (options.minPitch != null) this.minPitch = options.minPitch;
-    if (options.maxPitch != null) this.maxPitch = options.maxPitch;
+    var minPitch = options.minPitch ?? this.minPitch;
+    var maxPitch = options.maxPitch ?? this.maxPitch;
+    if (minPitch > maxPitch) throw new RangeError("First-person minPitch must not exceed maxPitch.");
+    this.minPitch = minPitch;
+    this.maxPitch = maxPitch;
+    this.pitch = Math.max(this.minPitch, Math.min(this.maxPitch, this.pitch));
+    this.targetPitch = Math.max(this.minPitch, Math.min(this.maxPitch, this.targetPitch));
     if (options.moveSpeed != null) this.moveSpeed = options.moveSpeed;
     if (options.moveWithKeyboard != null) this.moveWithKeyboard = options.moveWithKeyboard;
     if (options.moveOnGround != null) this.moveOnGround = options.moveOnGround;
@@ -193,10 +202,10 @@ class FirstPersonCameraControl {
     return normalize(direction);
   }
   getRightDirection() {
-    return normalize(cross(this.getForwardDirection(false), [0, 1, 0]).map(function(value) { return -value; }));
+    return normalize(cross(this.getForwardDirection(false), [0, 1, 0]));
   }
   move(forward=0, right=0, up=0) {
-    var forwardDirection = this.getForwardDirection(false);
+    var forwardDirection = this.getForwardDirection();
     var rightDirection = this.getRightDirection();
     this.camera.transform.translate(
       forwardDirection[0] * forward + rightDirection[0] * right,

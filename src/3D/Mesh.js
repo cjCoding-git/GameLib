@@ -10,6 +10,7 @@ class Mesh extends Object {
     this.buffers = {};
   }
   setup() {
+    if (this._disposed) return;
     var webgl = this._gl;
     var program = this.material.ensureProgram(this._gameLib);
     if (program) {
@@ -24,7 +25,9 @@ class Mesh extends Object {
     this.buffers.uv = webgl.createBuffer();
     webgl.bindBuffer(webgl.ARRAY_BUFFER, this.buffers.uv);
     webgl.bufferData(webgl.ARRAY_BUFFER, new Float32Array(this.geometry.uv || []), webgl.STATIC_DRAW);
-    var colors = this.material.getVertexColors ? this.material.getVertexColors(this.geometry) : new Float32Array([]);
+    var colors = this.geometry.colors
+      ? new Float32Array(this.geometry.colors)
+      : this.material.getVertexColors ? this.material.getVertexColors(this.geometry) : new Float32Array([]);
     this.buffers.color = webgl.createBuffer();
     webgl.bindBuffer(webgl.ARRAY_BUFFER, this.buffers.color);
     webgl.bufferData(webgl.ARRAY_BUFFER, colors, webgl.STATIC_DRAW);
@@ -32,6 +35,23 @@ class Mesh extends Object {
     webgl.bindBuffer(webgl.ELEMENT_ARRAY_BUFFER, this.buffers.indices);
     webgl.bufferData(webgl.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.geometry.indices), webgl.STATIC_DRAW);
     this.indexCount = this.geometry.indices.length;
+  }
+  dispose() {
+    if (this._disposed) return;
+    var webgl = this._gl;
+    if (webgl && typeof webgl.deleteBuffer === "function") {
+      for (var buffer of globalThis.Object.values(this.buffers)) {
+        if (buffer) webgl.deleteBuffer(buffer);
+      }
+    }
+    this.buffers = {};
+    this.indexCount = 0;
+    this._disposed = true;
+    if (this.group && this.id != null) this.group.removeObject(this.id);
+    if (this._gameLib && this.id != null && typeof this._gameLib.removeObject === "function") {
+      this._gameLib.removeObject(this.id);
+    }
+    if (typeof this.onDispose === "function") this.onDispose();
   }
   draw(camera) {
     var webgl = this._gl;

@@ -1,4 +1,12 @@
 function workerOptions(terrain) {
+  const biomes = {};
+  for (const [name, config] of terrain.biomeRegistry) {
+    if (name === terrain.landscape && typeof config.heightFn === "function") {
+      throw new Error(`Biome "${name}" uses a custom heightFn and cannot be generated in a Web Worker.`);
+    }
+    const { heightFn, ...workerConfig } = config;
+    biomes[name] = workerConfig;
+  }
   return {
     seed: terrain.seed,
     scale: terrain.scale,
@@ -9,8 +17,19 @@ function workerOptions(terrain) {
     lodDistances: terrain.lodDistances,
     lodSegments: terrain.lodSegments,
     landscape: terrain.landscape,
+    biomes,
+    lodLevels: terrain.lodLevels,
     materials: terrain.materials,
+    palette: terrain.palette,
+    elevationThresholds: terrain.elevationThresholds,
+    waterLevel: terrain.waterLevel,
+    water: terrain.water,
+    noiseMode: terrain.noiseMode,
+    domainWarp: terrain.domainWarp,
+    terrace: terrain.terrace,
+    macroBasin: terrain.macroBasin,
     spawnRules: terrain.spawnRules,
+    spawnDensity: terrain.spawnDensity,
     spawnScale: terrain.spawnScale,
     spawnLocations: terrain.spawnLocations
   };
@@ -51,9 +70,17 @@ function runWorker(workerUrl, options, chunks) {
 
 function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
   const key = chunkX + ":" + chunkZ;
-  return runWorker(new URL("./ProceduralTerrain.worker.js", import.meta.url), workerOptions(terrain), [{ chunkX, chunkZ, lodLevel }])
+  const stitching = terrain._stitchEdgesFromNeighbors(chunkX, chunkZ, lodLevel);
+  let options;
+  try {
+    options = workerOptions(terrain);
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  return runWorker(new URL("./ProceduralTerrain.worker.js", import.meta.url), options, [{ chunkX, chunkZ, lodLevel, stitching }])
     .then(chunks => {
       const chunk = chunks[0];
+      terrain.chunks.get(key)?.mesh?.dispose();
       terrain.chunks.set(key, chunk);
       return chunk;
     });
@@ -62,18 +89,51 @@ function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
 function updateChunksInWorker(terrain, centerX, centerZ, radius=1) {
   const centerChunkX = Math.floor(centerX / terrain.chunkSize);
   const centerChunkZ = Math.floor(centerZ / terrain.chunkSize);
-  const chunks = [];
+  const desired = new Map();
   for (let z = centerChunkZ - radius; z <= centerChunkZ + radius; z++) {
     for (let x = centerChunkX - radius; x <= centerChunkX + radius; x++) {
       const chunkCenterX = (x + 0.5) * terrain.chunkSize;
       const chunkCenterZ = (z + 0.5) * terrain.chunkSize;
       const distance = Math.hypot(centerX - chunkCenterX, centerZ - chunkCenterZ);
-      chunks.push({ chunkX: x, chunkZ: z, lodLevel: terrain.getLODLevel(distance) });
+      desired.set(x + ":" + z, { x, z, lodLevel: terrain.getLODLevel(distance) });
     }
   }
-  return runWorker(new URL("./ProceduralTerrain.worker.js", import.meta.url), workerOptions(terrain), chunks)
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const entry of desired.values()) {
+      for (const [dx, dz] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+        const neighbor = desired.get((entry.x + dx) + ":" + (entry.z + dz));
+        if (!neighbor) continue;
+        if (entry.lodLevel > neighbor.lodLevel + 1) { entry.lodLevel = neighbor.lodLevel + 1; changed = true; }
+        if (neighbor.lodLevel > entry.lodLevel + 1) { neighbor.lodLevel = entry.lodLevel + 1; changed = true; }
+      }
+    }
+  }
+  const chunks = [];
+  for (const entry of desired.values()) {
+    const stitchEdges = {}, edgeSegments = {};
+    for (const [name, dx, dz] of [["north", 0, -1], ["east", 1, 0], ["south", 0, 1], ["west", -1, 0]]) {
+      const neighbor = desired.get((entry.x + dx) + ":" + (entry.z + dz));
+      if (neighbor && neighbor.lodLevel > entry.lodLevel) {
+        stitchEdges[name] = true;
+        edgeSegments[name] = terrain._getSegments(neighbor.lodLevel);
+      }
+    }
+    chunks.push({ chunkX: entry.x, chunkZ: entry.z, lodLevel: entry.lodLevel, stitching: { stitchEdges, edgeSegments } });
+  }
+  let options;
+  try {
+    options = workerOptions(terrain);
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  return runWorker(new URL("./ProceduralTerrain.worker.js", import.meta.url), options, chunks)
     .then(generated => {
-      for (const chunk of generated) terrain.chunks.set(chunk.key, chunk);
+      for (const chunk of generated) {
+        terrain.chunks.get(chunk.key)?.mesh?.dispose();
+        terrain.chunks.set(chunk.key, chunk);
+      }
       return generated;
     });
 }
