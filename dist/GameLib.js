@@ -9581,10 +9581,169 @@ ${nodesText}`;
   var LandscapeGenerator2 = class extends ProceduralTerrain2 {
   };
 
+  // src/3D/Terrain/ProceduralTerrainWorker.js
+  var import_meta = {};
+  function workerOptions(terrain) {
+    const biomes = {};
+    for (const [name, config] of terrain.biomeRegistry) {
+      if (name === terrain.landscape && typeof config.heightFn === "function") {
+        throw new Error(`Biome "${name}" uses a custom heightFn and cannot be generated in a Web Worker.`);
+      }
+      const { heightFn, ...workerConfig } = config;
+      biomes[name] = workerConfig;
+    }
+    return {
+      seed: terrain.seed,
+      scale: terrain.scale,
+      heightScale: terrain.heightScale,
+      octaves: terrain.octaves,
+      chunkSize: terrain.chunkSize,
+      segmentSize: terrain.segmentSize,
+      lodDistances: terrain.lodDistances,
+      lodSegments: terrain.lodSegments,
+      landscape: terrain.landscape,
+      biomes,
+      lodLevels: terrain.lodLevels,
+      materials: terrain.materials,
+      palette: terrain.palette,
+      elevationThresholds: terrain.elevationThresholds,
+      waterLevel: terrain.waterLevel,
+      water: terrain.water,
+      noiseMode: terrain.noiseMode,
+      domainWarp: terrain.domainWarp,
+      terrace: terrain.terrace,
+      macroBasin: terrain.macroBasin,
+      spawnRules: terrain.spawnRules,
+      spawnDensity: terrain.spawnDensity,
+      spawnScale: terrain.spawnScale,
+      spawnLocations: terrain.spawnLocations
+    };
+  }
+  function runWorker(workerUrl, options, chunks) {
+    if (typeof Worker !== "function") {
+      return Promise.reject(new Error("Terrain worker generation requires browser module Worker support."));
+    }
+    return new Promise((resolve, reject) => {
+      var worker;
+      try {
+        worker = new Worker(workerUrl, { type: "module" });
+      } catch (error) {
+        reject(error);
+        return;
+      }
+      var finish = (callback, value) => {
+        worker.terminate();
+        callback(value);
+      };
+      worker.onmessage = (event) => {
+        if (event.data && event.data.error) finish(reject, new Error(event.data.error));
+        else finish(resolve, event.data.chunks);
+      };
+      worker.onerror = (event) => {
+        event.preventDefault?.();
+        finish(reject, new Error(event.message || "Terrain worker failed."));
+      };
+      worker.onmessageerror = () => finish(reject, new Error("Could not read the terrain worker response."));
+      try {
+        worker.postMessage({ options, chunks });
+      } catch (error) {
+        finish(reject, error);
+      }
+    });
+  }
+  function updateChunksInWorker(terrain, centerX, centerZ, radius = 1) {
+    const centerChunkX = Math.floor(centerX / terrain.chunkSize);
+    const centerChunkZ = Math.floor(centerZ / terrain.chunkSize);
+    const desired = /* @__PURE__ */ new Map();
+    for (let z = centerChunkZ - radius; z <= centerChunkZ + radius; z++) {
+      for (let x = centerChunkX - radius; x <= centerChunkX + radius; x++) {
+        const chunkCenterX = (x + 0.5) * terrain.chunkSize;
+        const chunkCenterZ = (z + 0.5) * terrain.chunkSize;
+        const distance = Math.hypot(centerX - chunkCenterX, centerZ - chunkCenterZ);
+        desired.set(x + ":" + z, { x, z, lodLevel: terrain.getLODLevel(distance) });
+      }
+    }
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const entry of desired.values()) {
+        for (const [dx, dz] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+          const neighbor = desired.get(entry.x + dx + ":" + (entry.z + dz));
+          if (!neighbor) continue;
+          if (entry.lodLevel > neighbor.lodLevel + 1) {
+            entry.lodLevel = neighbor.lodLevel + 1;
+            changed = true;
+          }
+          if (neighbor.lodLevel > entry.lodLevel + 1) {
+            neighbor.lodLevel = entry.lodLevel + 1;
+            changed = true;
+          }
+        }
+      }
+    }
+    const chunks = [];
+    for (const entry of desired.values()) {
+      const stitchEdges = {}, edgeSegments = {};
+      for (const [name, dx, dz] of [["north", 0, -1], ["east", 1, 0], ["south", 0, 1], ["west", -1, 0]]) {
+        const neighbor = desired.get(entry.x + dx + ":" + (entry.z + dz));
+        if (neighbor && neighbor.lodLevel > entry.lodLevel) {
+          stitchEdges[name] = true;
+          edgeSegments[name] = terrain._getSegments(neighbor.lodLevel);
+        }
+      }
+      chunks.push({ chunkX: entry.x, chunkZ: entry.z, lodLevel: entry.lodLevel, stitching: { stitchEdges, edgeSegments } });
+    }
+    let options;
+    try {
+      options = workerOptions(terrain);
+    } catch (error) {
+      return Promise.reject(error);
+    }
+    return runWorker(new URL("./ProceduralTerrain.worker.js", import_meta.url), options, chunks).then((generated) => {
+      for (const chunk of generated) {
+        terrain.chunks.get(chunk.key)?.mesh?.dispose();
+        terrain.chunks.set(chunk.key, chunk);
+      }
+      return generated;
+    });
+  }
+
+  // src/3D/Terrain/ProceduralTerrainStreamWorker.js
+  async function streamTerrainInWorker(terrain, gameLib, scene, position, radius = 1) {
+    const x = position && Number(position.x);
+    const z = position && Number(position.z);
+    if (!terrain || typeof terrain.generateChunkMesh !== "function") {
+      throw new TypeError("streamTerrainInWorker requires a ProceduralTerrain instance.");
+    }
+    if (!gameLib || typeof gameLib.addObject !== "function") {
+      throw new TypeError("streamTerrainInWorker requires a GameLib instance.");
+    }
+    if (!Number.isFinite(x) || !Number.isFinite(z)) {
+      throw new TypeError("streamTerrainInWorker position must contain finite x and z values.");
+    }
+    if (!Number.isInteger(radius) || radius < 0) {
+      throw new TypeError("streamTerrainInWorker radius must be a non-negative integer.");
+    }
+    const chunks = await updateChunksInWorker(terrain, x, z, radius);
+    const activeKeys = new Set(chunks.map((chunk) => chunk.key));
+    for (const chunk of chunks) {
+      if (chunk.mesh && (chunk.mesh._disposed || chunk.mesh.scene !== scene)) chunk.mesh.dispose();
+      if (!chunk.mesh) {
+        terrain.generateChunkMesh(gameLib, scene, chunk.chunkX, chunk.chunkZ, { lodLevel: chunk.lodLevel });
+      }
+      terrain.streamedChunks.set(chunk.key, chunk);
+    }
+    for (const key2 of terrain.streamedChunks.keys()) {
+      if (!activeKeys.has(key2)) terrain.unloadChunk(...key2.split(":").map(Number));
+    }
+    return chunks.map((chunk) => chunk.mesh);
+  }
+
   // src/3D/Terrain/index.js
   var Terrain2 = class {
     static ProceduralTerrain = ProceduralTerrain2;
     static LandscapeGenerator = LandscapeGenerator2;
+    static streamInWorker = streamTerrainInWorker;
   };
 
   // src/3D/index.js
