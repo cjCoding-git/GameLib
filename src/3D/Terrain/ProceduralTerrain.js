@@ -9,6 +9,8 @@ class ProceduralTerrain {
     this.octaves = options.octaves ?? 5;
     this.chunkSize = options.chunkSize ?? 32;
     this.segmentSize = options.segmentSize ?? options.segments ?? 32;
+    this.lodDistances = options.lodDistances || [this.chunkSize * 1.5, this.chunkSize * 3, this.chunkSize * 6];
+    this.lodSegments = options.lodSegments || [Math.max(this.segmentSize * 2, 64), this.segmentSize, Math.max(1, Math.floor(this.segmentSize / 2)), Math.max(1, Math.floor(this.segmentSize / 4))];
     this.landscape = options.landscape || options.biome || "terrain";
     this.noise = options.noise || new GameLibCore.ProceduralNoise(this.seed);
     this.featureGenerator = options.featureGenerator || options.features || null;
@@ -19,13 +21,15 @@ class ProceduralTerrain {
     this.chunks = new Map();
   }
   configure(options={}) {
-    if (options.seed != null) { this.seed = options.seed; this.noise = new GameLibCore.ProceduralNoise(this.seed); this.chunks.clear(); }
+    if (options.seed != null) { this.seed = options.seed; this.noise = new GameLibCore.ProceduralNoise(this.seed); }
     if (options.scale != null) this.scale = options.scale;
     if (options.heightScale != null) this.heightScale = options.heightScale;
     if (options.octaves != null) this.octaves = options.octaves;
     if (options.chunkSize != null) this.chunkSize = options.chunkSize;
     if (options.segmentSize != null) this.segmentSize = options.segmentSize;
     if (options.segments != null) this.segmentSize = options.segments;
+    if (options.lodDistances != null) this.lodDistances = options.lodDistances;
+    if (options.lodSegments != null) this.lodSegments = options.lodSegments;
     if (options.landscape != null) this.landscape = options.landscape;
     if (options.biome != null) this.landscape = options.biome;
     if (options.featureGenerator != null) this.featureGenerator = options.featureGenerator;
@@ -54,6 +58,24 @@ class ProceduralTerrain {
   setSpawnLocations(locations) { this.spawnLocations = locations || null; this.chunks.clear(); return this; }
   setSpawnWhere(locations) { return this.setSpawnLocations(locations); }
   setFeatureGenerator(generator) { this.featureGenerator = generator || null; this.chunks.clear(); return this; }
+  setLODOptions({ distances=this.lodDistances, segments=this.lodSegments }={}) {
+    this.lodDistances = distances;
+    this.lodSegments = segments;
+    this.chunks.clear();
+    return this;
+  }
+  getLODLevel(distance) {
+    for (var level = 0; level < this.lodDistances.length; level++) {
+      if (distance <= this.lodDistances[level]) return level;
+    }
+    return this.lodDistances.length;
+  }
+  getLODForPosition(x, z) {
+    var centerChunkX = Math.floor(x / this.chunkSize), centerChunkZ = Math.floor(z / this.chunkSize);
+    var dx = x - (centerChunkX + 0.5) * this.chunkSize;
+    var dz = z - (centerChunkZ + 0.5) * this.chunkSize;
+    return this.getLODLevel(Math.sqrt(dx * dx + dz * dz));
+  }
   getHeight(x, z) {
     var broad = this.noise.fbm(x * this.scale, z * this.scale, this.octaves);
     var value = broad * 2 - 1;
@@ -106,10 +128,12 @@ class ProceduralTerrain {
     }
     return true;
   }
-  generateChunk(chunkX=0, chunkZ=0) {
+  generateChunk(chunkX=0, chunkZ=0, lodLevel=0) {
     var key = chunkX + ":" + chunkZ;
-    if (this.chunks.has(key)) return this.chunks.get(key);
-    var segments = Math.max(1, Math.floor(this.segmentSize));
+    var level = Math.max(0, Math.floor(lodLevel));
+    var segments = Math.max(1, Math.floor(this.lodSegments[level] ?? this.segmentSize / Math.pow(2, level)));
+    var cached = this.chunks.get(key);
+    if (cached && cached.lodLevel === level && cached.segments === segments) return cached;
     var positions = [], normals = [], uv = [], indices = [], colors = [];
     var originX = chunkX * this.chunkSize, originZ = chunkZ * this.chunkSize;
     for (var z = 0; z <= segments; z++) {
@@ -123,10 +147,9 @@ class ProceduralTerrain {
         var material = this.getMaterial(biome);
         if (Array.isArray(material) && material.length >= 3) colors.push(material[0] ?? 1, material[1] ?? 1, material[2] ?? 1, material[3] ?? 1);
         else colors.push(1, 1, 1, 1);
-        var left = this.getHeight(worldX - this.chunkSize / segments, worldZ);
-        var right = this.getHeight(worldX + this.chunkSize / segments, worldZ);
-        var back = this.getHeight(worldX, worldZ - this.chunkSize / segments);
-        var front = this.getHeight(worldX, worldZ + this.chunkSize / segments);
+        var spacing = this.chunkSize / segments;
+        var left = this.getHeight(worldX - spacing, worldZ), right = this.getHeight(worldX + spacing, worldZ);
+        var back = this.getHeight(worldX, worldZ - spacing), front = this.getHeight(worldX, worldZ + spacing);
         var nx = left - right, nz = back - front, ny = 2;
         var length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
         normals.push(nx / length, ny / length, nz / length);
@@ -149,15 +172,15 @@ class ProceduralTerrain {
       else if (!feature && this._spawnAllows(biome, worldX, worldZ) && biome === "grass" && this.noise.hash(Math.floor(worldX), Math.floor(worldZ)) > 0.985) features.push({ type: "tree", x: worldX, y, z: worldZ });
       else if (!feature && this._spawnAllows(biome, worldX, worldZ) && biome === "water" && this.noise.hash(Math.floor(worldX + 17), Math.floor(worldZ + 31)) > 0.994) features.push({ type: "river", x: worldX, y, z: worldZ });
     }
-    var chunk = { key, chunkX, chunkZ, originX, originZ, positions, normals, uv, colors, indices, features, geometry: { positions, normals, uv, colors, indices } };
+    var chunk = { key, chunkX, chunkZ, originX, originZ, lodLevel: level, segments, positions, normals, uv, colors, indices, features, geometry: { positions, normals, uv, colors, indices } };
     this.chunks.set(key, chunk);
     return chunk;
   }
-  generate(chunkX=0, chunkZ=0) { return this.generateChunk(chunkX, chunkZ).geometry; }
-  generateGrid(chunkX=0, chunkZ=0) { return this.generateChunk(chunkX, chunkZ).geometry; }
-  createChunkMesh(gameLib, scene, chunkX=0, chunkZ=0, material) {
+  generate(chunkX=0, chunkZ=0, lodLevel=0) { return this.generateChunk(chunkX, chunkZ, lodLevel).geometry; }
+  generateGrid(chunkX=0, chunkZ=0, lodLevel=0) { return this.generateChunk(chunkX, chunkZ, lodLevel).geometry; }
+  createChunkMesh(gameLib, scene, chunkX=0, chunkZ=0, material, lodLevel=0) {
     if (!material) throw new GameLibCore.Error("ProceduralTerrain.createChunkMesh requires a Material.");
-    var chunk = this.generateChunk(chunkX, chunkZ);
+    var chunk = this.generateChunk(chunkX, chunkZ, lodLevel);
     var mesh = new Mesh(gameLib, scene, chunk.geometry, material);
     chunk.mesh = mesh;
     return mesh;
@@ -165,7 +188,12 @@ class ProceduralTerrain {
   updateChunks(centerX, centerZ, radius=1) {
     var centerChunkX = Math.floor(centerX / this.chunkSize), centerChunkZ = Math.floor(centerZ / this.chunkSize);
     var chunks = [];
-    for (var z = centerChunkZ - radius; z <= centerChunkZ + radius; z++) for (var x = centerChunkX - radius; x <= centerChunkX + radius; x++) chunks.push(this.generateChunk(x, z));
+    for (var z = centerChunkZ - radius; z <= centerChunkZ + radius; z++) for (var x = centerChunkX - radius; x <= centerChunkX + radius; x++) {
+      var chunkCenterX = (x + 0.5) * this.chunkSize, chunkCenterZ = (z + 0.5) * this.chunkSize;
+      var dx = centerX - chunkCenterX, dz = centerZ - chunkCenterZ;
+      var lodLevel = this.getLODLevel(Math.sqrt(dx * dx + dz * dz));
+      chunks.push(this.generateChunk(x, z, lodLevel));
+    }
     return chunks;
   }
   unloadChunk(chunkX, chunkZ) {
