@@ -1923,6 +1923,43 @@
     static GlobalHooks = GlobalHooks;
   };
 
+  // src/Core/ProceduralNoise.js
+  var ProceduralNoise = class {
+    constructor(seed = 0) {
+      this.seed = Number(seed) || 0;
+    }
+    hash(x, y = 0) {
+      var value = Math.imul(x ^ x >>> 16 ^ this.seed, 374761393);
+      value = Math.imul(value ^ value >>> 13 ^ y, 1274126177);
+      value ^= value >>> 16;
+      return (value >>> 0) / 4294967295;
+    }
+    smooth(t) {
+      return t * t * (3 - 2 * t);
+    }
+    valueNoise(x, y = 0) {
+      var x0 = Math.floor(x), y0 = Math.floor(y);
+      var tx = this.smooth(x - x0), ty = this.smooth(y - y0);
+      var a = this.hash(x0, y0), b = this.hash(x0 + 1, y0);
+      var c = this.hash(x0, y0 + 1), d = this.hash(x0 + 1, y0 + 1);
+      var top = a + (b - a) * tx, bottom = c + (d - c) * tx;
+      return top + (bottom - top) * ty;
+    }
+    fbm(x, y = 0, octaves = 4, lacunarity = 2, persistence = 0.5) {
+      var result = 0, amplitude = 1, frequency = 1, total = 0;
+      for (var i2 = 0; i2 < octaves; i2++) {
+        result += this.valueNoise(x * frequency, y * frequency) * amplitude;
+        total += amplitude;
+        amplitude *= persistence;
+        frequency *= lacunarity;
+      }
+      return total ? result / total : 0;
+    }
+    range(x, y = 0, octaves = 4) {
+      return this.fbm(x, y, octaves) * 2 - 1;
+    }
+  };
+
   // src/Core/index.js
   var GameLibCore2 = class {
     constructor() {
@@ -1940,6 +1977,7 @@
     static AssetManager = AssetManager;
     static Matrix = Matrix;
     static Analytics = Analytics;
+    static ProceduralNoise = ProceduralNoise;
   };
 
   // src/2D/Coord.js
@@ -3438,6 +3476,8 @@
       this.collision = false;
       this.restitution = 0;
       this.friction = 0;
+      this.shape = "circle";
+      this.updateOptions = null;
     }
   };
 
@@ -3493,10 +3533,12 @@
       this.lifetime = Math.max(0, this.lifetime);
       this.alive = this.lifetime > 0;
       this.rotation = Number(options.rotation?.start) || 0;
+      this.rotationEnd = Number(options.rotation?.end ?? options.rotation?.start) || 0;
       this.angularVelocity = Number(options.angularVelocity) || 0;
       this.size = Number(options.size?.start) || 0;
       this.opacity = Number(options.opacity?.start ?? 1);
       this.color = [...options.color?.start || [1, 1, 1]];
+      this.shape = String(options.shape || "circle").toLowerCase();
     }
     update(deltaMs) {
       if (!this.alive || deltaMs <= 0) return;
@@ -3513,8 +3555,11 @@
         this.velocity[i2] *= Math.max(0, 1 - drag * dt);
         this.position[i2] += this.velocity[i2] * dt;
       }
-      this.rotation += (this.angularVelocity + (Number(options.angularAcceleration) || 0) * dt) * dt;
-      this.size = Math.max(0, lerp(Number(options.size?.start) || 0, Number(options.size?.end) || 0, t) + randomBetween(-Math.abs(Number(options.sizeVariance) || 0), Math.abs(Number(options.sizeVariance) || 0)) * Math.min(1, dt));
+      var endRotation = this.rotationEnd;
+      this.rotation = lerp(Number(options.rotation?.start) || 0, endRotation, t);
+      this.rotation += this.angularVelocity * dt + (Number(options.angularAcceleration) || 0) * dt * dt * 0.5;
+      this.size = Math.max(0, lerp(Number(options.size?.start) || 0, Number(options.size?.end) || 0, t));
+      if (Number(options.sizeVariance) > 0) this.size += randomBetween(-Math.abs(Number(options.sizeVariance) || 0), Math.abs(Number(options.sizeVariance) || 0)) * (1 - t);
       this.opacity = lerp(Number(options.opacity?.start ?? 1), Number(options.opacity?.end ?? 0), t);
       this.color = lerpArray(options.color?.start, options.color?.end, t, 3);
       if (options.collision && this.position[1] > 0 && this.velocity[1] > 0) {
@@ -3526,9 +3571,15 @@
     draw(ctx) {
       if (!this.alive || !ctx) return;
       var size = this.size;
-      var color = this.options.color?.start;
-      var cssColor = typeof color === "string" ? color : `rgb(${this.color.map((value) => Math.round(Math.max(0, Math.min(1, value)) * 255)).join(",")})`;
+      var cssColor = `rgb(${this.color.map((value) => Math.round(Math.max(0, Math.min(1, value)) * 255)).join(",")})`;
       ctx.save();
+      var blendModes = {
+        additive: "lighter",
+        multiply: "multiply",
+        screen: "screen",
+        normal: "source-over"
+      };
+      ctx.globalCompositeOperation = blendModes[String(this.options.blendMode || "normal").toLowerCase()] || "source-over";
       ctx.globalAlpha *= Math.max(0, Math.min(1, this.opacity));
       ctx.translate(this.position[0], this.position[1]);
       ctx.rotate(this.rotation * Math.PI / 180);
@@ -3551,7 +3602,8 @@
   // src/2D/Particles/Emitter.js
   var Emitter = class extends Renderable {
     constructor(options = new EmitterOptions(), scene = null) {
-      if (options && !options.particleOptions && typeof options === "object") {
+      if (options == null) options = new EmitterOptions();
+      if (typeof options === "string" || options && !options.particleOptions && typeof options === "object") {
         scene = options;
         options = new EmitterOptions();
       }
@@ -3564,6 +3616,12 @@
       this._playing = Boolean(options.playOnAwake && options.active);
       this.position = [0, 0];
       if (options.burstCount > 0 && this._playing) this.emit(options.burstCount);
+      if (options.prewarm && this._playing) {
+        var duration = Number(options.duration);
+        var warmDuration = Number.isFinite(duration) ? duration * 1e3 : 1e3;
+        var warmSteps = Math.min(120, Math.max(1, Math.ceil(warmDuration / (1e3 / 60))));
+        for (var i2 = 0; i2 < warmSteps; i2++) this.update(warmDuration / warmSteps);
+      }
     }
     get particles() {
       return this._particles;
@@ -3683,6 +3741,76 @@
     static EmitterOptions = EmitterOptions;
   };
 
+  // src/2D/Terrain/ProceduralTerrain.js
+  var ProceduralTerrain = class {
+    constructor(options = {}) {
+      this.seed = options.seed ?? 0;
+      this.scale = options.scale ?? 0.08;
+      this.octaves = options.octaves ?? 5;
+      this.heightScale = options.heightScale ?? 1;
+      this.landscape = options.landscape || options.biome || "terrain";
+      this.noise = options.noise || new GameLibCore2.ProceduralNoise(this.seed);
+      this.featureGenerator = options.featureGenerator || options.features || null;
+    }
+    getHeight(x, y = 0) {
+      var broad = this.noise.fbm(x * this.scale, y * this.scale, this.octaves);
+      var value = broad * 2 - 1;
+      if (this.landscape === "mountains") value = value * value * (value < 0 ? -1 : 1) * 1.5;
+      if (this.landscape === "plains") value *= 0.35;
+      if (this.landscape === "desert") value = broad * 0.6 - 0.15;
+      return value * this.heightScale;
+    }
+    getBiome(x, y = 0) {
+      var height = this.getHeight(x, y);
+      if (height < -0.2) return "water";
+      if (height < 0) return "sand";
+      if (height > 0.65) return "snow";
+      if (height > 0.4) return "rock";
+      return "grass";
+    }
+    generateChunk(chunkX = 0, chunkY = 0, width = 16, height = 16) {
+      var originX = chunkX * width, originY = chunkY * height;
+      var cells = [];
+      var features = [];
+      for (var y = 0; y < height; y++) {
+        var row = [];
+        for (var x = 0; x < width; x++) {
+          var worldX = originX + x, worldY = originY + y;
+          var elevation = this.getHeight(worldX, worldY);
+          var biome = this.getBiome(worldX, worldY);
+          row.push({ x: worldX, y: worldY, height: elevation, biome });
+          if (this.featureGenerator) {
+            var feature = this.featureGenerator(worldX, worldY, elevation, biome);
+            if (feature) features.push(feature);
+          } else if (biome === "grass" && this.noise.hash(worldX, worldY) > 0.985) {
+            features.push({ type: "tree", x: worldX, y: worldY });
+          } else if (biome === "water" && this.noise.hash(worldX + 17, worldY + 31) > 0.994) {
+            features.push({ type: "river", x: worldX, y: worldY });
+          }
+        }
+        cells.push(row);
+      }
+      return { chunkX, chunkY, originX, originY, width, height, cells, features };
+    }
+    generate(width = 16, height = 16, originX = 0, originY = 0) {
+      return this.generateChunk(Math.floor(originX / width), Math.floor(originY / height), width, height);
+    }
+    generateGrid(width = 16, height = 16, originX = 0, originY = 0) {
+      return this.generate(width, height, originX, originY).cells;
+    }
+    getTile(x, y) {
+      return { x, y, height: this.getHeight(x, y), biome: this.getBiome(x, y) };
+    }
+  };
+  var LandscapeGenerator = class extends ProceduralTerrain {
+  };
+
+  // src/2D/Terrain/index.js
+  var Terrain = class {
+    static ProceduralTerrain = ProceduralTerrain;
+    static LandscapeGenerator = LandscapeGenerator;
+  };
+
   // src/2D/index.js
   var GameLib2D2 = class {
     constructor() {
@@ -3704,6 +3832,9 @@
     static CircleCollider = CircleCollider;
     static PhysicsMaterial = PhysicsMaterial;
     static Particles = Particles;
+    static ProceduralTerrain = ProceduralTerrain;
+    static LandscapeGenerator = LandscapeGenerator;
+    static Terrain = Terrain;
   };
 
   // src/3D/Utils/ModelConverters.js
@@ -5803,6 +5934,7 @@ ${nodesText}`;
         this._uiRenderer.addObject(this._uiLoading);
         this._listeners = {};
         this._skybox = null;
+        this._fog = null;
         this._lastTimestamp = GameLibCore2.Utils.getPreciseTimestamp();
         this._lastTimestampMS = Date.now();
         this._deltaTime = 0;
@@ -5830,6 +5962,30 @@ ${nodesText}`;
     }
     setSkybox(skybox) {
       this._skybox = skybox;
+    }
+    setFog(fogOrMode, options = {}) {
+      if (fogOrMode && typeof fogOrMode.apply === "function") {
+        this._fog = fogOrMode;
+      } else if (typeof fogOrMode === "object" && fogOrMode !== null) {
+        var FogClass = GameLib3D.Fog;
+        this._fog = new FogClass(fogOrMode.mode, fogOrMode);
+      } else {
+        var FogClass = GameLib3D.Fog;
+        this._fog = new FogClass(fogOrMode, options);
+      }
+      return this._fog;
+    }
+    getFog() {
+      return this._fog;
+    }
+    enableFog(fogOrMode, options = {}) {
+      var fog = this.setFog(fogOrMode || "objects", options);
+      fog.enabled = true;
+      return fog;
+    }
+    disableFog() {
+      if (this._fog) this._fog.enabled = false;
+      return this;
     }
     getSkybox() {
       return this._skybox;
@@ -5939,6 +6095,11 @@ ${nodesText}`;
       if (!this._active) return;
       this.callHook("pre-update");
       this.physics.step(this._deltaTime > 0 ? this._deltaTime / 1e3 : 1 / 60);
+      if (this._camera) {
+        var cameraDelta = this._deltaTime > 0 ? this._deltaTime / 1e3 : 1 / 60;
+        if (this._camera._firstPersonControl) this._camera._firstPersonControl.update(cameraDelta);
+        if (this._camera._thirdPersonControl) this._camera._thirdPersonControl.update(cameraDelta);
+      }
       for (var i2 = 0; i2 < this._objects.length; i2++) {
         this._objects[i2].update(this._camera);
       }
@@ -6037,6 +6198,8 @@ ${nodesText}`;
       this.fov = Rotation2.d2r(fovDegrees);
       this.near = near;
       this.far = far;
+      this._firstPersonControl = null;
+      this._thirdPersonControl = null;
     }
     getProjectionMatrix(aspectRatio) {
       var proj = mat4.create();
@@ -6047,6 +6210,210 @@ ${nodesText}`;
       var view = this.transform.getModelMatrix();
       mat4.invert(view, view);
       return view;
+    }
+    enableFirstPersonControl(options = {}) {
+      if (!this._firstPersonControl) {
+        this._firstPersonControl = new FirstPersonCameraControl(this, options);
+      } else {
+        this._firstPersonControl.configure(options);
+      }
+      this._firstPersonControl.enable();
+      return this._firstPersonControl;
+    }
+    disableFirstPersonControl() {
+      if (this._firstPersonControl) this._firstPersonControl.disable();
+      return this;
+    }
+    enableThirdPersonControl(target, options = {}) {
+      if (!this._thirdPersonControl) {
+        this._thirdPersonControl = new ThirdPersonCameraControl(this, target, options);
+      } else {
+        this._thirdPersonControl.setTarget(target);
+        this._thirdPersonControl.configure(options);
+      }
+      this._thirdPersonControl.enable();
+      return this._thirdPersonControl;
+    }
+    disableThirdPersonControl() {
+      if (this._thirdPersonControl) this._thirdPersonControl.disable();
+      return this;
+    }
+  };
+  var FirstPersonCameraControl = class {
+    constructor(camera, options = {}) {
+      this.camera = camera;
+      this.enabled = false;
+      this.sensitivity = options.sensitivity ?? 2e-3;
+      this.smoothing = options.smoothing ?? 12;
+      this.requirePointerLock = options.requirePointerLock ?? true;
+      this.minPitch = options.minPitch ?? -Math.PI / 2 + 0.05;
+      this.maxPitch = options.maxPitch ?? Math.PI / 2 - 0.05;
+      this.yaw = camera.transform.rotation.y;
+      this.pitch = camera.transform.rotation.x;
+      this.targetYaw = this.yaw;
+      this.targetPitch = this.pitch;
+      this._boundMouseMove = this._mouseMove.bind(this);
+    }
+    configure(options = {}) {
+      if (options.sensitivity != null) this.sensitivity = options.sensitivity;
+      if (options.smoothing != null) this.smoothing = options.smoothing;
+      if (options.requirePointerLock != null) this.requirePointerLock = options.requirePointerLock;
+      if (options.minPitch != null) this.minPitch = options.minPitch;
+      if (options.maxPitch != null) this.maxPitch = options.maxPitch;
+    }
+    setSensitivity(value) {
+      this.sensitivity = Number(value) || 0;
+      return this;
+    }
+    setSmoothing(value) {
+      this.smoothing = Math.max(0, Number(value) || 0);
+      return this;
+    }
+    enable() {
+      if (this.enabled) return this;
+      this.enabled = true;
+      document.addEventListener("mousemove", this._boundMouseMove);
+      return this;
+    }
+    disable() {
+      this.enabled = false;
+      document.removeEventListener("mousemove", this._boundMouseMove);
+      return this;
+    }
+    setEnabled(enabled) {
+      return enabled ? this.enable() : this.disable();
+    }
+    toggle() {
+      return this.enabled ? this.disable() : this.enable();
+    }
+    requestPointerLock() {
+      var element = document.pointerLockElement ? document : null;
+      var target = this.camera._canvas || document.body;
+      if (target.requestPointerLock) target.requestPointerLock();
+      return this;
+    }
+    look(yawDelta = 0, pitchDelta = 0) {
+      this.targetYaw += yawDelta;
+      this.targetPitch = Math.max(this.minPitch, Math.min(this.maxPitch, this.targetPitch + pitchDelta));
+      return this;
+    }
+    _mouseMove(event) {
+      if (!this.enabled) return;
+      if (this.requirePointerLock && document.pointerLockElement == null) return;
+      var movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
+      var movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
+      this.look(-movementX * this.sensitivity, -movementY * this.sensitivity);
+    }
+    update(deltaTime = 1 / 60) {
+      if (!this.enabled) return;
+      var factor = 1 - Math.exp(-this.smoothing * deltaTime);
+      this.yaw += (this.targetYaw - this.yaw) * factor;
+      this.pitch += (this.targetPitch - this.pitch) * factor;
+      this.camera.transform.rotation.y = this.yaw;
+      this.camera.transform.rotation.x = this.pitch;
+      this.camera.transform.rotation.z = 0;
+    }
+  };
+  var ThirdPersonCameraControl = class {
+    constructor(camera, target, options = {}) {
+      this.camera = camera;
+      this.target = target;
+      this.enabled = false;
+      this.distance = options.distance ?? 5;
+      this.minDistance = options.minDistance ?? 1;
+      this.maxDistance = options.maxDistance ?? 20;
+      this.yaw = options.yaw ?? 0;
+      this.pitch = options.pitch ?? 0.35;
+      this.height = options.height ?? 1.5;
+      this.sensitivity = options.sensitivity ?? 2e-3;
+      this.smoothing = options.smoothing ?? 12;
+      this.targetYaw = this.yaw;
+      this.targetPitch = this.pitch;
+      this.targetDistance = this.distance;
+      this._boundMouseMove = this._mouseMove.bind(this);
+      this._boundWheel = this._wheel.bind(this);
+    }
+    configure(options = {}) {
+      if (options.distance != null) {
+        this.distance = options.distance;
+        this.targetDistance = options.distance;
+      }
+      if (options.minDistance != null) this.minDistance = options.minDistance;
+      if (options.maxDistance != null) this.maxDistance = options.maxDistance;
+      if (options.yaw != null) {
+        this.yaw = options.yaw;
+        this.targetYaw = options.yaw;
+      }
+      if (options.pitch != null) {
+        this.pitch = options.pitch;
+        this.targetPitch = options.pitch;
+      }
+      if (options.height != null) this.height = options.height;
+      if (options.sensitivity != null) this.sensitivity = options.sensitivity;
+      if (options.smoothing != null) this.smoothing = options.smoothing;
+    }
+    setTarget(target) {
+      this.target = target;
+      return this;
+    }
+    setDistance(distance) {
+      this.targetDistance = Math.max(this.minDistance, Math.min(this.maxDistance, distance));
+      return this;
+    }
+    setEnabled(enabled) {
+      return enabled ? this.enable() : this.disable();
+    }
+    enable() {
+      if (this.enabled) return this;
+      this.enabled = true;
+      document.addEventListener("mousemove", this._boundMouseMove);
+      document.addEventListener("wheel", this._boundWheel, { passive: true });
+      return this;
+    }
+    disable() {
+      this.enabled = false;
+      document.removeEventListener("mousemove", this._boundMouseMove);
+      document.removeEventListener("wheel", this._boundWheel);
+      return this;
+    }
+    look(yawDelta = 0, pitchDelta = 0) {
+      this.targetYaw += yawDelta;
+      this.targetPitch = Math.max(-1.4, Math.min(1.4, this.targetPitch + pitchDelta));
+    }
+    _mouseMove(event) {
+      if (!this.enabled || document.pointerLockElement == null) return;
+      var movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
+      var movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
+      this.look(-movementX * this.sensitivity, -movementY * this.sensitivity);
+    }
+    _wheel(event) {
+      if (!this.enabled) return;
+      this.setDistance(this.targetDistance + event.deltaY * 0.01);
+    }
+    _getTargetPosition() {
+      if (!this.target) return [0, 0, 0];
+      if (typeof this.target.x === "number" && typeof this.target.y === "number" && typeof this.target.z === "number") return [this.target.x, this.target.y, this.target.z];
+      if (this.target.position) return [this.target.position.x, this.target.position.y, this.target.position.z];
+      if (this.target.transform && this.target.transform.position) return [this.target.transform.position.x, this.target.transform.position.y, this.target.transform.position.z];
+      return [0, 0, 0];
+    }
+    update(deltaTime = 1 / 60) {
+      if (!this.enabled) return;
+      var factor = 1 - Math.exp(-this.smoothing * deltaTime);
+      this.yaw += (this.targetYaw - this.yaw) * factor;
+      this.pitch += (this.targetPitch - this.pitch) * factor;
+      this.distance += (this.targetDistance - this.distance) * factor;
+      var target = this._getTargetPosition();
+      var horizontal = Math.cos(this.pitch) * this.distance;
+      var x = target[0] - Math.sin(this.yaw) * horizontal;
+      var y = target[1] + this.height + Math.sin(this.pitch) * this.distance;
+      var z = target[2] - Math.cos(this.yaw) * horizontal;
+      this.camera.transform.position.x = x;
+      this.camera.transform.position.y = y;
+      this.camera.transform.position.z = z;
+      this.camera.transform.rotation.x = -this.pitch;
+      this.camera.transform.rotation.y = this.yaw;
+      this.camera.transform.rotation.z = 0;
     }
   };
 
@@ -6358,13 +6725,13 @@ ${nodesText}`;
   var GL1_default5 = "attribute vec3 aVertexPosition;\nattribute vec3 aVertexNormal;\nattribute vec4 aVertexColor;\nattribute vec2 aTextureCoord;\nuniform mat4 uProjectionMatrix;\nuniform mat4 uModelViewMatrix;\nuniform mat4 uNormalMatrix;\nvarying vec4 vColor;\nvarying vec2 vUV;\nvarying vec3 vNormal;\nvarying vec3 vViewPosition;\nvoid main() {\n  vec4 viewPosition = uModelViewMatrix * vec4(aVertexPosition, 1.0);\n  vColor = aVertexColor;\n  vUV = aTextureCoord;\n  vNormal = normalize((uNormalMatrix * vec4(aVertexNormal, 0.0)).xyz);\n  vViewPosition = viewPosition.xyz;\n  gl_Position = uProjectionMatrix * viewPosition;\n}\n";
 
   // src/Shaders/Material/Fragment/GL1.glsl
-  var GL1_default6 = "precision mediump float;\n#define MAX_LIGHTS 8\nvarying vec4 vColor;\nvarying vec2 vUV;\nvarying vec3 vNormal;\nvarying vec3 vViewPosition;\nuniform sampler2D uTexture;\nuniform bool uUseTexture;\nuniform int uLightCount;\nuniform int uLightType[MAX_LIGHTS];\nuniform vec3 uLightColor[MAX_LIGHTS];\nuniform vec3 uLightVector[MAX_LIGHTS];\nuniform vec3 uClearColor;\nuniform float uLightIntensity[MAX_LIGHTS];\nuniform float uLightRange[MAX_LIGHTS];\nuniform float uRoughness;\nuniform float uMetallic;\nuniform vec4 uEmissive;\nuniform vec4 uSpecular;\nuniform float uShininess;\nuniform samplerCube uEnvironmentMap;\nuniform int uSkyMode;\nuniform mat4 uInverseViewMatrix;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nvec3 sampleEnvironment(vec3 reflectDirWorld) {\n  if (uSkyMode == 1) {\n    return textureCube(uEnvironmentMap, reflectDirWorld).rgb;\n  } else if (uSkyMode == 2) {\n    float len = length(reflectDirWorld);\n    vec3 dir = len > 0.0001 ? reflectDirWorld / len : vec3(0.0, 1.0, 0.0);\n    float y = dir.y;\n    vec3 skyColor;\n    if (y > 0.0) {\n      skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));\n    } else {\n      skyColor = mix(uHorizonColor, uGroundColor, pow(max(-y, 0.0), 0.6));\n    }\n    float sunLen = length(uSunDirection);\n    vec3 sunDir = sunLen > 0.0001 ? uSunDirection / sunLen : vec3(0.0, 1.0, 0.0);\n    float sunDot = max(dot(dir, sunDir), 0.0);\n    float sunGlow = sunDot > 0.0 ? pow(sunDot, max(uSunExponent, 1.0)) : 0.0;\n    return skyColor + uSunColor * sunGlow;\n  }\n  return vec3(0.0);\n}\nvoid calculateLighting(out vec3 ambient, out vec3 diffuse, out vec3 specular, vec3 baseColor) {\n  vec3 normal = normalize(vNormal);\n  vec3 viewDir = normalize(-vViewPosition);\n  ambient = vec3(0.0);\n  diffuse = vec3(0.0);\n  specular = vec3(0.0);\n  float specPower = mix(uShininess, 2.0, uRoughness);\n  vec3 specColor = mix(uSpecular.rgb, baseColor, uMetallic);\n  for (int i = 0; i < MAX_LIGHTS; i++) {\n    if (i >= uLightCount) {\n      break;\n    }\n    if (uLightType[i] == 0) {\n      ambient += uLightColor[i] * uLightIntensity[i];\n    } else {\n      vec3 toLight;\n      float attenuation = 1.0;\n      if (uLightType[i] == 1) {\n        toLight = normalize(uLightVector[i]);\n      } else {\n        vec3 delta = uLightVector[i] - vViewPosition;\n        float distanceToLight = length(delta);\n        toLight = normalize(delta);\n        float ratio = distanceToLight / max(uLightRange[i], 0.0001);\n        attenuation = 1.0 / (1.0 + ratio * ratio);\n      }\n      float diff = max(dot(normal, toLight), 0.0);\n      diffuse += uLightColor[i] * uLightIntensity[i] * diff * attenuation;\n      vec3 halfVector = normalize(toLight + viewDir);\n      float specAngle = max(dot(normal, halfVector), 0.0);\n      float spec = specAngle > 0.0 ? pow(specAngle, specPower) * (1.0 - uRoughness) : 0.0;\n      specular += uLightColor[i] * specColor * spec * uLightIntensity[i] * attenuation;\n    }\n  }\n}\nvoid main() {\n  vec4 color = vColor;\n  if (color.a == 0.0 && color.rgb == vec3(0.0)) {\n    color = vec4(1.0);\n  }\n  if (uUseTexture) {\n    color *= texture2D(uTexture, vUV);\n  }\n  vec3 envReflection = vec3(0.0);\n  if (uSkyMode > 0) {\n    vec3 viewDir = normalize(-vViewPosition);\n    vec3 normal = normalize(vNormal);\n    vec3 reflectDirView = reflect(-viewDir, normal);\n    vec3 reflectDirWorld = (uInverseViewMatrix * vec4(reflectDirView, 0.0)).xyz;\n    envReflection = sampleEnvironment(reflectDirWorld);\n  }\n  vec3 ambientLight, diffuseLight, specularLight;\n  calculateLighting(ambientLight, diffuseLight, specularLight, color.rgb);\n  float ambIntensity = max(ambientLight.r, max(ambientLight.g, ambientLight.b));\n  float ambFactor = clamp(sqrt(ambIntensity), 0.0, 1.0);\n  vec3 ambientBase = mix(uClearColor, color.rgb * ambientLight, ambFactor);\n  vec3 metalSpecColor = mix(uSpecular.rgb, color.rgb, uMetallic);\n  vec3 reflectionComponent = envReflection * metalSpecColor * (1.0 - uRoughness * 0.8);\n  vec3 diffuseComponent = color.rgb * diffuseLight * (1.0 - uMetallic);\n  vec3 litRGB = ambientBase + diffuseComponent + specularLight + mix(vec3(0.0), reflectionComponent, uMetallic) + uEmissive.rgb;\n  gl_FragColor = vec4(litRGB, color.a);\n}\n";
+  var GL1_default6 = "precision mediump float;\n#define MAX_LIGHTS 8\nvarying vec4 vColor;\nvarying vec2 vUV;\nvarying vec3 vNormal;\nvarying vec3 vViewPosition;\nuniform sampler2D uTexture;\nuniform bool uUseTexture;\nuniform int uLightCount;\nuniform int uLightType[MAX_LIGHTS];\nuniform vec3 uLightColor[MAX_LIGHTS];\nuniform vec3 uLightVector[MAX_LIGHTS];\nuniform vec3 uClearColor;\nuniform float uLightIntensity[MAX_LIGHTS];\nuniform float uLightRange[MAX_LIGHTS];\nuniform float uRoughness;\nuniform float uMetallic;\nuniform vec4 uEmissive;\nuniform vec4 uSpecular;\nuniform float uShininess;\nuniform samplerCube uEnvironmentMap;\nuniform int uSkyMode;\nuniform mat4 uInverseViewMatrix;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nuniform int uFogEnabled;\nuniform int uFogMode;\nuniform vec3 uFogColor;\nuniform float uFogStart;\nuniform float uFogEnd;\nvec3 sampleEnvironment(vec3 reflectDirWorld) {\n  if (uSkyMode == 1) {\n    return textureCube(uEnvironmentMap, reflectDirWorld).rgb;\n  } else if (uSkyMode == 2) {\n    float len = length(reflectDirWorld);\n    vec3 dir = len > 0.0001 ? reflectDirWorld / len : vec3(0.0, 1.0, 0.0);\n    float y = dir.y;\n    vec3 skyColor;\n    if (y > 0.0) {\n      skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));\n    } else {\n      skyColor = mix(uHorizonColor, uGroundColor, pow(max(-y, 0.0), 0.6));\n    }\n    float sunLen = length(uSunDirection);\n    vec3 sunDir = sunLen > 0.0001 ? uSunDirection / sunLen : vec3(0.0, 1.0, 0.0);\n    float sunDot = max(dot(dir, sunDir), 0.0);\n    float sunGlow = sunDot > 0.0 ? pow(sunDot, max(uSunExponent, 1.0)) : 0.0;\n    return skyColor + uSunColor * sunGlow;\n  }\n  return vec3(0.0);\n}\nvoid calculateLighting(out vec3 ambient, out vec3 diffuse, out vec3 specular, vec3 baseColor) {\n  vec3 normal = normalize(vNormal);\n  vec3 viewDir = normalize(-vViewPosition);\n  ambient = vec3(0.0);\n  diffuse = vec3(0.0);\n  specular = vec3(0.0);\n  float specPower = mix(uShininess, 2.0, uRoughness);\n  vec3 specColor = mix(uSpecular.rgb, baseColor, uMetallic);\n  for (int i = 0; i < MAX_LIGHTS; i++) {\n    if (i >= uLightCount) {\n      break;\n    }\n    if (uLightType[i] == 0) {\n      ambient += uLightColor[i] * uLightIntensity[i];\n    } else {\n      vec3 toLight;\n      float attenuation = 1.0;\n      if (uLightType[i] == 1) {\n        toLight = normalize(uLightVector[i]);\n      } else {\n        vec3 delta = uLightVector[i] - vViewPosition;\n        float distanceToLight = length(delta);\n        toLight = normalize(delta);\n        float ratio = distanceToLight / max(uLightRange[i], 0.0001);\n        attenuation = 1.0 / (1.0 + ratio * ratio);\n      }\n      float diff = max(dot(normal, toLight), 0.0);\n      diffuse += uLightColor[i] * uLightIntensity[i] * diff * attenuation;\n      vec3 halfVector = normalize(toLight + viewDir);\n      float specAngle = max(dot(normal, halfVector), 0.0);\n      float spec = specAngle > 0.0 ? pow(specAngle, specPower) * (1.0 - uRoughness) : 0.0;\n      specular += uLightColor[i] * specColor * spec * uLightIntensity[i] * attenuation;\n    }\n  }\n}\nvoid main() {\n  vec4 color = vColor;\n  if (color.a == 0.0 && color.rgb == vec3(0.0)) {\n    color = vec4(1.0);\n  }\n  if (uUseTexture) {\n    color *= texture2D(uTexture, vUV);\n  }\n  vec3 envReflection = vec3(0.0);\n  if (uSkyMode > 0) {\n    vec3 viewDir = normalize(-vViewPosition);\n    vec3 normal = normalize(vNormal);\n    vec3 reflectDirView = reflect(-viewDir, normal);\n    vec3 reflectDirWorld = (uInverseViewMatrix * vec4(reflectDirView, 0.0)).xyz;\n    envReflection = sampleEnvironment(reflectDirWorld);\n  }\n  vec3 ambientLight, diffuseLight, specularLight;\n  calculateLighting(ambientLight, diffuseLight, specularLight, color.rgb);\n  float ambIntensity = max(ambientLight.r, max(ambientLight.g, ambientLight.b));\n  float ambFactor = clamp(sqrt(ambIntensity), 0.0, 1.0);\n  vec3 ambientBase = mix(uClearColor, color.rgb * ambientLight, ambFactor);\n  vec3 metalSpecColor = mix(uSpecular.rgb, color.rgb, uMetallic);\n  vec3 reflectionComponent = envReflection * metalSpecColor * (1.0 - uRoughness * 0.8);\n  vec3 diffuseComponent = color.rgb * diffuseLight * (1.0 - uMetallic);\n  vec3 litRGB = ambientBase + diffuseComponent + specularLight + mix(vec3(0.0), reflectionComponent, uMetallic) + uEmissive.rgb;\n  if (uFogEnabled == 1 && uFogMode == 0) {\n    float fogDepth = length(vViewPosition);\n    float fogFactor = smoothstep(uFogStart, uFogEnd, fogDepth);\n    litRGB = mix(litRGB, uFogColor, fogFactor);\n  }\n  gl_FragColor = vec4(litRGB, color.a);\n}\n";
 
   // src/Shaders/Material/Vertex/GL2.glsl
   var GL2_default5 = "#version 300 es\nin vec3 aVertexPosition;\nin vec3 aVertexNormal;\nin vec4 aVertexColor;\nin vec2 aTextureCoord;\nuniform mat4 uProjectionMatrix;\nuniform mat4 uModelViewMatrix;\nuniform mat4 uNormalMatrix;\nout vec4 vColor;\nout vec2 vUV;\nout vec3 vNormal;\nout vec3 vViewPosition;\nvoid main() {\n  vec4 viewPosition = uModelViewMatrix * vec4(aVertexPosition, 1.0);\n  vColor = aVertexColor;\n  vUV = aTextureCoord;\n  vNormal = normalize((uNormalMatrix * vec4(aVertexNormal, 0.0)).xyz);\n  vViewPosition = viewPosition.xyz;\n  gl_Position = uProjectionMatrix * viewPosition;\n}\n";
 
   // src/Shaders/Material/Fragment/GL2.glsl
-  var GL2_default6 = "#version 300 es\nprecision mediump float;\n#define MAX_LIGHTS 8\nin vec4 vColor;\nin vec2 vUV;\nin vec3 vNormal;\nin vec3 vViewPosition;\nuniform sampler2D uTexture;\nuniform bool uUseTexture;\nuniform int uLightCount;\nuniform int uLightType[MAX_LIGHTS];\nuniform vec3 uLightColor[MAX_LIGHTS];\nuniform vec3 uLightVector[MAX_LIGHTS];\nuniform vec3 uClearColor;\nuniform float uLightIntensity[MAX_LIGHTS];\nuniform float uLightRange[MAX_LIGHTS];\nuniform float uRoughness;\nuniform float uMetallic;\nuniform vec4 uEmissive;\nuniform vec4 uSpecular;\nuniform float uShininess;\nuniform samplerCube uEnvironmentMap;\nuniform int uSkyMode;\nuniform mat4 uInverseViewMatrix;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nout vec4 outColor;\nvec3 sampleEnvironment(vec3 reflectDirWorld) {\n  if (uSkyMode == 1) {\n    return texture(uEnvironmentMap, reflectDirWorld).rgb;\n  } else if (uSkyMode == 2) {\n    float len = length(reflectDirWorld);\n    vec3 dir = len > 0.0001 ? reflectDirWorld / len : vec3(0.0, 1.0, 0.0);\n    float y = dir.y;\n    vec3 skyColor;\n    if (y > 0.0) {\n      skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));\n    } else {\n      skyColor = mix(uHorizonColor, uGroundColor, pow(max(-y, 0.0), 0.6));\n    }\n    float sunLen = length(uSunDirection);\n    vec3 sunDir = sunLen > 0.0001 ? uSunDirection / sunLen : vec3(0.0, 1.0, 0.0);\n    float sunDot = max(dot(dir, sunDir), 0.0);\n    float sunGlow = sunDot > 0.0 ? pow(sunDot, max(uSunExponent, 1.0)) : 0.0;\n    return skyColor + uSunColor * sunGlow;\n  }\n  return vec3(0.0);\n}\nvoid calculateLighting(out vec3 ambient, out vec3 diffuse, out vec3 specular, vec3 baseColor) {\n  vec3 normal = normalize(vNormal);\n  vec3 viewDir = normalize(-vViewPosition);\n  ambient = vec3(0.0);\n  diffuse = vec3(0.0);\n  specular = vec3(0.0);\n  float specPower = mix(uShininess, 2.0, uRoughness);\n  vec3 specColor = mix(uSpecular.rgb, baseColor, uMetallic);\n  for (int i = 0; i < MAX_LIGHTS; i++) {\n    if (i >= uLightCount) {\n      break;\n    }\n    if (uLightType[i] == 0) {\n      ambient += uLightColor[i] * uLightIntensity[i];\n    } else {\n      vec3 toLight;\n      float attenuation = 1.0;\n      if (uLightType[i] == 1) {\n        toLight = normalize(uLightVector[i]);\n      } else {\n        vec3 delta = uLightVector[i] - vViewPosition;\n        float distanceToLight = length(delta);\n        toLight = normalize(delta);\n        float ratio = distanceToLight / max(uLightRange[i], 0.0001);\n        attenuation = 1.0 / (1.0 + ratio * ratio);\n      }\n      float diff = max(dot(normal, toLight), 0.0);\n      diffuse += uLightColor[i] * uLightIntensity[i] * diff * attenuation;\n      vec3 halfVector = normalize(toLight + viewDir);\n      float specAngle = max(dot(normal, halfVector), 0.0);\n      float spec = specAngle > 0.0 ? pow(specAngle, specPower) * (1.0 - uRoughness) : 0.0;\n      specular += uLightColor[i] * specColor * spec * uLightIntensity[i] * attenuation;\n    }\n  }\n}\nvoid main() {\n  vec4 color = vColor;\n  if (color.a == 0.0 && color.rgb == vec3(0.0)) {\n    color = vec4(1.0);\n  }\n  if (uUseTexture) {\n    color *= texture(uTexture, vUV);\n  }\n  vec3 envReflection = vec3(0.0);\n  if (uSkyMode > 0) {\n    vec3 viewDir = normalize(-vViewPosition);\n    vec3 normal = normalize(vNormal);\n    vec3 reflectDirView = reflect(-viewDir, normal);\n    vec3 reflectDirWorld = (uInverseViewMatrix * vec4(reflectDirView, 0.0)).xyz;\n    envReflection = sampleEnvironment(reflectDirWorld);\n  }\n  vec3 ambientLight, diffuseLight, specularLight;\n  calculateLighting(ambientLight, diffuseLight, specularLight, color.rgb);\n  float ambIntensity = max(ambientLight.r, max(ambientLight.g, ambientLight.b));\n  float ambFactor = clamp(sqrt(ambIntensity), 0.0, 1.0);\n  vec3 ambientBase = mix(uClearColor, color.rgb * ambientLight, ambFactor);\n  vec3 metalSpecColor = mix(uSpecular.rgb, color.rgb, uMetallic);\n  vec3 reflectionComponent = envReflection * metalSpecColor * (1.0 - uRoughness * 0.8);\n  vec3 diffuseComponent = color.rgb * diffuseLight * (1.0 - uMetallic);\n  vec3 litRGB = ambientBase + diffuseComponent + specularLight + mix(vec3(0.0), reflectionComponent, uMetallic) + uEmissive.rgb;\n  outColor = vec4(litRGB, color.a);\n}\n";
+  var GL2_default6 = "#version 300 es\nprecision mediump float;\n#define MAX_LIGHTS 8\nin vec4 vColor;\nin vec2 vUV;\nin vec3 vNormal;\nin vec3 vViewPosition;\nuniform sampler2D uTexture;\nuniform bool uUseTexture;\nuniform int uLightCount;\nuniform int uLightType[MAX_LIGHTS];\nuniform vec3 uLightColor[MAX_LIGHTS];\nuniform vec3 uLightVector[MAX_LIGHTS];\nuniform vec3 uClearColor;\nuniform float uLightIntensity[MAX_LIGHTS];\nuniform float uLightRange[MAX_LIGHTS];\nuniform float uRoughness;\nuniform float uMetallic;\nuniform vec4 uEmissive;\nuniform vec4 uSpecular;\nuniform float uShininess;\nuniform samplerCube uEnvironmentMap;\nuniform int uSkyMode;\nuniform mat4 uInverseViewMatrix;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nuniform int uFogEnabled;\nuniform int uFogMode;\nuniform vec3 uFogColor;\nuniform float uFogStart;\nuniform float uFogEnd;\nout vec4 outColor;\nvec3 sampleEnvironment(vec3 reflectDirWorld) {\n  if (uSkyMode == 1) {\n    return texture(uEnvironmentMap, reflectDirWorld).rgb;\n  } else if (uSkyMode == 2) {\n    float len = length(reflectDirWorld);\n    vec3 dir = len > 0.0001 ? reflectDirWorld / len : vec3(0.0, 1.0, 0.0);\n    float y = dir.y;\n    vec3 skyColor;\n    if (y > 0.0) {\n      skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));\n    } else {\n      skyColor = mix(uHorizonColor, uGroundColor, pow(max(-y, 0.0), 0.6));\n    }\n    float sunLen = length(uSunDirection);\n    vec3 sunDir = sunLen > 0.0001 ? uSunDirection / sunLen : vec3(0.0, 1.0, 0.0);\n    float sunDot = max(dot(dir, sunDir), 0.0);\n    float sunGlow = sunDot > 0.0 ? pow(sunDot, max(uSunExponent, 1.0)) : 0.0;\n    return skyColor + uSunColor * sunGlow;\n  }\n  return vec3(0.0);\n}\nvoid calculateLighting(out vec3 ambient, out vec3 diffuse, out vec3 specular, vec3 baseColor) {\n  vec3 normal = normalize(vNormal);\n  vec3 viewDir = normalize(-vViewPosition);\n  ambient = vec3(0.0);\n  diffuse = vec3(0.0);\n  specular = vec3(0.0);\n  float specPower = mix(uShininess, 2.0, uRoughness);\n  vec3 specColor = mix(uSpecular.rgb, baseColor, uMetallic);\n  for (int i = 0; i < MAX_LIGHTS; i++) {\n    if (i >= uLightCount) {\n      break;\n    }\n    if (uLightType[i] == 0) {\n      ambient += uLightColor[i] * uLightIntensity[i];\n    } else {\n      vec3 toLight;\n      float attenuation = 1.0;\n      if (uLightType[i] == 1) {\n        toLight = normalize(uLightVector[i]);\n      } else {\n        vec3 delta = uLightVector[i] - vViewPosition;\n        float distanceToLight = length(delta);\n        toLight = normalize(delta);\n        float ratio = distanceToLight / max(uLightRange[i], 0.0001);\n        attenuation = 1.0 / (1.0 + ratio * ratio);\n      }\n      float diff = max(dot(normal, toLight), 0.0);\n      diffuse += uLightColor[i] * uLightIntensity[i] * diff * attenuation;\n      vec3 halfVector = normalize(toLight + viewDir);\n      float specAngle = max(dot(normal, halfVector), 0.0);\n      float spec = specAngle > 0.0 ? pow(specAngle, specPower) * (1.0 - uRoughness) : 0.0;\n      specular += uLightColor[i] * specColor * spec * uLightIntensity[i] * attenuation;\n    }\n  }\n}\nvoid main() {\n  vec4 color = vColor;\n  if (color.a == 0.0 && color.rgb == vec3(0.0)) {\n    color = vec4(1.0);\n  }\n  if (uUseTexture) {\n    color *= texture(uTexture, vUV);\n  }\n  vec3 envReflection = vec3(0.0);\n  if (uSkyMode > 0) {\n    vec3 viewDir = normalize(-vViewPosition);\n    vec3 normal = normalize(vNormal);\n    vec3 reflectDirView = reflect(-viewDir, normal);\n    vec3 reflectDirWorld = (uInverseViewMatrix * vec4(reflectDirView, 0.0)).xyz;\n    envReflection = sampleEnvironment(reflectDirWorld);\n  }\n  vec3 ambientLight, diffuseLight, specularLight;\n  calculateLighting(ambientLight, diffuseLight, specularLight, color.rgb);\n  float ambIntensity = max(ambientLight.r, max(ambientLight.g, ambientLight.b));\n  float ambFactor = clamp(sqrt(ambIntensity), 0.0, 1.0);\n  vec3 ambientBase = mix(uClearColor, color.rgb * ambientLight, ambFactor);\n  vec3 metalSpecColor = mix(uSpecular.rgb, color.rgb, uMetallic);\n  vec3 reflectionComponent = envReflection * metalSpecColor * (1.0 - uRoughness * 0.8);\n  vec3 diffuseComponent = color.rgb * diffuseLight * (1.0 - uMetallic);\n  vec3 litRGB = ambientBase + diffuseComponent + specularLight + mix(vec3(0.0), reflectionComponent, uMetallic) + uEmissive.rgb;\n  if (uFogEnabled == 1 && uFogMode == 0) {\n    float fogDepth = length(vViewPosition);\n    float fogFactor = smoothstep(uFogStart, uFogEnd, fogDepth);\n    litRGB = mix(litRGB, uFogColor, fogFactor);\n  }\n  outColor = vec4(litRGB, color.a);\n}\n";
 
   // src/3D/Material.js
   var Material = class _Material {
@@ -6746,6 +7113,10 @@ ${nodesText}`;
       var clearColorLocation = uniform("uClearColor");
       if (clearColorLocation !== null) {
         webgl.uniform3fv(clearColorLocation, new Float32Array(this._gameLib.getOpaqueClearColor()));
+      }
+      var fog = this._gameLib.getFog ? this._gameLib.getFog() : null;
+      if (fog) {
+        fog.bind(webgl, materialProgram);
       }
       webgl.bindBuffer(webgl.ELEMENT_ARRAY_BUFFER, this.buffers.indices);
       webgl.drawElements(webgl.TRIANGLES, this.indexCount, webgl.UNSIGNED_SHORT, 0);
@@ -7288,6 +7659,12 @@ ${nodesText}`;
       var gl = this._gl;
       gl.uniformMatrix4fv(gl.getUniformLocation(this._program, "uProjectionMatrix"), false, projectionMatrix);
       gl.uniformMatrix4fv(gl.getUniformLocation(this._program, "uViewMatrix"), false, viewNoTranslation);
+      var fog = this._gameLib.getFog ? this._gameLib.getFog() : null;
+      var enabled = fog && fog.enabled && fog.mode === "skybox";
+      var enabledLocation = gl.getUniformLocation(this._program, "uFogEnabled");
+      var colorLocation = gl.getUniformLocation(this._program, "uFogColor");
+      if (enabledLocation !== null) gl.uniform1i(enabledLocation, enabled ? 1 : 0);
+      if (colorLocation !== null) gl.uniform3fv(colorLocation, enabled ? fog.color : [0, 0, 0]);
     }
     render(projectionMatrix, viewMatrix) {
       if (!this._program) return;
@@ -7318,10 +7695,10 @@ ${nodesText}`;
   var GL2_default7 = "#version 300 es\nin vec3 aPosition;\nuniform mat4 uProjectionMatrix;\nuniform mat4 uViewMatrix;\nout vec3 vTexCoords;\nvoid main() {\n  vTexCoords = aPosition;\n  vec4 pos = uProjectionMatrix * uViewMatrix * vec4(aPosition, 1.0);\n  gl_Position = pos.xyww;\n}\n";
 
   // src/Shaders/Sky/Cubemap/Fragment/GL1.glsl
-  var GL1_default8 = "precision mediump float;\nvarying vec3 vTexCoords;\nuniform samplerCube uSkybox;\nvoid main() {\n  gl_FragColor = textureCube(uSkybox, vTexCoords);\n}\n";
+  var GL1_default8 = "precision mediump float;\nvarying vec3 vTexCoords;\nuniform samplerCube uSkybox;\nuniform int uFogEnabled;\nuniform vec3 uFogColor;\nvoid main() {\n  vec3 skyColor = textureCube(uSkybox, vTexCoords).rgb;\n  if (uFogEnabled == 1) skyColor = uFogColor;\n  gl_FragColor = vec4(skyColor, 1.0);\n}\n";
 
   // src/Shaders/Sky/Cubemap/Fragment/GL2.glsl
-  var GL2_default8 = "#version 300 es\nprecision mediump float;\nin vec3 vTexCoords;\nuniform samplerCube uSkybox;\nout vec4 outColor;\nvoid main() {\n  outColor = texture(uSkybox, vTexCoords);\n}\n";
+  var GL2_default8 = "#version 300 es\nprecision mediump float;\nin vec3 vTexCoords;\nuniform samplerCube uSkybox;\nuniform int uFogEnabled;\nuniform vec3 uFogColor;\nout vec4 outColor;\nvoid main() {\n  vec3 skyColor = texture(uSkybox, vTexCoords).rgb;\n  if (uFogEnabled == 1) skyColor = uFogColor;\n  outColor = vec4(skyColor, 1.0);\n}\n";
 
   // src/3D/Sky/Cubemap.js
   var Cubemap = class extends Skybox {
@@ -7433,10 +7810,10 @@ ${nodesText}`;
   var GL2_default11 = "#version 300 es\nin vec3 aPosition;\nuniform mat4 uProjectionMatrix;\nuniform mat4 uViewMatrix;\nout vec3 vTexCoords;\nvoid main() {\n  vTexCoords = aPosition;\n  vec4 pos = uProjectionMatrix * uViewMatrix * vec4(aPosition, 1.0);\n  gl_Position = pos.xyww;\n}\n";
 
   // src/Shaders/Sky/Gradient/Fragment/GL1.glsl
-  var GL1_default12 = "precision mediump float;\nvarying vec3 vTexCoords;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uMoonDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nuniform float uNightFactor;\nfloat starHash(vec3 position) {\n  position = fract(position * 0.1031);\n  position += dot(position, position.yzx + 33.33);\n  return fract((position.x + position.y) * position.z);\n}\nvoid main() {\n  vec3 dir = normalize(vTexCoords);\n  float y = dir.y;\n  vec3 skyColor;\n  if (y > 0.0) {\n    skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));\n  } else {\n    skyColor = mix(uHorizonColor, uGroundColor, pow(max(-y, 0.0), 0.6));\n  }\n\n  vec3 sunDir = normalize(uSunDirection);\n  float sunDot = max(dot(dir, sunDir), 0.0);\n  skyColor += uSunColor * pow(sunDot, uSunExponent);\n\n  // Render the moon as a shaded sphere rather than a single bright point.\n  vec3 moonDir = normalize(uMoonDirection);\n  float moonDot = dot(dir, moonDir);\n  const float moonRadius = 0.018;\n  const float moonEdge = 0.0007;\n  float moonMask = smoothstep(cos(moonRadius + moonEdge), cos(moonRadius - moonEdge), moonDot);\n  vec3 moonUpAxis = abs(moonDir.y) > 0.98 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);\n  vec3 moonRight = normalize(cross(moonDir, moonUpAxis));\n  vec3 moonUp = normalize(cross(moonRight, moonDir));\n  vec2 moonPosition = vec2(dot(dir, moonRight), dot(dir, moonUp)) / max(sin(moonRadius), 0.0001);\n  float moonDepth = sqrt(max(1.0 - dot(moonPosition, moonPosition), 0.0));\n  vec3 moonNormal = normalize(-moonDir * moonDepth + moonRight * moonPosition.x + moonUp * moonPosition.y);\n  float moonLight = max(dot(moonNormal, sunDir), 0.0);\n  float lunarMares = sin(moonPosition.x * 11.0 + sin(moonPosition.y * 7.0)) * sin(moonPosition.y * 9.0);\n  vec3 lunarColor = mix(vec3(0.34, 0.37, 0.43), vec3(0.68, 0.70, 0.73), 0.72 + lunarMares * 0.08);\n  lunarColor *= 0.28 + moonLight * 0.92;\n  float moonGlow = pow(max(moonDot, 0.0), 180.0) * 0.12;\n  skyColor += (lunarColor * moonMask + vec3(0.55, 0.65, 0.85) * moonGlow) * uNightFactor;\n\n  // Place randomized point-like stars on the celestial sphere. Measuring radial\n  // distance from each point keeps them round instead of aligning them to a grid.\n  vec3 starCell = floor(dir * 240.0);\n  float starRandom = starHash(starCell);\n  vec3 starOffset = vec3(\n    starHash(starCell + vec3(17.0, 3.0, 11.0)),\n    starHash(starCell + vec3(5.0, 19.0, 7.0)),\n    starHash(starCell + vec3(13.0, 23.0, 29.0))\n  ) * 0.7 + 0.15;\n  vec3 starCenter = normalize((starCell + starOffset) / 240.0);\n  float starRadius = mix(0.10, 0.24, starHash(starCell + vec3(31.0, 7.0, 19.0)));\n  float starDistance = length(dir - starCenter) * 240.0;\n  float starShape = 1.0 - smoothstep(starRadius - 0.035, starRadius + 0.035, starDistance);\n  float stars = step(0.992, starRandom) * starShape * uNightFactor;\n  stars *= smoothstep(-0.12, 0.12, y);\n  skyColor += vec3(stars);\n  gl_FragColor = vec4(skyColor, 1.0);\n}\n";
+  var GL1_default12 = "precision mediump float;\nvarying vec3 vTexCoords;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uMoonDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nuniform float uNightFactor;\nuniform int uFogEnabled;\nuniform vec3 uFogColor;\nfloat starHash(vec3 position) {\n  position = fract(position * 0.1031);\n  position += dot(position, position.yzx + 33.33);\n  return fract((position.x + position.y) * position.z);\n}\nvoid main() {\n  vec3 dir = normalize(vTexCoords);\n  float y = dir.y;\n  vec3 skyColor;\n  if (y > 0.0) {\n    skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));\n  } else {\n    skyColor = mix(uHorizonColor, uGroundColor, pow(max(-y, 0.0), 0.6));\n  }\n\n  vec3 sunDir = normalize(uSunDirection);\n  float sunDot = max(dot(dir, sunDir), 0.0);\n  skyColor += uSunColor * pow(sunDot, uSunExponent);\n\n  // Render the moon as a shaded sphere rather than a single bright point.\n  vec3 moonDir = normalize(uMoonDirection);\n  float moonDot = dot(dir, moonDir);\n  const float moonRadius = 0.018;\n  const float moonEdge = 0.0007;\n  float moonMask = smoothstep(cos(moonRadius + moonEdge), cos(moonRadius - moonEdge), moonDot);\n  vec3 moonUpAxis = abs(moonDir.y) > 0.98 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);\n  vec3 moonRight = normalize(cross(moonDir, moonUpAxis));\n  vec3 moonUp = normalize(cross(moonRight, moonDir));\n  vec2 moonPosition = vec2(dot(dir, moonRight), dot(dir, moonUp)) / max(sin(moonRadius), 0.0001);\n  float moonDepth = sqrt(max(1.0 - dot(moonPosition, moonPosition), 0.0));\n  vec3 moonNormal = normalize(-moonDir * moonDepth + moonRight * moonPosition.x + moonUp * moonPosition.y);\n  float moonLight = max(dot(moonNormal, sunDir), 0.0);\n  float lunarMares = sin(moonPosition.x * 11.0 + sin(moonPosition.y * 7.0)) * sin(moonPosition.y * 9.0);\n  vec3 lunarColor = mix(vec3(0.34, 0.37, 0.43), vec3(0.68, 0.70, 0.73), 0.72 + lunarMares * 0.08);\n  lunarColor *= 0.28 + moonLight * 0.92;\n  float moonGlow = pow(max(moonDot, 0.0), 180.0) * 0.12;\n  skyColor += (lunarColor * moonMask + vec3(0.55, 0.65, 0.85) * moonGlow) * uNightFactor;\n\n  // Place randomized point-like stars on the celestial sphere. Measuring radial\n  // distance from each point keeps them round instead of aligning them to a grid.\n  vec3 starCell = floor(dir * 240.0);\n  float starRandom = starHash(starCell);\n  vec3 starOffset = vec3(\n    starHash(starCell + vec3(17.0, 3.0, 11.0)),\n    starHash(starCell + vec3(5.0, 19.0, 7.0)),\n    starHash(starCell + vec3(13.0, 23.0, 29.0))\n  ) * 0.7 + 0.15;\n  vec3 starCenter = normalize((starCell + starOffset) / 240.0);\n  float starRadius = mix(0.10, 0.24, starHash(starCell + vec3(31.0, 7.0, 19.0)));\n  float starDistance = length(dir - starCenter) * 240.0;\n  float starShape = 1.0 - smoothstep(starRadius - 0.035, starRadius + 0.035, starDistance);\n  float stars = step(0.992, starRandom) * starShape * uNightFactor;\n  stars *= smoothstep(-0.12, 0.12, y);\n  skyColor += vec3(stars);\n  if (uFogEnabled == 1) skyColor = uFogColor;\n  gl_FragColor = vec4(skyColor, 1.0);\n}\n";
 
   // src/Shaders/Sky/Gradient/Fragment/GL2.glsl
-  var GL2_default12 = "#version 300 es\nprecision mediump float;\nin vec3 vTexCoords;\nout vec4 outColor;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uMoonDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nuniform float uNightFactor;\nfloat starHash(vec3 position) {\n  position = fract(position * 0.1031);\n  position += dot(position, position.yzx + 33.33);\n  return fract((position.x + position.y) * position.z);\n}\nvoid main() {\n  vec3 dir = normalize(vTexCoords);\n  float y = dir.y;\n  vec3 skyColor;\n  if (y > 0.0) {\n    skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));\n  } else {\n    skyColor = mix(uHorizonColor, uGroundColor, pow(max(-y, 0.0), 0.6));\n  }\n\n  vec3 sunDir = normalize(uSunDirection);\n  float sunDot = max(dot(dir, sunDir), 0.0);\n  skyColor += uSunColor * pow(sunDot, uSunExponent);\n\n  // Render the moon as a shaded sphere rather than a single bright point.\n  vec3 moonDir = normalize(uMoonDirection);\n  float moonDot = dot(dir, moonDir);\n  const float moonRadius = 0.018;\n  const float moonEdge = 0.0007;\n  float moonMask = smoothstep(cos(moonRadius + moonEdge), cos(moonRadius - moonEdge), moonDot);\n  vec3 moonUpAxis = abs(moonDir.y) > 0.98 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);\n  vec3 moonRight = normalize(cross(moonDir, moonUpAxis));\n  vec3 moonUp = normalize(cross(moonRight, moonDir));\n  vec2 moonPosition = vec2(dot(dir, moonRight), dot(dir, moonUp)) / max(sin(moonRadius), 0.0001);\n  float moonDepth = sqrt(max(1.0 - dot(moonPosition, moonPosition), 0.0));\n  vec3 moonNormal = normalize(-moonDir * moonDepth + moonRight * moonPosition.x + moonUp * moonPosition.y);\n  float moonLight = max(dot(moonNormal, sunDir), 0.0);\n  float lunarMares = sin(moonPosition.x * 11.0 + sin(moonPosition.y * 7.0)) * sin(moonPosition.y * 9.0);\n  vec3 lunarColor = mix(vec3(0.34, 0.37, 0.43), vec3(0.68, 0.70, 0.73), 0.72 + lunarMares * 0.08);\n  lunarColor *= 0.28 + moonLight * 0.92;\n  float moonGlow = pow(max(moonDot, 0.0), 180.0) * 0.12;\n  skyColor += (lunarColor * moonMask + vec3(0.55, 0.65, 0.85) * moonGlow) * uNightFactor;\n\n  // Place randomized point-like stars on the celestial sphere. Measuring radial\n  // distance from each point keeps them round instead of aligning them to a grid.\n  vec3 starCell = floor(dir * 240.0);\n  float starRandom = starHash(starCell);\n  vec3 starOffset = vec3(\n    starHash(starCell + vec3(17.0, 3.0, 11.0)),\n    starHash(starCell + vec3(5.0, 19.0, 7.0)),\n    starHash(starCell + vec3(13.0, 23.0, 29.0))\n  ) * 0.7 + 0.15;\n  vec3 starCenter = normalize((starCell + starOffset) / 240.0);\n  float starRadius = mix(0.10, 0.24, starHash(starCell + vec3(31.0, 7.0, 19.0)));\n  float starDistance = length(dir - starCenter) * 240.0;\n  float starShape = 1.0 - smoothstep(starRadius - 0.035, starRadius + 0.035, starDistance);\n  float stars = step(0.992, starRandom) * starShape * uNightFactor;\n  stars *= smoothstep(-0.12, 0.12, y);\n  skyColor += vec3(stars);\n  outColor = vec4(skyColor, 1.0);\n}\n";
+  var GL2_default12 = "#version 300 es\nprecision mediump float;\nin vec3 vTexCoords;\nout vec4 outColor;\nuniform vec3 uZenithColor;\nuniform vec3 uHorizonColor;\nuniform vec3 uGroundColor;\nuniform vec3 uSunDirection;\nuniform vec3 uMoonDirection;\nuniform vec3 uSunColor;\nuniform float uSunExponent;\nuniform float uNightFactor;\nuniform int uFogEnabled;\nuniform vec3 uFogColor;\nfloat starHash(vec3 position) {\n  position = fract(position * 0.1031);\n  position += dot(position, position.yzx + 33.33);\n  return fract((position.x + position.y) * position.z);\n}\nvoid main() {\n  vec3 dir = normalize(vTexCoords);\n  float y = dir.y;\n  vec3 skyColor;\n  if (y > 0.0) {\n    skyColor = mix(uHorizonColor, uZenithColor, pow(max(y, 0.0), 0.6));\n  } else {\n    skyColor = mix(uHorizonColor, uGroundColor, pow(max(-y, 0.0), 0.6));\n  }\n\n  vec3 sunDir = normalize(uSunDirection);\n  float sunDot = max(dot(dir, sunDir), 0.0);\n  skyColor += uSunColor * pow(sunDot, uSunExponent);\n\n  // Render the moon as a shaded sphere rather than a single bright point.\n  vec3 moonDir = normalize(uMoonDirection);\n  float moonDot = dot(dir, moonDir);\n  const float moonRadius = 0.018;\n  const float moonEdge = 0.0007;\n  float moonMask = smoothstep(cos(moonRadius + moonEdge), cos(moonRadius - moonEdge), moonDot);\n  vec3 moonUpAxis = abs(moonDir.y) > 0.98 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);\n  vec3 moonRight = normalize(cross(moonDir, moonUpAxis));\n  vec3 moonUp = normalize(cross(moonRight, moonDir));\n  vec2 moonPosition = vec2(dot(dir, moonRight), dot(dir, moonUp)) / max(sin(moonRadius), 0.0001);\n  float moonDepth = sqrt(max(1.0 - dot(moonPosition, moonPosition), 0.0));\n  vec3 moonNormal = normalize(-moonDir * moonDepth + moonRight * moonPosition.x + moonUp * moonPosition.y);\n  float moonLight = max(dot(moonNormal, sunDir), 0.0);\n  float lunarMares = sin(moonPosition.x * 11.0 + sin(moonPosition.y * 7.0)) * sin(moonPosition.y * 9.0);\n  vec3 lunarColor = mix(vec3(0.34, 0.37, 0.43), vec3(0.68, 0.70, 0.73), 0.72 + lunarMares * 0.08);\n  lunarColor *= 0.28 + moonLight * 0.92;\n  float moonGlow = pow(max(moonDot, 0.0), 180.0) * 0.12;\n  skyColor += (lunarColor * moonMask + vec3(0.55, 0.65, 0.85) * moonGlow) * uNightFactor;\n\n  // Place randomized point-like stars on the celestial sphere. Measuring radial\n  // distance from each point keeps them round instead of aligning them to a grid.\n  vec3 starCell = floor(dir * 240.0);\n  float starRandom = starHash(starCell);\n  vec3 starOffset = vec3(\n    starHash(starCell + vec3(17.0, 3.0, 11.0)),\n    starHash(starCell + vec3(5.0, 19.0, 7.0)),\n    starHash(starCell + vec3(13.0, 23.0, 29.0))\n  ) * 0.7 + 0.15;\n  vec3 starCenter = normalize((starCell + starOffset) / 240.0);\n  float starRadius = mix(0.10, 0.24, starHash(starCell + vec3(31.0, 7.0, 19.0)));\n  float starDistance = length(dir - starCenter) * 240.0;\n  float starShape = 1.0 - smoothstep(starRadius - 0.035, starRadius + 0.035, starDistance);\n  float stars = step(0.992, starRandom) * starShape * uNightFactor;\n  stars *= smoothstep(-0.12, 0.12, y);\n  skyColor += vec3(stars);\n  if (uFogEnabled == 1) skyColor = uFogColor;\n  outColor = vec4(skyColor, 1.0);\n}\n";
 
   // src/3D/Sky/Gradient.js
   var Gradient = class extends Skybox {
@@ -7656,11 +8033,15 @@ ${nodesText}`;
         this.velocity[i2] += (acceleration[i2] + (target - this.velocity[i2]) * Math.min(1, dt)) * dt;
         this.velocity[i2] *= Math.max(0, 1 - drag * dt);
         this.position[i2] += this.velocity[i2] * dt;
+        this.rotation[i2] = lerp2(Number(options.rotation?.start?.[i2]) || 0, Number(options.rotation?.end?.[i2]) || 0, t);
         this.rotation[i2] += (this.angularVelocity[i2] + (Number(options.angularAcceleration?.[i2]) || 0) * dt) * dt;
       }
       this.transform.position.x = this.position[0];
       this.transform.position.y = this.position[1];
       this.transform.position.z = this.position[2];
+      this.transform.rotation.x = this.rotation[0];
+      this.transform.rotation.y = this.rotation[1];
+      this.transform.rotation.z = this.rotation[2];
       this.size = Math.max(0, lerp2(Number(options.size?.start) || 0, Number(options.size?.end) || 0, t));
       if (Number(options.sizeVariance) > 0) this.size += range(-Math.abs(Number(options.sizeVariance) || 0), Math.abs(Number(options.sizeVariance) || 0)) * (1 - t);
       this.opacity = lerp2(Number(options.opacity?.start ?? 1), Number(options.opacity?.end ?? 0), t);
@@ -7772,16 +8153,16 @@ ${nodesText}`;
   };
 
   // src/Shaders/Particle/Vertex/GL1.glsl
-  var GL1_default13 = "attribute vec3 aPosition;\nattribute vec4 aColor;\nattribute float aSize;\nattribute vec4 aOutlineColor;\nattribute float aOutlineWidth;\nuniform mat4 uViewProjection;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nvarying vec4 vColor;\nvoid main() {\n  gl_Position = uViewProjection * vec4(aPosition, 1.0);\n  gl_PointSize = max(1.0, aSize);\n  vColor = aColor;\n}\n";
+  var GL1_default13 = "attribute vec3 aPosition;\nattribute vec4 aColor;\nattribute float aSize;\nattribute vec4 aOutlineColor;\nattribute float aOutlineWidth;\nuniform mat4 uViewProjection;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nvarying vec4 vColor;\nvarying vec4 vOutlineColor;\nvarying float vOutlineWidth;\nvoid main() {\n  gl_Position = uViewProjection * vec4(aPosition, 1.0);\n  gl_PointSize = max(1.0, aSize);\n  vColor = aColor;\n  vOutlineColor = aOutlineColor;\n  vOutlineWidth = aOutlineWidth;\n}\n";
 
   // src/Shaders/Particle/Vertex/GL2.glsl
-  var GL2_default13 = "#version 300 es\nprecision mediump float;\nin vec3 aPosition;\nin vec4 aColor;\nin float aSize;\nin vec4 aOutlineColor;\nin float aOutlineWidth;\nuniform mat4 uViewProjection;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nout vec4 vColor;\nvoid main() {\n  gl_Position = uViewProjection * vec4(aPosition, 1.0);\n  gl_PointSize = max(1.0, aSize);\n  vColor = aColor;\n}\n";
+  var GL2_default13 = "#version 300 es\nprecision mediump float;\nin vec3 aPosition;\nin vec4 aColor;\nin float aSize;\nin vec4 aOutlineColor;\nin float aOutlineWidth;\nuniform mat4 uViewProjection;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nout vec4 vColor;\nout vec4 vOutlineColor;\nout float vOutlineWidth;\nvoid main() {\n  gl_Position = uViewProjection * vec4(aPosition, 1.0);\n  gl_PointSize = max(1.0, aSize);\n  vColor = aColor;\n  vOutlineColor = aOutlineColor;\n  vOutlineWidth = aOutlineWidth;\n}\n";
 
   // src/Shaders/Particle/Fragment/GL1.glsl
-  var GL1_default14 = "precision mediump float;\nvarying vec4 vColor;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nfloat shapeMask(float id, vec2 p) {\n  if (id < 0.5) return 1.0 - step(1.0, length(p));\n  if (id < 1.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)));\n  if (id < 2.5) {\n    float h = 1.0 - abs(p.y);\n    float tri = 1.0 - step(1.0, max(abs(p.x) * 1.25, h));\n    return tri;\n  }\n  if (id < 3.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.8 + 0.2);\n  if (id < 4.5) return 1.0 - step(1.0, max(abs(p.x) * 0.75, abs(p.y) * 1.5));\n  if (id < 5.5) {\n    vec2 q = abs(p);\n    float x = 5.0 * q.x;\n    float y = 5.0 * q.y;\n    float star = 1.0 - step(1.0, (x * x + y * y) * 0.12 + abs(x - y) * 0.25);\n    return star;\n  }\n  if (id < 6.5) {\n    vec2 q = abs(p);\n    float heart = 1.0 - step(1.0, max(q.x * 0.75 + q.y * 0.9, q.x * 0.9 + q.y * 0.75));\n    return heart;\n  }\n  if (id < 7.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.9);\n  return 1.0 - step(1.0, length(p));\n}\nvoid main() {\n  vec2 p = gl_PointCoord * 2.0 - vec2(1.0);\n  float mask = shapeMask(uShape, p);\n  if (mask <= 0.0) discard;\n  vec4 color = vColor;\n  if (uOutlineWidth > 0.0) {\n    float edge = 1.0 - smoothstep(1.0 - uOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));\n    color = mix(color, uOutlineColor, edge * 0.9);\n  }\n  gl_FragColor = color;\n}\n";
+  var GL1_default14 = "precision mediump float;\nvarying vec4 vColor;\nvarying vec4 vOutlineColor;\nvarying float vOutlineWidth;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nfloat shapeMask(float id, vec2 p) {\n  if (id < 0.5) return 1.0 - step(1.0, length(p));\n  if (id < 1.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)));\n  if (id < 2.5) {\n    float h = 1.0 - abs(p.y);\n    float tri = 1.0 - step(1.0, max(abs(p.x) * 1.25, h));\n    return tri;\n  }\n  if (id < 3.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.8 + 0.2);\n  if (id < 4.5) return 1.0 - step(1.0, max(abs(p.x) * 0.75, abs(p.y) * 1.5));\n  if (id < 5.5) {\n    vec2 q = abs(p);\n    float x = 5.0 * q.x;\n    float y = 5.0 * q.y;\n    float star = 1.0 - step(1.0, (x * x + y * y) * 0.12 + abs(x - y) * 0.25);\n    return star;\n  }\n  if (id < 6.5) {\n    vec2 q = abs(p);\n    float heart = 1.0 - step(1.0, max(q.x * 0.75 + q.y * 0.9, q.x * 0.9 + q.y * 0.75));\n    return heart;\n  }\n  if (id < 7.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.9);\n  return 1.0 - step(1.0, length(p));\n}\nvoid main() {\n  vec2 p = gl_PointCoord * 2.0 - vec2(1.0);\n  float mask = shapeMask(uShape, p);\n  if (mask <= 0.0) discard;\n  vec4 color = vColor;\n  if (vOutlineWidth > 0.0) {\n    float edge = 1.0 - smoothstep(1.0 - vOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));\n    color = mix(color, vOutlineColor, edge * 0.9);\n  }\n  gl_FragColor = color;\n}\n";
 
   // src/Shaders/Particle/Fragment/GL2.glsl
-  var GL2_default14 = "#version 300 es\nprecision mediump float;\nin vec4 vColor;\nout vec4 outColor;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nfloat shapeMask(float id, vec2 p) {\n  if (id < 0.5) return 1.0 - step(1.0, length(p));\n  if (id < 1.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)));\n  if (id < 2.5) {\n    float h = 1.0 - abs(p.y);\n    float tri = 1.0 - step(1.0, max(abs(p.x) * 1.25, h));\n    return tri;\n  }\n  if (id < 3.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.8 + 0.2);\n  if (id < 4.5) return 1.0 - step(1.0, max(abs(p.x) * 0.75, abs(p.y) * 1.5));\n  if (id < 5.5) {\n    vec2 q = abs(p);\n    float x = 5.0 * q.x;\n    float y = 5.0 * q.y;\n    float star = 1.0 - step(1.0, (x * x + y * y) * 0.12 + abs(x - y) * 0.25);\n    return star;\n  }\n  if (id < 6.5) {\n    vec2 q = abs(p);\n    float heart = 1.0 - step(1.0, max(q.x * 0.75 + q.y * 0.9, q.x * 0.9 + q.y * 0.75));\n    return heart;\n  }\n  if (id < 7.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.9);\n  return 1.0 - step(1.0, length(p));\n}\nvoid main() {\n  vec2 p = gl_PointCoord * 2.0 - vec2(1.0);\n  float mask = shapeMask(uShape, p);\n  if (mask <= 0.0) discard;\n  vec4 color = vColor;\n  if (uOutlineWidth > 0.0) {\n    float edge = 1.0 - smoothstep(1.0 - uOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));\n    color = mix(color, uOutlineColor, edge * 0.9);\n  }\n  outColor = color;\n}\n";
+  var GL2_default14 = "#version 300 es\nprecision mediump float;\nin vec4 vColor;\nin vec4 vOutlineColor;\nin float vOutlineWidth;\nout vec4 outColor;\nuniform float uShape;\nuniform vec4 uOutlineColor;\nuniform float uOutlineWidth;\nfloat shapeMask(float id, vec2 p) {\n  if (id < 0.5) return 1.0 - step(1.0, length(p));\n  if (id < 1.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)));\n  if (id < 2.5) {\n    float h = 1.0 - abs(p.y);\n    float tri = 1.0 - step(1.0, max(abs(p.x) * 1.25, h));\n    return tri;\n  }\n  if (id < 3.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.8 + 0.2);\n  if (id < 4.5) return 1.0 - step(1.0, max(abs(p.x) * 0.75, abs(p.y) * 1.5));\n  if (id < 5.5) {\n    vec2 q = abs(p);\n    float x = 5.0 * q.x;\n    float y = 5.0 * q.y;\n    float star = 1.0 - step(1.0, (x * x + y * y) * 0.12 + abs(x - y) * 0.25);\n    return star;\n  }\n  if (id < 6.5) {\n    vec2 q = abs(p);\n    float heart = 1.0 - step(1.0, max(q.x * 0.75 + q.y * 0.9, q.x * 0.9 + q.y * 0.75));\n    return heart;\n  }\n  if (id < 7.5) return 1.0 - step(1.0, max(abs(p.x), abs(p.y)) * 0.9);\n  return 1.0 - step(1.0, length(p));\n}\nvoid main() {\n  vec2 p = gl_PointCoord * 2.0 - vec2(1.0);\n  float mask = shapeMask(uShape, p);\n  if (mask <= 0.0) discard;\n  vec4 color = vColor;\n  if (vOutlineWidth > 0.0) {\n    float edge = 1.0 - smoothstep(1.0 - vOutlineWidth, 1.0, max(abs(p.x), abs(p.y)));\n    color = mix(color, vOutlineColor, edge * 0.9);\n  }\n  outColor = color;\n}\n";
 
   // src/3D/Particles/Emitter.js
   var vec2 = (value, size) => Array.from({ length: size }, (_, i2) => Number(value?.[i2]) || 0);
@@ -7790,6 +8171,11 @@ ${nodesText}`;
   var Emitter2 = class extends Object2 {
     constructor(gameLib, scene, transform = new Transform(), options = new EmitterOptions2()) {
       super(gameLib, scene);
+      if (transform && !(transform instanceof Transform) && transform.particleOptions) {
+        options = transform;
+        transform = new Transform();
+      }
+      if (options == null) options = new EmitterOptions2();
       this.transform = transform;
       this.options = options;
       this._particles = [];
@@ -7798,6 +8184,12 @@ ${nodesText}`;
       this._lastTime = null;
       this._playing = Boolean(options.playOnAwake && options.active);
       if (options.burstCount > 0 && this._playing) this.emit(options.burstCount);
+      if (options.prewarm && this._playing) {
+        var duration = Number(options.duration);
+        var warmDuration = Number.isFinite(duration) ? duration * 1e3 : 1e3;
+        var warmSteps = Math.min(120, Math.max(1, Math.ceil(warmDuration / (1e3 / 60))));
+        for (var i2 = 0; i2 < warmSteps; i2++) this.update(warmDuration / warmSteps);
+      }
       this._program = null;
       this._buffer = null;
     }
@@ -7970,10 +8362,8 @@ ${nodesText}`;
       var aspect = width / height;
       var projection = camera.getProjectionMatrix(aspect);
       var view = camera.getViewMatrix();
-      var matrix = new Float32Array(16);
-      for (var column = 0; column < 4; column++) for (var row = 0; row < 4; row++) {
-        matrix[column * 4 + row] = projection[row] * view[column * 4] + projection[4 + row] * view[column * 4 + 1] + projection[8 + row] * view[column * 4 + 2] + projection[12 + row] * view[column * 4 + 3];
-      }
+      var matrix = mat4.create();
+      mat4.multiply(matrix, projection, view);
       var shape = this._resolveParticleShape(this.options.particleOptions?.shape || "circle");
       var outline = this.options.particleOptions?.outline || { width: 0, color: [0, 0, 0, 1] };
       var outlineWidth = clamp(Number(outline.width) || 0, 0, 1);
@@ -7986,7 +8376,7 @@ ${nodesText}`;
         data.push(
           ...particle.position,
           ...particle.color || [1, 1, 1],
-          1,
+          Math.max(0, Math.min(1, Number(particle.opacity) || 0)),
           particleSize,
           ...particleOutlineColor,
           clamp(Number(particleOutline.width) || 0, 0, 1)
@@ -8011,7 +8401,11 @@ ${nodesText}`;
       gl.uniform4fv(this._outlineColorUniformLocation, new Float32Array(outlineColor));
       gl.uniform1f(this._outlineWidthUniformLocation, outlineWidth);
       gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      var blendMode = String(this.options.particleOptions?.blendMode || this.options.blendMode || "normal").toLowerCase();
+      if (blendMode === "additive") gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      else if (blendMode === "multiply") gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA);
+      else if (blendMode === "screen") gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+      else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArrays(gl.POINTS, 0, this._particles.length);
     }
   };
@@ -8025,6 +8419,190 @@ ${nodesText}`;
     static Particle = Particle2;
     static EmitterOptions = EmitterOptions2;
     static ParticleOptions = ParticleOptions2;
+  };
+
+  // src/3D/Fog.js
+  var Fog = class {
+    constructor(mode = "objects", options = {}) {
+      if (typeof mode === "object" && mode !== null) {
+        options = mode;
+        mode = options.mode || "objects";
+      }
+      this.mode = mode === "skybox" || mode === "sky" || mode === "obscure" ? "skybox" : "objects";
+      this.enabled = options.enabled !== false;
+      this.color = this._normalizeColor(options.color || [0.7, 0.8, 0.9]);
+      this.start = options.start ?? options.near ?? 10;
+      this.end = Math.max(this.start + 1e-4, options.end ?? options.far ?? 50);
+    }
+    _normalizeColor(color) {
+      if (!Array.isArray(color)) return [0.7, 0.8, 0.9];
+      if (color.length === 3) return [color[0], color[1], color[2]];
+      if (color.length >= 4) return [color[0], color[1], color[2]];
+      return [0.7, 0.8, 0.9];
+    }
+    setMode(mode) {
+      this.mode = mode === "skybox" || mode === "sky" || mode === "obscure" ? "skybox" : "objects";
+      return this;
+    }
+    setColor(color) {
+      this.color = this._normalizeColor(color);
+      return this;
+    }
+    setRange(start, end) {
+      this.start = start;
+      this.end = Math.max(start + 1e-4, end);
+      return this;
+    }
+    enable() {
+      this.enabled = true;
+      return this;
+    }
+    disable() {
+      this.enabled = false;
+      return this;
+    }
+    bind(gl, program) {
+      var enabledLocation = gl.getUniformLocation(program, "uFogEnabled");
+      var modeLocation = gl.getUniformLocation(program, "uFogMode");
+      var colorLocation = gl.getUniformLocation(program, "uFogColor");
+      var startLocation = gl.getUniformLocation(program, "uFogStart");
+      var endLocation = gl.getUniformLocation(program, "uFogEnd");
+      if (enabledLocation !== null) gl.uniform1i(enabledLocation, this.enabled ? 1 : 0);
+      if (modeLocation !== null) gl.uniform1i(modeLocation, this.mode === "skybox" ? 1 : 0);
+      if (colorLocation !== null) gl.uniform3fv(colorLocation, new Float32Array(this.color));
+      if (startLocation !== null) gl.uniform1f(startLocation, this.start);
+      if (endLocation !== null) gl.uniform1f(endLocation, this.end);
+    }
+    apply(gl, program) {
+      this.bind(gl, program);
+    }
+  };
+
+  // src/3D/Terrain/ProceduralTerrain.js
+  var ProceduralTerrain2 = class {
+    constructor(options = {}) {
+      this.seed = options.seed ?? 0;
+      this.scale = options.scale ?? 0.05;
+      this.heightScale = options.heightScale ?? 8;
+      this.octaves = options.octaves ?? 5;
+      this.chunkSize = options.chunkSize ?? 32;
+      this.segmentSize = options.segmentSize ?? options.segments ?? 32;
+      this.landscape = options.landscape || options.biome || "terrain";
+      this.noise = options.noise || new GameLibCore2.ProceduralNoise(this.seed);
+      this.featureGenerator = options.featureGenerator || options.features || null;
+      this.chunks = /* @__PURE__ */ new Map();
+    }
+    getHeight(x, z) {
+      var broad = this.noise.fbm(x * this.scale, z * this.scale, this.octaves);
+      var value = broad * 2 - 1;
+      if (this.landscape === "mountains") value = value * value * (value < 0 ? -1 : 1) * 1.5;
+      if (this.landscape === "plains") value *= 0.35;
+      if (this.landscape === "desert") value = broad * 0.6 - 0.15;
+      if (this.landscape === "hills") value *= 0.75;
+      return value * this.heightScale;
+    }
+    getBiome(x, z) {
+      var height = this.getHeight(x, z);
+      if (height < -1.5) return "water";
+      if (height < 0) return "sand";
+      if (height > this.heightScale * 0.65) return "snow";
+      if (height > this.heightScale * 0.42) return "rock";
+      return "grass";
+    }
+    generateChunk(chunkX = 0, chunkZ = 0) {
+      var key2 = chunkX + ":" + chunkZ;
+      if (this.chunks.has(key2)) return this.chunks.get(key2);
+      var segments = Math.max(1, Math.floor(this.segmentSize));
+      var positions = [], normals = [], uv = [], indices = [];
+      var originX = chunkX * this.chunkSize, originZ = chunkZ * this.chunkSize;
+      for (var z = 0; z <= segments; z++) {
+        for (var x = 0; x <= segments; x++) {
+          var worldX = originX + x / segments * this.chunkSize;
+          var worldZ = originZ + z / segments * this.chunkSize;
+          var y = this.getHeight(worldX, worldZ);
+          positions.push(worldX, y, worldZ);
+          uv.push(x / segments, z / segments);
+          var left = this.getHeight(worldX - this.chunkSize / segments, worldZ);
+          var right = this.getHeight(worldX + this.chunkSize / segments, worldZ);
+          var back = this.getHeight(worldX, worldZ - this.chunkSize / segments);
+          var front = this.getHeight(worldX, worldZ + this.chunkSize / segments);
+          var nx = left - right, nz = back - front, ny = 2;
+          var length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+          normals.push(nx / length, ny / length, nz / length);
+        }
+      }
+      var row = segments + 1;
+      for (var z = 0; z < segments; z++) {
+        for (var x = 0; x < segments; x++) {
+          var i2 = z * row + x;
+          indices.push(i2, i2 + row, i2 + 1, i2 + 1, i2 + row, i2 + row + 1);
+        }
+      }
+      var features = [];
+      for (var fz = 0; fz < segments; fz += 4) {
+        for (var fx = 0; fx < segments; fx += 4) {
+          var worldX = originX + fx / segments * this.chunkSize;
+          var worldZ = originZ + fz / segments * this.chunkSize;
+          var y = this.getHeight(worldX, worldZ);
+          var biome = this.getBiome(worldX, worldZ);
+          var feature = this.featureGenerator ? this.featureGenerator(worldX, y, worldZ, biome) : null;
+          if (feature) features.push(feature);
+          else if (biome === "grass" && this.noise.hash(Math.floor(worldX), Math.floor(worldZ)) > 0.985) features.push({ type: "tree", x: worldX, y, z: worldZ });
+          else if (biome === "water" && this.noise.hash(Math.floor(worldX + 17), Math.floor(worldZ + 31)) > 0.994) features.push({ type: "river", x: worldX, y, z: worldZ });
+        }
+      }
+      var chunk = {
+        key: key2,
+        chunkX,
+        chunkZ,
+        originX,
+        originZ,
+        positions,
+        normals,
+        uv,
+        indices,
+        features,
+        geometry: { positions, normals, uv, indices }
+      };
+      this.chunks.set(key2, chunk);
+      return chunk;
+    }
+    generate(chunkX = 0, chunkZ = 0) {
+      return this.generateChunk(chunkX, chunkZ).geometry;
+    }
+    generateGrid(chunkX = 0, chunkZ = 0) {
+      return this.generateChunk(chunkX, chunkZ).geometry;
+    }
+    createChunkMesh(gameLib, scene, chunkX = 0, chunkZ = 0, material) {
+      if (!material) throw new GameLibCore2.Error("ProceduralTerrain.createChunkMesh requires a Material.");
+      var chunk = this.generateChunk(chunkX, chunkZ);
+      var mesh = new Mesh(gameLib, scene, chunk.geometry, material);
+      chunk.mesh = mesh;
+      return mesh;
+    }
+    updateChunks(centerX, centerZ, radius = 1) {
+      var centerChunkX = Math.floor(centerX / this.chunkSize);
+      var centerChunkZ = Math.floor(centerZ / this.chunkSize);
+      var chunks = [];
+      for (var z = centerChunkZ - radius; z <= centerChunkZ + radius; z++) {
+        for (var x = centerChunkX - radius; x <= centerChunkX + radius; x++) chunks.push(this.generateChunk(x, z));
+      }
+      return chunks;
+    }
+    unloadChunk(chunkX, chunkZ) {
+      var key2 = chunkX + ":" + chunkZ;
+      var chunk = this.chunks.get(key2);
+      this.chunks.delete(key2);
+      return chunk || null;
+    }
+  };
+  var LandscapeGenerator2 = class extends ProceduralTerrain2 {
+  };
+
+  // src/3D/Terrain/index.js
+  var Terrain2 = class {
+    static ProceduralTerrain = ProceduralTerrain2;
+    static LandscapeGenerator = LandscapeGenerator2;
   };
 
   // src/3D/index.js
@@ -8058,6 +8636,12 @@ ${nodesText}`;
     static SphereCollider = SphereCollider;
     static PhysicsMaterial = PhysicsMaterial2;
     static Particles = Particles2;
+    static Fog = Fog;
+    static FirstPersonCameraControl = FirstPersonCameraControl;
+    static ThirdPersonCameraControl = ThirdPersonCameraControl;
+    static ProceduralTerrain = ProceduralTerrain2;
+    static LandscapeGenerator = LandscapeGenerator2;
+    static Terrain = Terrain2;
   };
 
   // src/index.js
