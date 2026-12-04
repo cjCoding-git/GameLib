@@ -8,6 +8,8 @@ import { GameLib } from "./GameLib.js"
 import { UI } from "./UI/index.js"
 import { Physics, World, RigidBody, Collider, BoxCollider, CircleCollider, PhysicsMaterial } from "./Physics/index.js"
 import { Particles } from "./Particles/index.js"
+import { ProceduralTerrain, LandscapeGenerator } from "./Terrain/ProceduralTerrain.js"
+import { Terrain } from "./Terrain/index.js"
 class GameLib2D {
   constructor() {
     throw new GameLibCore.Error("Wrapper class GameLib2D may not be constructed!");
@@ -28,6 +30,9 @@ class GameLib2D {
   static CircleCollider = CircleCollider;
   static PhysicsMaterial = PhysicsMaterial;
   static Particles = Particles;
+  static ProceduralTerrain = ProceduralTerrain;
+  static LandscapeGenerator = LandscapeGenerator;
+  static Terrain = Terrain;
 }
 export {
   GameLib2D

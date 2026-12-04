@@ -8,6 +8,8 @@ class Camera {
     this.fov = Rotation.d2r(fovDegrees);
     this.near = near;
     this.far = far;
+    this._firstPersonControl = null;
+    this._thirdPersonControl = null;
   }
   getProjectionMatrix(aspectRatio) {
     var proj = mat4.create();
@@ -19,7 +21,185 @@ class Camera {
     mat4.invert(view, view);
     return view;
   }
+  enableFirstPersonControl(options={}) {
+    if (!this._firstPersonControl) {
+      this._firstPersonControl = new FirstPersonCameraControl(this, options);
+    } else {
+      this._firstPersonControl.configure(options);
+    }
+    this._firstPersonControl.enable();
+    return this._firstPersonControl;
+  }
+  disableFirstPersonControl() {
+    if (this._firstPersonControl) this._firstPersonControl.disable();
+    return this;
+  }
+  enableThirdPersonControl(target, options={}) {
+    if (!this._thirdPersonControl) {
+      this._thirdPersonControl = new ThirdPersonCameraControl(this, target, options);
+    } else {
+      this._thirdPersonControl.setTarget(target);
+      this._thirdPersonControl.configure(options);
+    }
+    this._thirdPersonControl.enable();
+    return this._thirdPersonControl;
+  }
+  disableThirdPersonControl() {
+    if (this._thirdPersonControl) this._thirdPersonControl.disable();
+    return this;
+  }
 }
+
+class FirstPersonCameraControl {
+  constructor(camera, options={}) {
+    this.camera = camera;
+    this.enabled = false;
+    this.sensitivity = options.sensitivity ?? 0.002;
+    this.smoothing = options.smoothing ?? 12;
+    this.requirePointerLock = options.requirePointerLock ?? true;
+    this.minPitch = options.minPitch ?? -Math.PI / 2 + 0.05;
+    this.maxPitch = options.maxPitch ?? Math.PI / 2 - 0.05;
+    this.yaw = camera.transform.rotation.y;
+    this.pitch = camera.transform.rotation.x;
+    this.targetYaw = this.yaw;
+    this.targetPitch = this.pitch;
+    this._boundMouseMove = this._mouseMove.bind(this);
+  }
+  configure(options={}) {
+    if (options.sensitivity != null) this.sensitivity = options.sensitivity;
+    if (options.smoothing != null) this.smoothing = options.smoothing;
+    if (options.requirePointerLock != null) this.requirePointerLock = options.requirePointerLock;
+    if (options.minPitch != null) this.minPitch = options.minPitch;
+    if (options.maxPitch != null) this.maxPitch = options.maxPitch;
+  }
+  setSensitivity(value) { this.sensitivity = Number(value) || 0; return this; }
+  setSmoothing(value) { this.smoothing = Math.max(0, Number(value) || 0); return this; }
+  enable() {
+    if (this.enabled) return this;
+    this.enabled = true;
+    document.addEventListener("mousemove", this._boundMouseMove);
+    return this;
+  }
+  disable() { this.enabled = false; document.removeEventListener("mousemove", this._boundMouseMove); return this; }
+  setEnabled(enabled) { return enabled ? this.enable() : this.disable(); }
+  toggle() { return this.enabled ? this.disable() : this.enable(); }
+  requestPointerLock() {
+    var element = document.pointerLockElement ? document : null;
+    var target = this.camera._canvas || document.body;
+    if (target.requestPointerLock) target.requestPointerLock();
+    return this;
+  }
+  look(yawDelta=0, pitchDelta=0) {
+    this.targetYaw += yawDelta;
+    this.targetPitch = Math.max(this.minPitch, Math.min(this.maxPitch, this.targetPitch + pitchDelta));
+    return this;
+  }
+  _mouseMove(event) {
+    if (!this.enabled) return;
+    if (this.requirePointerLock && document.pointerLockElement == null) return;
+    var movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
+    var movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
+    this.look(-movementX * this.sensitivity, -movementY * this.sensitivity);
+  }
+  update(deltaTime=1 / 60) {
+    if (!this.enabled) return;
+    var factor = 1 - Math.exp(-this.smoothing * deltaTime);
+    this.yaw += (this.targetYaw - this.yaw) * factor;
+    this.pitch += (this.targetPitch - this.pitch) * factor;
+    this.camera.transform.rotation.y = this.yaw;
+    this.camera.transform.rotation.x = this.pitch;
+    this.camera.transform.rotation.z = 0;
+  }
+}
+
+class ThirdPersonCameraControl {
+  constructor(camera, target, options={}) {
+    this.camera = camera;
+    this.target = target;
+    this.enabled = false;
+    this.distance = options.distance ?? 5;
+    this.minDistance = options.minDistance ?? 1;
+    this.maxDistance = options.maxDistance ?? 20;
+    this.yaw = options.yaw ?? 0;
+    this.pitch = options.pitch ?? 0.35;
+    this.height = options.height ?? 1.5;
+    this.sensitivity = options.sensitivity ?? 0.002;
+    this.smoothing = options.smoothing ?? 12;
+    this.targetYaw = this.yaw;
+    this.targetPitch = this.pitch;
+    this.targetDistance = this.distance;
+    this._boundMouseMove = this._mouseMove.bind(this);
+    this._boundWheel = this._wheel.bind(this);
+  }
+  configure(options={}) {
+    if (options.distance != null) { this.distance = options.distance; this.targetDistance = options.distance; }
+    if (options.minDistance != null) this.minDistance = options.minDistance;
+    if (options.maxDistance != null) this.maxDistance = options.maxDistance;
+    if (options.yaw != null) { this.yaw = options.yaw; this.targetYaw = options.yaw; }
+    if (options.pitch != null) { this.pitch = options.pitch; this.targetPitch = options.pitch; }
+    if (options.height != null) this.height = options.height;
+    if (options.sensitivity != null) this.sensitivity = options.sensitivity;
+    if (options.smoothing != null) this.smoothing = options.smoothing;
+  }
+  setTarget(target) { this.target = target; return this; }
+  setDistance(distance) { this.targetDistance = Math.max(this.minDistance, Math.min(this.maxDistance, distance)); return this; }
+  setEnabled(enabled) { return enabled ? this.enable() : this.disable(); }
+  enable() {
+    if (this.enabled) return this;
+    this.enabled = true;
+    document.addEventListener("mousemove", this._boundMouseMove);
+    document.addEventListener("wheel", this._boundWheel, { passive: true });
+    return this;
+  }
+  disable() {
+    this.enabled = false;
+    document.removeEventListener("mousemove", this._boundMouseMove);
+    document.removeEventListener("wheel", this._boundWheel);
+    return this;
+  }
+  look(yawDelta=0, pitchDelta=0) {
+    this.targetYaw += yawDelta;
+    this.targetPitch = Math.max(-1.4, Math.min(1.4, this.targetPitch + pitchDelta));
+  }
+  _mouseMove(event) {
+    if (!this.enabled || document.pointerLockElement == null) return;
+    var movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
+    var movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
+    this.look(-movementX * this.sensitivity, -movementY * this.sensitivity);
+  }
+  _wheel(event) {
+    if (!this.enabled) return;
+    this.setDistance(this.targetDistance + event.deltaY * 0.01);
+  }
+  _getTargetPosition() {
+    if (!this.target) return [0, 0, 0];
+    if (typeof this.target.x === "number" && typeof this.target.y === "number" && typeof this.target.z === "number") return [this.target.x, this.target.y, this.target.z];
+    if (this.target.position) return [this.target.position.x, this.target.position.y, this.target.position.z];
+    if (this.target.transform && this.target.transform.position) return [this.target.transform.position.x, this.target.transform.position.y, this.target.transform.position.z];
+    return [0, 0, 0];
+  }
+  update(deltaTime=1 / 60) {
+    if (!this.enabled) return;
+    var factor = 1 - Math.exp(-this.smoothing * deltaTime);
+    this.yaw += (this.targetYaw - this.yaw) * factor;
+    this.pitch += (this.targetPitch - this.pitch) * factor;
+    this.distance += (this.targetDistance - this.distance) * factor;
+    var target = this._getTargetPosition();
+    var horizontal = Math.cos(this.pitch) * this.distance;
+    var x = target[0] - Math.sin(this.yaw) * horizontal;
+    var y = target[1] + this.height + Math.sin(this.pitch) * this.distance;
+    var z = target[2] - Math.cos(this.yaw) * horizontal;
+    this.camera.transform.position.x = x;
+    this.camera.transform.position.y = y;
+    this.camera.transform.position.z = z;
+    this.camera.transform.rotation.x = -this.pitch;
+    this.camera.transform.rotation.y = this.yaw;
+    this.camera.transform.rotation.z = 0;
+  }
+}
+
 export {
-  Camera
+  Camera,
+  FirstPersonCameraControl,
+  ThirdPersonCameraControl
 }

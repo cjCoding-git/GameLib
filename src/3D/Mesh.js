@@ -138,6 +138,10 @@ class Mesh extends Object {
     if(clearColorLocation !== null) {
       webgl.uniform3fv(clearColorLocation, new Float32Array(this._gameLib.getOpaqueClearColor()));
     }
+    var fog = this._gameLib.getFog ? this._gameLib.getFog() : null;
+    if (fog) {
+      fog.bind(webgl, materialProgram);
+    }
     webgl.bindBuffer(webgl.ELEMENT_ARRAY_BUFFER, this.buffers.indices);
     webgl.drawElements(webgl.TRIANGLES, this.indexCount, webgl.UNSIGNED_SHORT, 0);
   }

@@ -27,6 +27,7 @@ class GameLib extends GameLibCore.GameLibBase {
       this._uiRenderer.addObject(this._uiLoading);
       this._listeners = {};
       this._skybox = null;
+      this._fog = null;
       this._lastTimestamp = GameLibCore.Utils.getPreciseTimestamp();
       this._lastTimestampMS = Date.now();
       this._deltaTime = 0;
@@ -54,6 +55,30 @@ class GameLib extends GameLibCore.GameLibBase {
   }
   setSkybox(skybox) {
     this._skybox = skybox;
+  }
+  setFog(fogOrMode, options={}) {
+    if (fogOrMode && typeof fogOrMode.apply === "function") {
+      this._fog = fogOrMode;
+    } else if (typeof fogOrMode === "object" && fogOrMode !== null) {
+      var FogClass = GameLib3D.Fog;
+      this._fog = new FogClass(fogOrMode.mode, fogOrMode);
+    } else {
+      var FogClass = GameLib3D.Fog;
+      this._fog = new FogClass(fogOrMode, options);
+    }
+    return this._fog;
+  }
+  getFog() {
+    return this._fog;
+  }
+  enableFog(fogOrMode, options={}) {
+    var fog = this.setFog(fogOrMode || "objects", options);
+    fog.enabled = true;
+    return fog;
+  }
+  disableFog() {
+    if (this._fog) this._fog.enabled = false;
+    return this;
   }
   getSkybox() {
     return this._skybox;
@@ -163,6 +188,11 @@ class GameLib extends GameLibCore.GameLibBase {
     if(!this._active) return;
     this.callHook('pre-update');
     this.physics.step(this._deltaTime > 0 ? this._deltaTime / 1000 : 1 / 60);
+    if (this._camera) {
+      var cameraDelta = this._deltaTime > 0 ? this._deltaTime / 1000 : 1 / 60;
+      if (this._camera._firstPersonControl) this._camera._firstPersonControl.update(cameraDelta);
+      if (this._camera._thirdPersonControl) this._camera._thirdPersonControl.update(cameraDelta);
+    }
     for(var i=0;i<this._objects.length;i++) {
       this._objects[i].update(this._camera);
     }

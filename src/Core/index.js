@@ -10,6 +10,7 @@ import { Multiplayer } from "./Multiplayer.js"
 import { AssetManager } from "./AssetManager.js"
 import { Matrix } from "./Matrix/index.js"
 import { Analytics } from "./Analytics/index.js"
+import { ProceduralNoise } from "./ProceduralNoise.js"
 class GameLibCore {
   constructor() {
     throw new GameLibError("Class GameLibCore may not be constructed!");
@@ -26,6 +27,7 @@ class GameLibCore {
   static AssetManager = AssetManager;
   static Matrix = Matrix;
   static Analytics = Analytics;
+  static ProceduralNoise = ProceduralNoise;
 }
 export {
   GameLibCore

@@ -10,6 +10,8 @@ uniform vec3 uMoonDirection;
 uniform vec3 uSunColor;
 uniform float uSunExponent;
 uniform float uNightFactor;
+uniform int uFogEnabled;
+uniform vec3 uFogColor;
 float starHash(vec3 position) {
   position = fract(position * 0.1031);
   position += dot(position, position.yzx + 33.33);
@@ -64,5 +66,6 @@ void main() {
   float stars = step(0.992, starRandom) * starShape * uNightFactor;
   stars *= smoothstep(-0.12, 0.12, y);
   skyColor += vec3(stars);
+  if (uFogEnabled == 1) skyColor = uFogColor;
   outColor = vec4(skyColor, 1.0);
 }

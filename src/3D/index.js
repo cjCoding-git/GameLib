@@ -8,7 +8,7 @@ import { Transform } from "./Transform.js"
 import { Position } from "./Position.js"
 import { Rotation } from "./Rotation.js"
 import { Scale } from "./Scale.js"
-import { Camera } from "./Camera.js"
+import { Camera, FirstPersonCameraControl, ThirdPersonCameraControl } from "./Camera.js"
 import { Geometry } from "./Geometry/index.js"
 import { Mesh } from "./Mesh.js"
 import { Material } from "./Material.js"
@@ -20,6 +20,9 @@ import { Group } from "./Group.js"
 import { Sky } from "./Sky/index.js"
 import { Physics, World, RigidBody, Collider, BoxCollider, SphereCollider, PhysicsMaterial } from "./Physics/index.js"
 import { Particles } from "./Particles/index.js"
+import { Fog } from "./Fog.js"
+import { ProceduralTerrain, LandscapeGenerator } from "./Terrain/ProceduralTerrain.js"
+import { Terrain } from "./Terrain/index.js"
 class GameLib3D {
   constructor() {
     throw new GameLibCore.Error("Wrapper class GameLib3D may not be constructed!");
@@ -50,6 +53,12 @@ class GameLib3D {
   static SphereCollider = SphereCollider;
   static PhysicsMaterial = PhysicsMaterial;
   static Particles = Particles;
+  static Fog = Fog;
+  static FirstPersonCameraControl = FirstPersonCameraControl;
+  static ThirdPersonCameraControl = ThirdPersonCameraControl;
+  static ProceduralTerrain = ProceduralTerrain;
+  static LandscapeGenerator = LandscapeGenerator;
+  static Terrain = Terrain;
 }
 export {
   GameLib3D

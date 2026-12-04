@@ -37,6 +37,12 @@ class Skybox {
     var gl = this._gl;
     gl.uniformMatrix4fv(gl.getUniformLocation(this._program, "uProjectionMatrix"), false, projectionMatrix);
     gl.uniformMatrix4fv(gl.getUniformLocation(this._program, "uViewMatrix"), false, viewNoTranslation);
+    var fog = this._gameLib.getFog ? this._gameLib.getFog() : null;
+    var enabled = fog && fog.enabled && fog.mode === "skybox";
+    var enabledLocation = gl.getUniformLocation(this._program, "uFogEnabled");
+    var colorLocation = gl.getUniformLocation(this._program, "uFogColor");
+    if (enabledLocation !== null) gl.uniform1i(enabledLocation, enabled ? 1 : 0);
+    if (colorLocation !== null) gl.uniform3fv(colorLocation, enabled ? fog.color : [0, 0, 0]);
   }
   render(projectionMatrix, viewMatrix) {
     if (!this._program) return;

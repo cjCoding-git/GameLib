@@ -28,6 +28,11 @@ uniform vec3 uGroundColor;
 uniform vec3 uSunDirection;
 uniform vec3 uSunColor;
 uniform float uSunExponent;
+uniform int uFogEnabled;
+uniform int uFogMode;
+uniform vec3 uFogColor;
+uniform float uFogStart;
+uniform float uFogEnd;
 out vec4 outColor;
 vec3 sampleEnvironment(vec3 reflectDirWorld) {
   if (uSkyMode == 1) {
@@ -110,5 +115,10 @@ void main() {
   vec3 reflectionComponent = envReflection * metalSpecColor * (1.0 - uRoughness * 0.8);
   vec3 diffuseComponent = color.rgb * diffuseLight * (1.0 - uMetallic);
   vec3 litRGB = ambientBase + diffuseComponent + specularLight + mix(vec3(0.0), reflectionComponent, uMetallic) + uEmissive.rgb;
+  if (uFogEnabled == 1 && uFogMode == 0) {
+    float fogDepth = length(vViewPosition);
+    float fogFactor = smoothstep(uFogStart, uFogEnd, fogDepth);
+    litRGB = mix(litRGB, uFogColor, fogFactor);
+  }
   outColor = vec4(litRGB, color.a);
 }
