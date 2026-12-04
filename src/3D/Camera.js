@@ -69,6 +69,34 @@ class Camera {
     this.transform.rotation.z = 0;
     return view;
   }
+  /**
+   * Move in a camera-relative direction. Speed is measured in units per second.
+   * @param direction One of "forward", "backward", "left", or "right".
+   * @param speed Movement speed in units per second.
+   * @param deltaTime Elapsed time in seconds.
+   */
+  move(direction, speed=1, deltaTime=1) {
+    if (!["forward", "backward", "left", "right"].includes(direction)) {
+      throw new Error('Camera.move direction must be "forward", "backward", "left", or "right".');
+    }
+    if (!Number.isFinite(speed) || !Number.isFinite(deltaTime)) {
+      throw new TypeError("Camera.move speed and deltaTime must be finite numbers.");
+    }
+    var yaw = this.transform.rotation.y;
+    var pitch = this.transform.rotation.x;
+    var cosPitch = Math.cos(pitch);
+    var forward = normalize([
+      Math.sin(yaw) * cosPitch,
+      Math.sin(pitch),
+      -Math.cos(yaw) * cosPitch
+    ]);
+    var right = normalize([Math.cos(yaw), 0, -Math.sin(yaw)]);
+    var axis = direction === "forward" || direction === "backward" ? forward : right;
+    var sign = direction === "forward" || direction === "right" ? 1 : -1;
+    var distance = sign * speed * deltaTime;
+    this.transform.translate(axis[0] * distance, axis[1] * distance, axis[2] * distance);
+    return this;
+  }
   setCanvas(canvas) { this._canvas = canvas; return this; }
   enableFirstPersonControl(options={}) {
     if (!this._firstPersonControl) this._firstPersonControl = new FirstPersonCameraControl(this, options);

@@ -95,3 +95,35 @@ Defined in: [src/3D/Camera.js:17](https://github.com/cjCoding-git/GameLib/blob/e
 #### Returns
 
 `Float32Array`\<`ArrayBuffer`\>
+
+***
+
+### move()
+
+> **move**(`direction`, `speed?`, `deltaTime?`): `this`
+
+Move in a camera-relative direction. Speed is measured in units per second.
+
+Defined in: [src/3D/Camera.js:72](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Camera.js#L72)
+
+#### Parameters
+
+##### direction
+
+One of `"forward"`, `"backward"`, `"left"`, or `"right"`.
+
+##### speed?
+
+`number` = `1`
+
+Movement speed in units per second.
+
+##### deltaTime?
+
+`number` = `1`
+
+Elapsed time in seconds.
+
+#### Returns
+
+`this`
