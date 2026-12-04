@@ -23,7 +23,7 @@ const inlineTerrainWorkerPlugin = {
         format: 'iife',
         platform: 'browser',
         external: ['ws', 'crypto', 'path', 'fs'],
-        {
+        loader: {
           '.glsl': 'text',
           '.txt': 'text'
         }
