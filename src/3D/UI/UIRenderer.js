@@ -149,18 +149,12 @@ class UIRenderer {
     this._resolutionLocation = gl.getUniformLocation(this._program, "uResolution");
     return Boolean(this._buffer);
   }
-  render(scene) {
-    this._vertices = [];
-    for(var i=0;i<this._uiObjects.length;i++) {
-      var object = this._uiObjects[i];
-      if(object.scene === scene && object.visible !== false) {
-        if(object.update && typeof object.update === "function") object.update();
-        this.renderObject(object);
-      }
-    }
-    if(this._vertices.length === 0 || !this._initialize()) return;
-    var gl = this._gameLib.webgl;
+  _flushSolidObjects() {
+    if(this._vertices.length === 0) return;
     var vertices = new Float32Array(this._vertices);
+    this._vertices = [];
+    if(!this._initialize()) return;
+    var gl = this._gameLib.webgl;
     var bytesPerFloat = Float32Array.BYTES_PER_ELEMENT;
     var vertexStride = 6 * bytesPerFloat;
     gl.useProgram(this._program);
@@ -179,9 +173,23 @@ class UIRenderer {
     gl.depthMask(true);
     gl.enable(gl.DEPTH_TEST);
   }
+  render(scene) {
+    this._vertices = [];
+    for(var i=0;i<this._uiObjects.length;i++) {
+      var object = this._uiObjects[i];
+      if(object.scene === scene && object.visible !== false) {
+        if(object.update && typeof object.update === "function") object.update();
+        this.renderObject(object);
+      }
+    }
+    this._flushSolidObjects();
+  }
   renderObject(object) {
-    if(object.update && typeof object.update == "function") object.update();
-    if(object.isTexturedUI) return this._renderTexturedObject(object);
+    if(object.isTexturedUI) {
+      // Flush preceding rectangles before drawing the texture to preserve UI order.
+      this._flushSolidObjects();
+      return this._renderTexturedObject(object);
+    }
     var x = object.x;
     var y = object.y;
     var width = object.width;
