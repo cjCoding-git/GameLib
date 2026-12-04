@@ -147,6 +147,7 @@ class GameLib extends GameLibCore.GameLibBase {
   }
   setCamera(camera) {
     this._camera = camera;
+    if (camera && typeof camera.setCanvas === "function") camera.setCanvas(this._canvas);
   }
   getAttributeLocation(program, name, forceMode=null) {
     var location;
