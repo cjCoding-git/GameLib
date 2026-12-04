@@ -23,6 +23,10 @@ const inlineTerrainWorkerPlugin = {
         format: 'iife',
         platform: 'browser',
         external: ['ws', 'crypto', 'path', 'fs'],
+        {
+          '.glsl': 'text',
+          '.txt': 'text'
+        }
       });
       const workerSource = result.outputFiles[0].text;
       return {
