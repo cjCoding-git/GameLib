@@ -25,8 +25,25 @@ class ProceduralNoise {
     }
     return total ? result / total : 0;
   }
+  fbm2D(x, y=0, octaves=4, lacunarity=2, persistence=0.5) {
+    return this.fbm(x, y, octaves, lacunarity, persistence);
+  }
+  ridged2D(x, y=0, octaves=4, lacunarity=2, persistence=0.5) {
+    var result = 0, amplitude = 1, frequency = 1, total = 0, weight = 1;
+    for (var i = 0; i < octaves; i++) {
+      var signal = 1 - Math.abs(2 * this.valueNoise(x * frequency, y * frequency) - 1);
+      signal *= signal;
+      signal *= weight;
+      weight = Math.max(0, Math.min(1, signal * 2));
+      result += signal * amplitude;
+      total += amplitude;
+      amplitude *= persistence;
+      frequency *= lacunarity;
+    }
+    return total ? result / total : 0;
+  }
   range(x, y=0, octaves=4) {
-    return this.fbm(x, y, octaves) * 2 - 1;
+    return this.fbm2D(x, y, octaves) * 2 - 1;
   }
 }
 export { ProceduralNoise }
