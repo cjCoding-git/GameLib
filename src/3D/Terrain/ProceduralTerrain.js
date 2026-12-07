@@ -305,16 +305,6 @@ class ProceduralTerrain {
     this.clearChunks();
     return this;
   }
-  registerBiome(name, config={}) {
-    if (typeof name !== "string" || !name.trim()) throw new GameLibCore.Error("ProceduralTerrain.registerBiome requires a non-empty biome name.");
-    if (!config || typeof config !== "object" || Array.isArray(config)) throw new GameLibCore.Error("ProceduralTerrain.registerBiome config must be an object.");
-    var previous = this.biomeRegistry.get(name);
-    this.biomeRegistry.set(name, { ...(previous || { heightShape: "terrain" }), ...config });
-    this._paletteCache = null;
-    this.clearChunks();
-    if (this.landscape === name) this._disposeWaterMeshes();
-    return this;
-  }
   clearChunks() {
     for (var chunk of this.chunks.values()) {
       if (chunk.mesh) chunk.mesh.dispose();
