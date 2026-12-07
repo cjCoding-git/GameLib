@@ -64,6 +64,19 @@ class ProceduralTerrain {
       this.biomeRegistry.set(name, { ...(this.biomeRegistry.get(name) || { preset: "terrain" }), ...config });
     }
     this._paletteCache = null;
+    this.multiBiome = Boolean(options.multiBiome);
+    this.biomeScale = options.biomeScale ?? 0.0022;
+    this.biomeBlend = options.biomeBlend ?? 0.14;
+    this.activeBiomes = options.activeBiomes || null;
+    for (const [name, config] of this.biomeRegistry.entries()) {
+      if (typeof config.heightFnSource === "string" && typeof config.heightFn !== "function") {
+        try {
+          config.heightFn = new Function("return (" + config.heightFnSource + ")")();
+        } catch (e) {
+          throw new GameLibCore.Error(`Failed to compile heightFn for biome "${name}": ${e.message}`);
+        }
+      }
+    }
   }
   configure(options={}) {
     var previousLandscape = this.landscape;
@@ -226,47 +239,67 @@ class ProceduralTerrain {
     var t = Math.max(0, Math.min(1, (value - a) / (b - a || 1)));
     return t * t * (3 - 2 * t);
   }
-  getHeight(x, z) {
-    var biomeConfig = this.biomeRegistry.get(this.landscape);
+ _evaluateBiomeHeight(biomeName, biomeConfig, x, z) {
     if (typeof biomeConfig?.heightFn === "function") {
-      var customHeight = biomeConfig.heightFn(x, z, this.noise, this.heightScale);
-      if (!Number.isFinite(customHeight)) throw new GameLibCore.Error(`Biome "${this.landscape}" heightFn must return a finite number.`);
+      const customHeight = biomeConfig.heightFn(x, z, this.noise, this.heightScale);
+      if (!Number.isFinite(customHeight)) {
+        throw new GameLibCore.Error(`Biome "${biomeName}" heightFn must return a finite number.`);
+      }
       return customHeight;
     }
-    var sampleX = x * this.scale, sampleZ = z * this.scale;
-    var warp = this.domainWarp;
+
+    const scale = biomeConfig?.scale ?? this.scale;
+    const heightScale = biomeConfig?.heightScale ?? this.heightScale;
+    let sampleX = x * scale, sampleZ = z * scale;
+
+    const warp = biomeConfig?.domainWarp ?? this.domainWarp;
     if (warp && warp.enabled !== false) {
-      var warpOptions = typeof warp === "number" ? { amplitude: warp } : warp;
-      var amplitude = warpOptions.amplitude ?? warpOptions.strength ?? 1;
-      var frequency = warpOptions.frequency ?? 0.5;
+      const warpOptions = typeof warp === "number" ? { amplitude: warp } : warp;
+      const amplitude = warpOptions.amplitude ?? warpOptions.strength ?? 1;
+      const frequency = warpOptions.frequency ?? 0.5;
       sampleX += (this._sampleFbm(x * frequency + 31.7, z * frequency + 17.3) - 0.5) * amplitude;
       sampleZ += (this._sampleFbm(x * frequency + 73.1, z * frequency + 43.9) - 0.5) * amplitude;
     }
-    var broad = this.noiseMode === "ridged" && typeof this.noise.ridged2D === "function"
+
+    const mode = biomeConfig?.noiseMode ?? this.noiseMode;
+    const broad = mode === "ridged" && typeof this.noise.ridged2D === "function"
       ? this.noise.ridged2D(sampleX, sampleZ, this.octaves)
       : this._sampleFbm(sampleX, sampleZ);
-    var heightShape = HEIGHT_SHAPES[biomeConfig?.heightShape] || HEIGHT_SHAPES.terrain;
-    var value = heightShape(broad);
-    var height = value * this.heightScale;
-    var basin = this.macroBasin || this.noiseMode === "archipelago" || biomeConfig?.macroBasin;
+
+    const heightShape = HEIGHT_SHAPES[biomeConfig?.heightShape] || HEIGHT_SHAPES.terrain;
+    let height = heightShape(broad) * heightScale;
+
+    const basin = biomeConfig?.macroBasin ?? (this.macroBasin || mode === "archipelago");
     if (basin) {
-      var basinOptions = typeof basin === "object" ? basin : {};
-      var frequency = basinOptions.frequency ?? this.scale * 0.2;
-      var threshold = basinOptions.threshold ?? 0.38;
-      var falloff = basinOptions.falloff ?? 0.2;
-      var mask = this._smoothstep(threshold - falloff, threshold + falloff, this._sampleFbm(x * frequency + 97.3, z * frequency + 59.1, 3));
-      var seaLevel = basinOptions.seaLevel ?? this.getWaterLevel() - Math.max(1, Math.abs(this.heightScale) * 0.2);
+      const basinOptions = typeof basin === "object" ? basin : {};
+      const frequency = basinOptions.frequency ?? scale * 0.2;
+      const threshold = basinOptions.threshold ?? 0.38;
+      const falloff = basinOptions.falloff ?? 0.2;
+      const mask = this._smoothstep(threshold - falloff, threshold + falloff, this._sampleFbm(x * frequency + 97.3, z * frequency + 59.1, 3));
+      const seaLevel = basinOptions.seaLevel ?? this.getWaterLevel() - Math.max(1, Math.abs(heightScale) * 0.2);
       height = seaLevel + (height - seaLevel) * mask;
     }
-    var terrace = this.terrace || this.noiseMode === "terraced" || this.noiseMode === "terrace";
+
+    const terrace = biomeConfig?.terrace ?? (this.terrace || mode === "terraced" || mode === "terrace");
     if (terrace) {
-      var terraceOptions = typeof terrace === "object" ? terrace : {};
-      var step = Math.max(0.001, terraceOptions.step ?? this.heightScale / 8);
-      var amount = Math.max(0, Math.min(1, terraceOptions.strength ?? 1));
-      var quantized = Math.round(height / step) * step;
+      const terraceOptions = typeof terrace === "object" ? terrace : {};
+      const step = Math.max(0.001, terraceOptions.step ?? heightScale / 8);
+      const amount = Math.max(0, Math.min(1, terraceOptions.strength ?? 1));
+      const quantized = Math.round(height / step) * step;
       height += (quantized - height) * amount;
     }
     return height;
+  }
+  getHeight(x, z) {
+    if (!this.multiBiome) {
+      return this._evaluateBiomeHeight(this.landscape, this.biomeRegistry.get(this.landscape), x, z);
+    }
+    const weights = this.getBiomeWeights(x, z);
+    let blendedHeight = 0;
+    for (const entry of weights) {
+      blendedHeight += this._evaluateBiomeHeight(entry.name, entry.config, x, z) * entry.weight;
+    }
+    return blendedHeight;
   }
   getBiomeThresholds() {
     return {
@@ -340,29 +373,58 @@ class ProceduralTerrain {
     if (Array.isArray(globalRules)) return globalRules;
     return null;
   }
-  _featureColor(biome, height, normal, x, z) {
-    var palette = this._getBiomePalette();
-    var biomeConfig = this.biomeRegistry.get(this.landscape);
-    var color = palette[biome] || (Array.isArray(this.getMaterial(biome)) ? this.getMaterial(biome) : null) || DEFAULT_PALETTE[biome] || DEFAULT_PALETTE.grass;
-    var result = [color[0] ?? 1, color[1] ?? 1, color[2] ?? 1, color[3] ?? 1];
-    var slope = Math.acos(Math.max(-1, Math.min(1, normal[1]))) * 180 / Math.PI;
-    var rockStart = biomeConfig?.slopeRockThreshold != null
+  _colorForSingleBiome(biomeConfig, elevationBand, height, normal, x, z) {
+    const palette = { ...DEFAULT_PALETTE, ...this.palette, ...(biomeConfig?.palette || {}) };
+    const color = palette[elevationBand] || DEFAULT_PALETTE[elevationBand] || DEFAULT_PALETTE.grass;
+    const result = [color[0] ?? 1, color[1] ?? 1, color[2] ?? 1, color[3] ?? 1];
+
+    const slope = Math.acos(Math.max(-1, Math.min(1, normal[1]))) * 180 / Math.PI;
+    const rockStart = biomeConfig?.slopeRockThreshold != null
       ? this._slopeToDegrees(biomeConfig.slopeRockThreshold)
       : this._slopeToDegrees(palette.slopeRockStart ?? 35);
-    var rockEnd = this._slopeToDegrees(palette.slopeRockEnd ?? (biomeConfig?.slopeRockThreshold != null ? biomeConfig.slopeRockThreshold + 0.35 : 55));
+    const rockEnd = this._slopeToDegrees(palette.slopeRockEnd ?? (biomeConfig?.slopeRockThreshold != null ? biomeConfig.slopeRockThreshold + 0.35 : 55));
+
     if (slope > rockStart) {
-      var rock = this.palette.rock || DEFAULT_PALETTE.rock;
-      var blend = this._smoothstep(rockStart, rockEnd, slope);
-      for (var c = 0; c < 3; c++) result[c] += (rock[c] - result[c]) * blend;
+      const rock = palette.rock || DEFAULT_PALETTE.rock;
+      const blend = this._smoothstep(rockStart, rockEnd, slope);
+      for (let c = 0; c < 3; c++) result[c] += (rock[c] - result[c]) * blend;
     }
+    return result;
+  }
+  _featureColor(elevationBand, height, normal, x, z) {
+    let result = [0, 0, 0, 1];
+    if (!this.multiBiome) {
+      result = this._colorForSingleBiome(this.biomeRegistry.get(this.landscape), elevationBand, height, normal, x, z);
+    } else {
+      const weights = this.getBiomeWeights(x, z);
+      for (const entry of weights) {
+        const thresholds = entry.config?.elevationThresholds || this.elevationThresholds || {};
+        const wl = entry.config?.waterLevel ?? this.getWaterLevel();
+        const sandT = thresholds.sand ?? 0;
+        const rockT = thresholds.rock ?? this.heightScale * 0.42;
+        const snowT = thresholds.snow ?? this.heightScale * 0.65;
+        let band = "grass";
+        if (height < wl) band = "water";
+        else if (height < sandT) band = "sand";
+        else if (height > snowT) band = "snow";
+        else if (height > rockT) band = "rock";
+
+        const col = this._colorForSingleBiome(entry.config, band, height, normal, x, z);
+        result[0] += col[0] * entry.weight;
+        result[1] += col[1] * entry.weight;
+        result[2] += col[2] * entry.weight;
+      }
+    }
+
     if (this.water.enabled && height < this.getWaterLevel()) {
-      var depthColor = this.water.depthColor || [0.025, 0.12, 0.2, 1];
-      var depthRange = Math.max(0.001, this.water.depthRange ?? Math.abs(this.heightScale) * 0.25);
-      var blend = this._smoothstep(this.waterLevel, this.waterLevel - depthRange, height);
-      for (var c = 0; c < 3; c++) result[c] += (depthColor[c] - result[c]) * blend;
+      const depthColor = this.water.depthColor || [0.025, 0.12, 0.2, 1];
+      const depthRange = Math.max(0.001, this.water.depthRange ?? Math.abs(this.heightScale) * 0.25);
+      const blend = this._smoothstep(this.waterLevel, this.waterLevel - depthRange, height);
+      for (let c = 0; c < 3; c++) result[c] += (depthColor[c] - result[c]) * blend;
     }
-    var variation = 0.96 + this.noise.hash(Math.floor(x * 13.7), Math.floor(z * 13.7)) * 0.08;
-    for (var c = 0; c < 3; c++) result[c] *= variation;
+
+    const variation = 0.96 + this.noise.hash(Math.floor(x * 13.7), Math.floor(z * 13.7)) * 0.08;
+    for (let c = 0; c < 3; c++) result[c] *= variation;
     return result;
   }
   _getSegments(level) {
@@ -431,12 +493,17 @@ class ProceduralTerrain {
     for (var fz = 0; fz < segments; fz += step) for (var fx = 0; fx < segments; fx += step) {
       var worldX = originX + (fx / segments) * this.chunkSize;
       var worldZ = originZ + (fz / segments) * this.chunkSize;
+      var dominant = this.getDominantBiome(worldX, worldZ);
+      var regionalBiome = dominant.name;
+      var elevationBand = this.getBiome(worldX, worldZ);
+      var biomeSpawns = Array.isArray(dominant.config?.spawns) ? dominant.config.spawns : null;
+      var activeRules = biomeSpawns || customRules;
       var y = this.getHeight(worldX, worldZ);
       var biome = this.getBiome(worldX, worldZ);
       var slope = this.getSlopeAngle(worldX, worldZ);
       var feature = this.featureGenerator ? this.featureGenerator(worldX, y, worldZ, biome) : null;
       if (feature && this._spawnAllows(feature.biome || biome, worldX, worldZ, slope)) {
-        features.push({ ...feature, x: feature.x ?? worldX, y: feature.y ?? y, z: feature.z ?? worldZ, biome: feature.biome || biome, slope });
+        features.push({ ...feature, x: feature.x ?? worldX, y: feature.y ?? y, z: feature.z ?? worldZ, biome: regionalBiome, band: elevationBand, slope });
       } else if (customRules) {
         for (var rule of customRules) {
           if (!rule || rule.enabled === false) continue;
@@ -450,7 +517,7 @@ class ProceduralTerrain {
           var type = rule.type || "prop";
           var probability = Math.max(0, Math.min(1, (rule.probability ?? rule.density ?? 1) * (this.spawnDensity[type] ?? 1)));
           if (this.noise.hash(Math.floor(worldX) + type.length * 17, Math.floor(worldZ) + type.length * 31) < probability) {
-            features.push({ type, x: worldX, y, z: worldZ, biome, slope });
+            features.push({ type, x: worldX, y, z: worldZ, biome: regionalBiome, band: elevationBand, slope });
           }
         }
       } else if (!feature && this._spawnAllows(biome, worldX, worldZ, slope) && biome === "grass" && this.noise.hash(Math.floor(worldX), Math.floor(worldZ)) > 0.985) {
@@ -673,6 +740,86 @@ class ProceduralTerrain {
     this.chunks.delete(key);
     this.streamedChunks.delete(key);
     return chunk || streamed || null;
+  }
+  sampleClimate(x, z) {
+    const s = this.biomeScale;
+    const temperature = this._sampleFbm(x * s + 11.3, z * s + 29.7, 3);
+    const moisture = this._sampleFbm(x * s * 1.15 + 71.9, z * s * 1.15 + 43.1, 3);
+    const continentalness = this._sampleFbm(x * s * 0.75 + 131.5, z * s * 0.75 + 89.3, 3);
+    return { temperature, moisture, continentalness };
+  }
+  _conditionScore(value, range, margin) {
+    if (!Array.isArray(range) || range.length < 2) return 1;
+    const [min, max] = range;
+    if (value >= min && value <= max) return 1;
+    const dist = value < min ? min - value : value - max;
+    if (dist >= margin) return 0;
+    return 1 - this._smoothstep(0, margin, dist);
+  }
+  getBiomeWeights(x, z) {
+    if (!this.multiBiome) {
+      return [{ name: this.landscape, config: this.biomeRegistry.get(this.landscape) || {}, weight: 1 }];
+    }
+    const climate = this.sampleClimate(x, z);
+    const margin = Math.max(0.01, this.biomeBlend);
+    const entries = [];
+    let totalWeight = 0;
+
+    for (const [name, config] of this.biomeRegistry.entries()) {
+      if (this.activeBiomes && !this.activeBiomes.includes(name)) continue;
+      if (!config || config.enabled === false) continue;
+      const cond = config.conditions;
+      // In multiBiome mode, skip unconditioned built-in presets unless explicitly listed in activeBiomes
+      if (!cond && !this.activeBiomes) continue;
+
+      let score = config.weight ?? 1;
+      if (cond) {
+        if (cond.temperature) score *= this._conditionScore(climate.temperature, cond.temperature, cond.blendMargin ?? margin);
+        if (cond.moisture) score *= this._conditionScore(climate.moisture, cond.moisture, cond.blendMargin ?? margin);
+        if (cond.continentalness) score *= this._conditionScore(climate.continentalness, cond.continentalness, cond.blendMargin ?? margin);
+        if (typeof cond.where === "function") {
+          const custom = cond.where(x, z, climate, this.noise);
+          if (custom === false || custom <= 0) score = 0;
+          else if (typeof custom === "number") score *= custom;
+        }
+      }
+      if (score > 0.0001) {
+        // Sharpen slightly so biome interiors stay pure while edges blend smoothly
+        const w = score * score;
+        entries.push({ name, config, weight: w });
+        totalWeight += w;
+      }
+    }
+
+    if (entries.length === 0 || totalWeight <= 0) {
+      const fallback = this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" };
+      return [{ name: this.landscape, config: fallback, weight: 1 }];
+    }
+
+    for (const entry of entries) entry.weight /= totalWeight;
+    entries.sort((a, b) => b.weight - a.weight);
+    return entries;
+  }
+  getDominantBiome(x, z) {
+    return this.getBiomeWeights(x, z)[0];
+  }
+  findBiome(biomeName, startX = 0, startZ = 0, maxRadius = 2400, step = 24) {
+    let best = null;
+    for (let r = 0; r <= maxRadius; r += step) {
+      const samples = r === 0 ? 1 : Math.max(8, Math.round((2 * Math.PI * r) / step));
+      for (let i = 0; i < samples; i++) {
+        const angle = (i / samples) * Math.PI * 2;
+        const x = startX + Math.cos(angle) * r;
+        const z = startZ + Math.sin(angle) * r;
+        const weights = this.getBiomeWeights(x, z);
+        const match = weights.find(w => w.name === biomeName);
+        if (match && (!best || match.weight > best.weight)) {
+          best = { x, z, y: this.getHeight(x, z), weight: match.weight, biome: biomeName };
+          if (match.weight >= 0.85) return best;
+        }
+      }
+    }
+    return best;
   }
 }
 class LandscapeGenerator extends ProceduralTerrain {}
