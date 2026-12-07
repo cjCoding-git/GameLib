@@ -34,5 +34,11 @@ class Fog {
     if (endLocation !== null) gl.uniform1f(endLocation, this.end);
   }
   apply(gl, program) { this.bind(gl, program); }
+  setRangeForChunkRadius(radius, chunkSize = 32) {
+    const maxVisibleDist = (radius + 0.35) * chunkSize;
+    const start = Math.max(24, maxVisibleDist * 0.42);
+    const end = Math.max(start + 24, maxVisibleDist * 0.92);
+    return this.setRange(start, end);
+  }
 }
 export { Fog }
