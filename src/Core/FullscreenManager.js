@@ -43,6 +43,9 @@ class FullscreenManager {
       document.exitPointerLock();
     }
   }
+  hasPointerLock() {
+    return document.pointerLockElement != null;
+  }
 }
 export {
   FullscreenManager
