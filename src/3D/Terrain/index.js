@@ -5,7 +5,7 @@ import { installTerrainOptimizations } from "./TerrainOptimizations.js"
 installTerrainOptimizations(ProceduralTerrain);
 
 export { generateChunkInWorker, updateChunksInWorker } from "./ProceduralTerrainWorker.js"
-export { streamTerrainInWorker }
+export { terrainWorker }
 class Terrain {
   static ProceduralTerrain = ProceduralTerrain;
   static LandscapeGenerator = LandscapeGenerator;
