@@ -31,10 +31,15 @@ class Mesh extends Object {
     this.buffers.color = webgl.createBuffer();
     webgl.bindBuffer(webgl.ARRAY_BUFFER, this.buffers.color);
     webgl.bufferData(webgl.ARRAY_BUFFER, colors, webgl.STATIC_DRAW);
+    var isUint32 = this.geometry.indices instanceof Uint32Array || (this.geometry.positions.length / 3) > 65535;
+    var indexArray = isUint32
+      ? (this.geometry.indices instanceof Uint32Array ? this.geometry.indices : new Uint32Array(this.geometry.indices))
+      : (this.geometry.indices instanceof Uint16Array ? this.geometry.indices : new Uint16Array(this.geometry.indices));
+    this._indexType = isUint32 ? webgl.UNSIGNED_INT : webgl.UNSIGNED_SHORT;
     this.buffers.indices = webgl.createBuffer();
     webgl.bindBuffer(webgl.ELEMENT_ARRAY_BUFFER, this.buffers.indices);
-    webgl.bufferData(webgl.ELEMENT_ARRAY_BUFFER, new Uint16Array(this.geometry.indices), webgl.STATIC_DRAW);
-    this.indexCount = this.geometry.indices.length;
+    webgl.bufferData(webgl.ELEMENT_ARRAY_BUFFER, indexArray, webgl.STATIC_DRAW);
+    this.indexCount = indexArray.length;
   }
   dispose() {
     if (this._disposed) return;
@@ -165,7 +170,7 @@ class Mesh extends Object {
       fog.bind(webgl, materialProgram);
     }
     webgl.bindBuffer(webgl.ELEMENT_ARRAY_BUFFER, this.buffers.indices);
-    webgl.drawElements(webgl.TRIANGLES, this.indexCount, webgl.UNSIGNED_SHORT, 0);
+    webgl.drawElements(webgl.TRIANGLES, this.indexCount, this._indexType || webgl.UNSIGNED_SHORT, 0);
   }
 }
 export {
