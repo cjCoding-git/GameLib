@@ -1,5 +1,6 @@
 class FirstPersonCameraControl {
-  constructor(camera, options = {}) {
+  constructor(camera, fullscreenManager, options = {}) {
+    this.fullscreenManager = fullscreenManager;
     this.camera = camera;
     this.enabled = false;
     this.sensitivity = options.sensitivity ?? 0.0022;
@@ -187,10 +188,7 @@ class FirstPersonCameraControl {
   toggle() { return this.enabled ? this.disable() : this.enable(); }
 
   requestPointerLock() {
-    var target = this.camera._canvas || document.body;
-    if (target && target.requestPointerLock) {
-      try { target.requestPointerLock(); } catch (e) {}
-    }
+    this.fullscreenManager.setPointerLocked(true);
     return this;
   }
 
@@ -282,15 +280,12 @@ class FirstPersonCameraControl {
 
   _click() {
     if (!this.enabled || !this.clickToLock || this._dragMoved) return;
-    const target = this.camera._canvas || document.body;
-    if (document.pointerLockElement !== target) {
-      this.requestPointerLock();
-    }
+    this.requestPointerLock();
   }
 
   _mouseMove(event) {
     if (!this.enabled) return;
-    const locked = document.pointerLockElement != null;
+    const locked = this.fullscreenManager.hasPointerLock();
     if (locked) {
       const movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
       const movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
