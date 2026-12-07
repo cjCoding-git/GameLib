@@ -1,7 +1,7 @@
-import { Position } from "./Position.js"
-import { Transform } from "./Transform.js"
-import { Rotation } from "./Rotation.js"
-import { mat4 } from "../Core/Matrix/mat4.js"
+import { Position } from "../Position.js"
+import { Transform } from "../Transform.js"
+import { Rotation } from "../Rotation.js"
+import { mat4 } from "../../Core/Matrix/mat4.js"
 import { FirstPersonCameraControl } from "./FirstPersonCameraControl.js"
 import { ThirdPersonCameraControl } from "./ThirdPersonCameraControl.js"
 
