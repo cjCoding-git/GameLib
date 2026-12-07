@@ -68,6 +68,7 @@ class ProceduralTerrain {
     this.biomeScale = options.biomeScale ?? 0.0022;
     this.biomeBlend = options.biomeBlend ?? 0.14;
     this.activeBiomes = options.activeBiomes || null;
+    this.featureGenerator = new Function("return (" + options.featureGeneratorSource + ")")()
 
     for (const [name, config] of this.biomeRegistry.entries()) {
       if (typeof config.heightFnSource === "string" && typeof config.heightFn !== "function") {
@@ -138,6 +139,7 @@ class ProceduralTerrain {
     if (options.biomeScale != null) this.biomeScale = Number(options.biomeScale);
     if (options.biomeBlend != null) this.biomeBlend = Number(options.biomeBlend);
     if (options.activeBiomes != null) this.activeBiomes = options.activeBiomes;
+    if (options.featureGeneratorSource != null) this.featureGenerator = new Function("return (" + options.featureGeneratorSource + ")")()
 
     this.clearChunks();
     if (this.landscape !== previousLandscape || options.water != null || options.waterLevel != null) this._disposeWaterMeshes();
