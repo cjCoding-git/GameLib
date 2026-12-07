@@ -5,20 +5,20 @@ const yieldToFrame = () => new Promise(resolve => {
   else setTimeout(resolve, 0);
 });
 
-async function streamTerrainInWorker(terrain, gameLib, scene, position, radius = 1, options = {}) {
+async function terrainWorker(terrain, gameLib, scene, position, radius = 1, options = {}) {
   const x = position && Number(position.x);
   const z = position && Number(position.z);
   if (!terrain || typeof terrain.generateChunkMesh !== "function") {
-    throw new TypeError("streamTerrainInWorker requires a ProceduralTerrain instance.");
+    throw new TypeError("terrainWorker requires a ProceduralTerrain instance.");
   }
   if (!gameLib || typeof gameLib.addObject !== "function") {
-    throw new TypeError("streamTerrainInWorker requires a GameLib instance.");
+    throw new TypeError("terrainWorker requires a GameLib instance.");
   }
   if (!Number.isFinite(x) || !Number.isFinite(z)) {
-    throw new TypeError("streamTerrainInWorker position must contain finite x and z values.");
+    throw new TypeError("terrainWorker position must contain finite x and z values.");
   }
   if (!Number.isInteger(radius) || radius < 0) {
-    throw new TypeError("streamTerrainInWorker radius must be a non-negative integer.");
+    throw new TypeError("terrainWorker radius must be a non-negative integer.");
   }
   terrain.gameLib = gameLib;
 
@@ -53,4 +53,4 @@ async function streamTerrainInWorker(terrain, gameLib, scene, position, radius =
   return chunks.map((chunk) => chunk.mesh);
 }
 
-export { streamTerrainInWorker }
+export { terrainWorker }
