@@ -146,29 +146,26 @@ class ProceduralTerrain {
   }
   registerBiome(name, config = {}) {
     if (!this.biomes) this.biomes = new Map();
-  
+    const existing = this.biomeRegistry.get(name) || {};
     const entry = {
+      ...existing,
+      ...config,
       name,
-      conditions: config.conditions || {
-        temperature: [0, 1],
-        moisture: [0, 1],
-        continentalness: [0, 1]
-      },
-      heightFn: typeof config.heightFn === 'function' ? config.heightFn : null,
-      heightFnSource: typeof config.heightFn === 'function'
+      conditions: config.conditions || existing.conditions || null,
+      heightFn: typeof config.heightFn === "function" ? config.heightFn : existing.heightFn || null,
+      heightFnSource: typeof config.heightFn === "function"
         ? config.heightFn.toString()
-        : (config.heightFnSource || null),
-      heightScale: Number.isFinite(config.heightScale) ? config.heightScale : this.heightScale,
-      octaves: Number.isFinite(config.octaves) ? config.octaves : this.octaves,
-      scale: Number.isFinite(config.scale) ? config.scale : this.scale,
-      waterLevel: Number.isFinite(config.waterLevel) ? config.waterLevel : this.waterLevel,
-      palette: config.palette || this.palette,
-      elevationThresholds: config.elevationThresholds || this.elevationThresholds,
-      propDensity: Number.isFinite(config.propDensity) ? config.propDensity : 0.25,
-      propStyle: config.propStyle || name
+        : (config.heightFnSource || existing.heightFnSource || null),
+      heightScale: Number.isFinite(config.heightScale) ? config.heightScale : (existing.heightScale ?? this.heightScale),
+      octaves: Number.isFinite(config.octaves) ? config.octaves : (existing.octaves ?? this.octaves),
+      scale: Number.isFinite(config.scale) ? config.scale : (existing.scale ?? this.scale),
+      waterLevel: Number.isFinite(config.waterLevel) ? config.waterLevel : (existing.waterLevel ?? this.waterLevel),
+      palette: config.palette || existing.palette || this.palette,
+      elevationThresholds: config.elevationThresholds || existing.elevationThresholds || this.elevationThresholds
     };
-  
     this.biomes.set(name, entry);
+    this.biomeRegistry.set(name, entry);
+    this._paletteCache = null;
     return this;
   }
   _sampleHeightAt(x, z) {
@@ -863,10 +860,14 @@ class ProceduralTerrain {
     return chunk || streamed || null;
   }
   sampleClimate(x, z) {
+    const stretch = (v) => {
+      const t = Math.max(0, Math.min(1, (v - 0.5) * 3.1 + 0.5));
+      return t * t * (3 - 2 * t);
+    };
     const s = this.biomeScale;
-    const temperature = this._sampleFbm(x * s + 11.3, z * s + 29.7, 3);
-    const moisture = this._sampleFbm(x * s * 1.15 + 71.9, z * s * 1.15 + 43.1, 3);
-    const continentalness = this._sampleFbm(x * s * 0.75 + 131.5, z * s * 0.75 + 89.3, 3);
+    const temperature = stretch(this._sampleFbm(x * s + 11.3, z * s + 29.7, 3));
+    const moisture = stretch(this._sampleFbm(x * s * 1.15 + 71.9, z * s * 1.15 + 43.1, 3));
+    const continentalness = stretch(this._sampleFbm(x * s * 0.75 + 131.5, z * s * 0.75 + 89.3, 3));
     return { temperature, moisture, continentalness };
   }
   _conditionScore(value, range, margin) {
@@ -924,19 +925,20 @@ class ProceduralTerrain {
   getDominantBiome(x, z) {
     return this.getBiomeWeights(x, z)[0];
   }
-  findBiome(biomeName, startX = 0, startZ = 0, maxRadius = 2400, step = 24) {
+  findBiome(biomeName, startX = 0, startZ = 0, maxRadius = 8000, step = 48) {
     let best = null;
-    for (let r = 0; r <= maxRadius; r += step) {
-      const samples = r === 0 ? 1 : Math.max(8, Math.round((2 * Math.PI * r) / step));
+    const angleOffset = Math.random() * Math.PI * 2;
+    for (let r = step; r <= maxRadius; r += step) {
+      const samples = Math.max(12, Math.round((2 * Math.PI * r) / step));
       for (let i = 0; i < samples; i++) {
-        const angle = (i / samples) * Math.PI * 2;
+        const angle = angleOffset + (i / samples) * Math.PI * 2;
         const x = startX + Math.cos(angle) * r;
         const z = startZ + Math.sin(angle) * r;
         const weights = this.getBiomeWeights(x, z);
         const match = weights.find(w => w.name === biomeName);
-        if (match && (!best || match.weight > best.weight)) {
+        if (match && match.weight > 0.25 && (!best || match.weight > best.weight)) {
           best = { x, z, y: this.getHeight(x, z), weight: match.weight, biome: biomeName };
-          if (match.weight >= 0.85) return best;
+          if (best.weight >= 0.80) return best;
         }
       }
     }
