@@ -128,7 +128,16 @@ class Geometry {
   }
 
   static merge(meshes) {
-    // ... keep existing merge(meshes) implementation unchanged ...
+    if (geometry.uv) uv.push(...geometry.uv);
+      else for (var i = 0; i < geometry.positions.length / 3; i++) uv.push(0, 0);
+      if (geometry.colors) colors.push(...geometry.colors);
+      else if (hasColors) for (var i = 0; i < geometry.positions.length / 3; i++) colors.push(1, 1, 1, 1);
+      for (var index of geometry.indices) indices.push(index + vertexOffset);
+    }
+    if (positions.length / 3 > 65535) throw new GameLibCore.Error("GameLib3D.Geometry.merge exceeds the 16-bit mesh index limit.");
+    var merged = { positions, normals, uv, indices };
+    if (hasColors) merged.colors = colors;
+    return merged;
   }
 }
 export { Geometry }
