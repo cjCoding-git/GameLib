@@ -1,5 +1,5 @@
 import { GameLibError } from "../../Core/Error.js"
-import { ProceduralNoise } from "../../Core/ProdecuralNoise.js"
+import { ProceduralNoise } from "../../Core/ProceduralNoise.js"
 import { Mesh } from "../Mesh.js"
 import { Material } from "../Material.js"
 
