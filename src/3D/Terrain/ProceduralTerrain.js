@@ -68,12 +68,20 @@ class ProceduralTerrain {
     this.biomeScale = options.biomeScale ?? 0.0022;
     this.biomeBlend = options.biomeBlend ?? 0.14;
     this.activeBiomes = options.activeBiomes || null;
+
     for (const [name, config] of this.biomeRegistry.entries()) {
       if (typeof config.heightFnSource === "string" && typeof config.heightFn !== "function") {
         try {
           config.heightFn = new Function("return (" + config.heightFnSource + ")")();
         } catch (e) {
           throw new GameLibCore.Error(`Failed to compile heightFn for biome "${name}": ${e.message}`);
+        }
+      }
+      if (config.conditions && typeof config.conditions.whereSource === "string" && typeof config.conditions.where !== "function") {
+        try {
+          config.conditions.where = new Function("return (" + config.conditions.whereSource + ")")();
+        } catch (e) {
+          throw new GameLibCore.Error(`Failed to compile conditions.where for biome "${name}": ${e.message}`);
         }
       }
     }
@@ -126,6 +134,11 @@ class ProceduralTerrain {
     if (options.featureScale != null) this.spawnScale = options.featureScale;
     if (options.spawnLocations != null) this.spawnLocations = options.spawnLocations;
     if (options.spawnWhere != null) this.spawnLocations = options.spawnWhere;
+    if (options.multiBiome != null) this.multiBiome = Boolean(options.multiBiome);
+    if (options.biomeScale != null) this.biomeScale = Number(options.biomeScale);
+    if (options.biomeBlend != null) this.biomeBlend = Number(options.biomeBlend);
+    if (options.activeBiomes != null) this.activeBiomes = options.activeBiomes;
+
     this.clearChunks();
     if (this.landscape !== previousLandscape || options.water != null || options.waterLevel != null) this._disposeWaterMeshes();
     if (this.landscape !== previousLandscape) this._paletteCache = null;
@@ -499,21 +512,21 @@ class ProceduralTerrain {
       var biomeSpawns = Array.isArray(dominant.config?.spawns) ? dominant.config.spawns : null;
       var activeRules = biomeSpawns || customRules;
       var y = this.getHeight(worldX, worldZ);
-      var biome = this.getBiome(worldX, worldZ);
+      var biome = elevationBand;
       var slope = this.getSlopeAngle(worldX, worldZ);
-      var feature = this.featureGenerator ? this.featureGenerator(worldX, y, worldZ, biome) : null;
-      if (feature && this._spawnAllows(feature.biome || biome, worldX, worldZ, slope)) {
+      var feature = this.featureGenerator ? this.featureGenerator(worldX, y, worldZ, regionalBiome) : null;
+      if (feature && this._spawnAllows(feature.biome || regionalBiome, worldX, worldZ, slope)) {
         features.push({ ...feature, x: feature.x ?? worldX, y: feature.y ?? y, z: feature.z ?? worldZ, biome: regionalBiome, band: elevationBand, slope });
-      } else if (customRules) {
-        for (var rule of customRules) {
+      } else if (activeRules) {
+        for (var rule of activeRules) {
           if (!rule || rule.enabled === false) continue;
           var ruleBiomes = rule.biomes || (rule.biome != null ? [rule.biome] : null);
-          if (ruleBiomes && !ruleBiomes.includes(biome)) continue;
-              if (rule.minHeight != null && y < rule.minHeight) continue;
-              if (rule.maxHeight != null && y > rule.maxHeight) continue;
-              if (rule.minSlope != null && slope < this._slopeToDegrees(rule.minSlope)) continue;
-              if (rule.maxSlope != null && slope > this._slopeToDegrees(rule.maxSlope)) continue;
-          if (typeof rule.where === "function" && rule.where(worldX, y, worldZ, biome, slope) === false) continue;
+          if (ruleBiomes && !ruleBiomes.includes(elevationBand) && !ruleBiomes.includes(regionalBiome)) continue;
+          if (rule.minHeight != null && y < rule.minHeight) continue;
+          if (rule.maxHeight != null && y > rule.maxHeight) continue;
+          if (rule.minSlope != null && slope < this._slopeToDegrees(rule.minSlope)) continue;
+          if (rule.maxSlope != null && slope > this._slopeToDegrees(rule.maxSlope)) continue;
+          if (typeof rule.where === "function" && rule.where(worldX, y, worldZ, regionalBiome, slope) === false) continue;
           var type = rule.type || "prop";
           var probability = Math.max(0, Math.min(1, (rule.probability ?? rule.density ?? 1) * (this.spawnDensity[type] ?? 1)));
           if (this.noise.hash(Math.floor(worldX) + type.length * 17, Math.floor(worldZ) + type.length * 31) < probability) {
@@ -521,9 +534,9 @@ class ProceduralTerrain {
           }
         }
       } else if (!feature && this._spawnAllows(biome, worldX, worldZ, slope) && biome === "grass" && this.noise.hash(Math.floor(worldX), Math.floor(worldZ)) > 0.985) {
-        features.push({ type: "tree", x: worldX, y, z: worldZ, biome, slope });
+        features.push({ type: "tree", x: worldX, y, z: worldZ, biome: regionalBiome, band: elevationBand, slope });
       } else if (!feature && this._spawnAllows(biome, worldX, worldZ, slope) && biome === "water" && this.noise.hash(Math.floor(worldX + 17), Math.floor(worldZ + 31)) > 0.994) {
-        features.push({ type: "river", x: worldX, y, z: worldZ, biome, slope });
+        features.push({ type: "river", x: worldX, y, z: worldZ, biome: regionalBiome, band: elevationBand, slope });
       }
     }
     var featureBatches = {};
