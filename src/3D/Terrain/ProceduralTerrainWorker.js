@@ -51,7 +51,10 @@ function workerOptions(terrain) {
     spawnRules: Array.isArray(terrain.spawnRules) ? terrain.spawnRules : null,
     spawnDensity: terrain.spawnDensity,
     spawnScale: terrain.spawnScale,
-    spawnLocations: typeof terrain.spawnLocations === "function" ? null : terrain.spawnLocations
+    spawnLocations: typeof terrain.spawnLocations === "function" ? null : terrain.spawnLocations,
+    featureGeneratorSource: typeof terrain.featureGenerator === "function"
+      ? terrain.featureGenerator.toString()
+      : null,
   };
 }
 
@@ -161,6 +164,7 @@ function updateChunksInWorker(terrain, centerX, centerZ, radius=1) {
       for (const chunk of generated) {
         terrain.chunks.get(chunk.key)?.mesh?.dispose();
         terrain.chunks.set(chunk.key, chunk);
+        terrain.streamedChunks.set(chunk.key, chunk);
       }
       return generated;
     });
