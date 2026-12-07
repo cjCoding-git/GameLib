@@ -1,4 +1,5 @@
-import { GameLibCore } from "../../Core/index.js"
+import { GameLibError } from "../../Core/Error.js"
+import { ProceduralNoise } from "../../Core/ProdecuralNoise.js"
 import { Mesh } from "../Mesh.js"
 import { Material } from "../Material.js"
 
@@ -33,7 +34,7 @@ class ProceduralTerrain {
     this.lodLevels = this.lodSegments;
     this.lodDistances = options.lodDistances || (options.lodLevels ? this._defaultLODDistances(this.lodLevels.length) : [this.chunkSize * 1.5, this.chunkSize * 3, this.chunkSize * 6]);
     this.landscape = options.landscape || options.biome || "terrain";
-    this.noise = options.noise || new GameLibCore.ProceduralNoise(this.seed);
+    this.noise = options.noise || new ProceduralNoise(this.seed);
     this.featureGenerator = options.featureGenerator || options.features || null;
     this.materials = options.materials || options.biomeMaterials || {};
     this.palette = options.palette || options.biomePalette || {};
@@ -75,21 +76,21 @@ class ProceduralTerrain {
         try {
           config.heightFn = new Function("return (" + config.heightFnSource + ")")();
         } catch (e) {
-          throw new GameLibCore.Error(`Failed to compile heightFn for biome "${name}": ${e.message}`);
+          throw new GameLibError(`Failed to compile heightFn for biome "${name}": ${e.message}`);
         }
       }
       if (config.conditions && typeof config.conditions.whereSource === "string" && typeof config.conditions.where !== "function") {
         try {
           config.conditions.where = new Function("return (" + config.conditions.whereSource + ")")();
         } catch (e) {
-          throw new GameLibCore.Error(`Failed to compile conditions.where for biome "${name}": ${e.message}`);
+          throw new GameLibError(`Failed to compile conditions.where for biome "${name}": ${e.message}`);
         }
       }
     }
   }
   configure(options={}) {
     var previousLandscape = this.landscape;
-    if (options.seed != null) { this.seed = options.seed; this.noise = options.noise || new GameLibCore.ProceduralNoise(this.seed); }
+    if (options.seed != null) { this.seed = options.seed; this.noise = options.noise || new ProceduralNoise(this.seed); }
     if (options.noise != null) this.noise = options.noise;
     if (options.scale != null) this.scale = options.scale;
     if (options.heightScale != null) this.heightScale = options.heightScale;
@@ -363,7 +364,7 @@ class ProceduralTerrain {
     if (typeof biomeConfig?.heightFn === "function") {
       const customHeight = biomeConfig.heightFn(x, z, this.noise, this.heightScale);
       if (!Number.isFinite(customHeight)) {
-        throw new GameLibCore.Error(`Biome "${biomeName}" heightFn must return a finite number.`);
+        throw new GameLibError(`Biome "${biomeName}" heightFn must return a finite number.`);
       }
       return customHeight;
     }
@@ -662,13 +663,13 @@ class ProceduralTerrain {
     options ||= {};
     if (options && typeof options.ensureProgram === "function") options = { material: options };
     if (!gameLib || typeof gameLib.addObject !== "function") {
-      throw new GameLibCore.Error("ProceduralTerrain.generateChunkMesh requires a GameLib instance.");
+      throw new GameLibError("ProceduralTerrain.generateChunkMesh requires a GameLib instance.");
     }
     this.gameLib = gameLib;
   
     var material = options.material || this.getMaterial(this.getBiome((chunkX + 0.5) * this.chunkSize, (chunkZ + 0.5) * this.chunkSize));
     if (material && typeof material.ensureProgram !== "function") {
-      if (options.material) throw new GameLibCore.Error("ProceduralTerrain.generateChunkMesh options.material must be a Material.");
+      if (options.material) throw new GameLibError("ProceduralTerrain.generateChunkMesh options.material must be a Material.");
       material = null;
     }
     if (!material) material = this._getDefaultMaterial(gameLib);
@@ -711,14 +712,14 @@ class ProceduralTerrain {
     return mesh;
   }
   createFeatureMeshes(gameLib, scene, chunk, prototypes) {
-    if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibCore.Error("ProceduralTerrain.createFeatureMeshes requires a GameLib instance.");
+    if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibError("ProceduralTerrain.createFeatureMeshes requires a GameLib instance.");
     var meshes = [];
     for (var [type, features] of Object.entries(chunk.featureBatches || {})) {
       var prototype = prototypes[type];
       if (!prototype) continue;
       var template = prototype.geometry;
       if (!template || !template.positions || !template.normals || !template.indices || typeof prototype.material?.ensureProgram !== "function") {
-        throw new GameLibCore.Error(`Feature prototype "${type}" requires positions, normals, indices, and a material.`);
+        throw new GameLibError(`Feature prototype "${type}" requires positions, normals, indices, and a material.`);
       }
       var positions = [], normals = [], uv = [], colors = [], indices = [];
       var hasColors = Boolean(template.colors);
@@ -739,7 +740,7 @@ class ProceduralTerrain {
         else if (hasColors) for (var i = 0; i < template.positions.length / 3; i++) colors.push(1, 1, 1, 1);
         for (var index of template.indices) indices.push(index + vertexOffset);
       }
-      if (positions.length / 3 > 65535) throw new GameLibCore.Error(`Feature batch "${type}" exceeds the 16-bit mesh index limit.`);
+      if (positions.length / 3 > 65535) throw new GameLibError(`Feature batch "${type}" exceeds the 16-bit mesh index limit.`);
       var geometry = { positions, normals, uv, indices };
       if (hasColors) geometry.colors = colors;
       var mesh = new Mesh(gameLib, scene, geometry, prototype.material);
@@ -761,12 +762,12 @@ class ProceduralTerrain {
   }
   createWaterMesh(gameLib, scene, material=null) {
     if (!this.water.enabled) return null;
-    if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibCore.Error("ProceduralTerrain.createWaterMesh requires a GameLib instance.");
+    if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibError("ProceduralTerrain.createWaterMesh requires a GameLib instance.");
     var existing = this.waterMeshes.get(gameLib);
     if (existing && !existing._disposed && existing.scene === scene) return existing;
     if (existing && !existing._disposed) existing.dispose();
     var waterMaterial = material || this.water.material || this._getDefaultMaterial(gameLib);
-    if (typeof waterMaterial.ensureProgram !== "function") throw new GameLibCore.Error("ProceduralTerrain.createWaterMesh requires a Material.");
+    if (typeof waterMaterial.ensureProgram !== "function") throw new GameLibError("ProceduralTerrain.createWaterMesh requires a Material.");
     var size = Math.max(1, this.water.size ?? this.chunkSize * 8);
     var half = size / 2;
     var color = this._getWaterColor();
@@ -827,9 +828,9 @@ class ProceduralTerrain {
   }
   stream(gameLib, scene, position, radius=1) {
     var x = position && Number(position.x), z = position && Number(position.z);
-    if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibCore.Error("ProceduralTerrain.stream requires a GameLib instance.");
-    if (!Number.isFinite(x) || !Number.isFinite(z)) throw new GameLibCore.Error("ProceduralTerrain.stream position must contain finite x and z values.");
-    if (!Number.isInteger(radius) || radius < 0) throw new GameLibCore.Error("ProceduralTerrain.stream radius must be a non-negative integer.");
+    if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibError("ProceduralTerrain.stream requires a GameLib instance.");
+    if (!Number.isFinite(x) || !Number.isFinite(z)) throw new GameLibError("ProceduralTerrain.stream position must contain finite x and z values.");
+    if (!Number.isInteger(radius) || radius < 0) throw new GameLibError("ProceduralTerrain.stream radius must be a non-negative integer.");
     var chunks = this.updateChunks(x, z, radius);
     var activeKeys = new Set(chunks.map(chunk => chunk.key));
     for (var chunk of chunks) {
