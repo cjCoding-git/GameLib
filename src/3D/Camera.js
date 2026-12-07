@@ -418,13 +418,13 @@ class FirstPersonCameraControl {
     if (locked) {
       const movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
       const movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
-      this.look(-movementX * this.sensitivity, -movementY * this.sensitivity);
+      this.look(movementX * this.sensitivity, -movementY * this.sensitivity);
       return;
     }
     if (!this.requirePointerLock) {
       const movementX = event.movementX ?? 0;
       const movementY = event.movementY ?? 0;
-      this.look(-movementX * this.sensitivity, -movementY * this.sensitivity);
+      this.look(movementX * this.sensitivity, -movementY * this.sensitivity);
       return;
     }
     if (this.dragLook && this._isDragging) {
@@ -433,7 +433,7 @@ class FirstPersonCameraControl {
       if (Math.abs(dx) > 2 || Math.abs(dy) > 2) this._dragMoved = true;
       this._lastPointerX = event.clientX;
       this._lastPointerY = event.clientY;
-      this.look(dx * this.dragSensitivity, dy * this.dragSensitivity);
+      this.look(dx * this.dragSensitivity, -dy * this.dragSensitivity);
     }
   }
 
@@ -450,7 +450,7 @@ class FirstPersonCameraControl {
     const dy = event.touches[0].clientY - this._lastPointerY;
     this._lastPointerX = event.touches[0].clientX;
     this._lastPointerY = event.touches[0].clientY;
-    this.look(dx * (this.dragSensitivity * 1.25), dy * (this.dragSensitivity * 1.25));
+    this.look(dx * (this.dragSensitivity * 1.25), -dy * (this.dragSensitivity * 1.25));
   }
 
   _touchEnd() {
