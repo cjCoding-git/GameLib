@@ -144,6 +144,124 @@ class ProceduralTerrain {
     if (this.landscape !== previousLandscape) this._paletteCache = null;
     return this;
   }
+  registerBiome(name, config = {}) {
+    if (!this.biomes) this.biomes = new Map();
+  
+    const entry = {
+      name,
+      conditions: config.conditions || {
+        temperature: [0, 1],
+        moisture: [0, 1],
+        continentalness: [0, 1]
+      },
+      heightFn: typeof config.heightFn === 'function' ? config.heightFn : null,
+      heightFnSource: typeof config.heightFn === 'function'
+        ? config.heightFn.toString()
+        : (config.heightFnSource || null),
+      heightScale: Number.isFinite(config.heightScale) ? config.heightScale : this.heightScale,
+      octaves: Number.isFinite(config.octaves) ? config.octaves : this.octaves,
+      scale: Number.isFinite(config.scale) ? config.scale : this.scale,
+      waterLevel: Number.isFinite(config.waterLevel) ? config.waterLevel : this.waterLevel,
+      palette: config.palette || this.palette,
+      elevationThresholds: config.elevationThresholds || this.elevationThresholds,
+      propDensity: Number.isFinite(config.propDensity) ? config.propDensity : 0.25,
+      propStyle: config.propStyle || name
+    };
+  
+    this.biomes.set(name, entry);
+    return this;
+  }
+  _sampleHeightAt(x, z) {
+    // Single-biome / non-multiBiome mode
+    if (!this.multiBiome || !this.biomes || this.biomes.size === 0) {
+      const active = this.biomes?.get(this.landscape);
+      const localScale = active?.heightScale ?? this.heightScale;
+      const localOctaves = active?.octaves ?? this.octaves;
+  
+      if (active?.heightFn) {
+        return active.heightFn(x, z, this.noise, localScale, localOctaves);
+      }
+      if (typeof this.heightFn === 'function') {
+        return this.heightFn(x, z, this.noise, localScale, localOctaves);
+      }
+      const n = this.noise.fbm(x * this.scale, z * this.scale, localOctaves);
+      return (n * 2 - 1) * localScale;
+    }
+  
+    // Multi-biome weighted blend
+    const weights = this.getBiomeWeights(x, z);
+    let blendedHeight = 0;
+    let totalWeight = 0;
+  
+    for (let i = 0; i < weights.length; i++) {
+      const { name, weight } = weights[i];
+      if (weight <= 0.0001) continue;
+  
+      const biome = this.biomes.get(name);
+      if (!biome) continue;
+  
+      const localScale = biome.heightScale ?? this.heightScale;
+      const localOctaves = biome.octaves ?? this.octaves;
+      let h;
+  
+      if (biome.heightFn) {
+        h = biome.heightFn(x, z, this.noise, localScale, localOctaves);
+      } else {
+        const s = biome.scale ?? this.scale;
+        const n = this.noise.fbm(x * s, z * s, localOctaves);
+        h = (n * 2 - 1) * localScale;
+      }
+  
+      blendedHeight += h * weight;
+      totalWeight += weight;
+    }
+  
+    if (totalWeight > 0) {
+      return blendedHeight / totalWeight;
+    }
+  
+    const fallback = this.noise.fbm(x * this.scale, z * this.scale, this.octaves);
+    return (fallback * 2 - 1) * this.heightScale;
+  }
+  _serializeWorkerConfig() {
+    const serializedBiomes = {};
+    if (this.biomes instanceof Map) {
+      for (const [key, b] of this.biomes.entries()) {
+        serializedBiomes[key] = {
+          name: key,
+          conditions: b.conditions,
+          heightFnSource: b.heightFnSource || (typeof b.heightFn === 'function' ? b.heightFn.toString() : null),
+          heightScale: b.heightScale ?? this.heightScale,
+          octaves: b.octaves ?? this.octaves,
+          scale: b.scale ?? this.scale,
+          waterLevel: b.waterLevel ?? this.waterLevel,
+          palette: b.palette,
+          elevationThresholds: b.elevationThresholds,
+          propDensity: b.propDensity ?? 0.25,
+          propStyle: b.propStyle || key
+        };
+      }
+    }
+  
+    return {
+      seed: this.seed,
+      scale: this.scale,
+      heightScale: this.heightScale,
+      octaves: this.octaves,
+      chunkSize: this.chunkSize,
+      segmentSize: this.segmentSize,
+      landscape: this.landscape,
+      multiBiome: Boolean(this.multiBiome),
+      biomeScale: this.biomeScale ?? 0.0018,
+      biomeBlend: this.biomeBlend ?? 0.12,
+      activeBiomes: this.activeBiomes || Object.keys(serializedBiomes),
+      waterLevel: this.waterLevel,
+      palette: this.palette,
+      elevationThresholds: this.elevationThresholds,
+      heightFnSource: typeof this.heightFn === 'function' ? this.heightFn.toString() : null,
+      biomes: serializedBiomes
+    };
+  }
   setScale(scale) { this.scale = Number(scale); this.clearChunks(); return this; }
   setHeightScale(heightScale) { this.heightScale = Number(heightScale); this.clearChunks(); return this; }
   setLandscape(landscape) {
