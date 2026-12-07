@@ -3,12 +3,27 @@ import workerSource from "./ProceduralTerrain.worker.js?worker"
 function workerOptions(terrain) {
   const biomes = {};
   for (const [name, config] of terrain.biomeRegistry) {
-    if (name === terrain.landscape && typeof config.heightFn === "function") {
-      throw new Error(`Biome "${name}" uses a custom heightFn and cannot be generated in a Web Worker.`);
+    const { heightFn, conditions, ...rest } = config;
+    const workerConfig = { ...rest };
+    if (typeof heightFn === "function") {
+      workerConfig.heightFnSource = heightFn.toString();
+    } else if (typeof config.heightFnSource === "string") {
+      workerConfig.heightFnSource = config.heightFnSource;
     }
-    const { heightFn, ...workerConfig } = config;
+    if (conditions && typeof conditions === "object") {
+      const { where, ...cloneableConditions } = conditions;
+      if (typeof where === "function") {
+        cloneableConditions.whereSource = where.toString();
+      }
+      workerConfig.conditions = cloneableConditions;
+    }
     biomes[name] = workerConfig;
   }
+
+  const safeWater = terrain.water
+    ? { enabled: terrain.water.enabled, level: terrain.water.level, color: terrain.water.color, size: terrain.water.size }
+    : undefined;
+
   return {
     seed: terrain.seed,
     scale: terrain.scale,
@@ -19,21 +34,24 @@ function workerOptions(terrain) {
     lodDistances: terrain.lodDistances,
     lodSegments: terrain.lodSegments,
     landscape: terrain.landscape,
+    multiBiome: Boolean(terrain.multiBiome),
+    biomeScale: terrain.biomeScale,
+    biomeBlend: terrain.biomeBlend,
+    activeBiomes: terrain.activeBiomes,
     biomes,
     lodLevels: terrain.lodLevels,
-    materials: terrain.materials,
     palette: terrain.palette,
     elevationThresholds: terrain.elevationThresholds,
     waterLevel: terrain.waterLevel,
-    water: terrain.water,
+    water: safeWater,
     noiseMode: terrain.noiseMode,
     domainWarp: terrain.domainWarp,
     terrace: terrain.terrace,
     macroBasin: terrain.macroBasin,
-    spawnRules: terrain.spawnRules,
+    spawnRules: Array.isArray(terrain.spawnRules) ? terrain.spawnRules : null,
     spawnDensity: terrain.spawnDensity,
     spawnScale: terrain.spawnScale,
-    spawnLocations: terrain.spawnLocations
+    spawnLocations: typeof terrain.spawnLocations === "function" ? null : terrain.spawnLocations
   };
 }
 
