@@ -493,6 +493,32 @@ class FirstPersonCameraControl {
 
       if (forward !== 0 || right !== 0 || up !== 0) {
         const usePitch = this.flyWithPitch && !this.moveOnGround;
+        const { forward: fwd, right: rgt } = this._getBasis(usePitch);
+        let mx = fwd[0] * forward + rgt[0] * right;
+        let my = (usePitch ? fwd[1] * forward : 0) + up;
+        let mz = fwd[2] * forward + rgt[2] * right;
+        const len = Math.hypot(mx, my, mz);
+        if (len > 0) { mx /= len; my /= len; mz /= len; }
+
+        const sprint = this._isActionPressed("sprint") ? this.sprintMultiplier : 1;
+        const dist = this.moveSpeed * sprint * dt;
+        this.camera.transform.translate(mx * dist, my * dist, mz * dist);
+      }
+    }
+
+    if (this.terrain && typeof this.terrain.getHeight === "function") {
+      const pos = this.camera.transform.position;
+      const groundY = this.terrain.getHeight(pos.x, pos.z);
+      if (this.moveOnGround) {
+        const waterLevel = typeof this.terrain.getWaterLevel === "function" ? this.terrain.getWaterLevel() : -Infinity;
+        const targetY = Math.max(waterLevel + 0.4, groundY) + this.eyeHeight;
+        pos.y += (targetY - pos.y) * Math.min(1, dt * 10);
+      } else if (pos.y < groundY + this.minClearance) {
+        pos.y = groundY + this.minClearance;
+      }
+    }
+  }
+}
 
 class ThirdPersonCameraControl {
   constructor(camera, target, options={}) {
