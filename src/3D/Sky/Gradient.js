@@ -157,6 +157,37 @@ class Gradient extends Skybox {
     gl.uniform1f(gl.getUniformLocation(this._program, "uSunExponent"), this.sunExponent);
     gl.uniform1f(gl.getUniformLocation(this._program, "uNightFactor"), this.nightFactor);
   }
+  syncAtmosphere(sunLight = null, ambientLight = null, fog = null, options = {}) {
+    const tint = options.fogTint || [1, 1, 1];
+    const sunDir = this.sunDirection || [0.4, 0.8, -0.35];
+    const sunHeight = Math.max(-0.2, sunDir[1]);
+    const dayBrightness = Math.max(0.08, Math.min(1.0, (sunHeight + 0.15) * 1.15));
+    const horizon = this.horizonColor || [0.7, 0.85, 0.95];
+
+    if (sunLight) {
+      sunLight.direction = { x: sunDir[0], y: Math.max(0.15, sunDir[1]), z: sunDir[2] };
+      sunLight.color = this.sunColor || [1.0, 0.95, 0.85];
+      sunLight.intensity = (options.minSunIntensity ?? 0.25) + dayBrightness * (options.sunIntensityRange ?? 0.95);
+    }
+
+    if (ambientLight) {
+      ambientLight.color = [
+        0.24 + horizon[0] * tint[0] * 0.55,
+        0.26 + horizon[1] * tint[1] * 0.55,
+        0.32 + horizon[2] * tint[2] * 0.55
+      ];
+      ambientLight.intensity = (options.minAmbientIntensity ?? 0.25) + dayBrightness * (options.ambientIntensityRange ?? 0.35);
+    }
+
+    if (fog && typeof fog.setColor === "function") {
+      fog.setColor([
+        horizon[0] * tint[0],
+        horizon[1] * tint[1],
+        horizon[2] * tint[2]
+      ]);
+    }
+    return this;
+  }
   getEnvironmentTexture() {
     return null;
   }
