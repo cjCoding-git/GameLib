@@ -471,30 +471,55 @@ class ProceduralTerrain {
   }
   generate(chunkX=0, chunkZ=0, lodLevel=0) { return this.generateChunk(chunkX, chunkZ, lodLevel).geometry; }
   generateGrid(chunkX=0, chunkZ=0, lodLevel=0) { return this.generateChunk(chunkX, chunkZ, lodLevel).geometry; }
-  generateChunkMesh(gameLib, scene, chunkX=0, chunkZ=0, options={}) {
+  generateChunkMesh(gameLib, scene, chunkX = 0, chunkZ = 0, options = {}) {
     options ||= {};
     if (options && typeof options.ensureProgram === "function") options = { material: options };
-    if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibCore.Error("ProceduralTerrain.generateChunkMesh requires a GameLib instance.");
+    if (!gameLib || typeof gameLib.addObject !== "function") {
+      throw new GameLibCore.Error("ProceduralTerrain.generateChunkMesh requires a GameLib instance.");
+    }
+    this.gameLib = gameLib;
+  
     var material = options.material || this.getMaterial(this.getBiome((chunkX + 0.5) * this.chunkSize, (chunkZ + 0.5) * this.chunkSize));
     if (material && typeof material.ensureProgram !== "function") {
       if (options.material) throw new GameLibCore.Error("ProceduralTerrain.generateChunkMesh options.material must be a Material.");
       material = null;
     }
     if (!material) material = this._getDefaultMaterial(gameLib);
+  
     var lodLevel = options.lodLevel ?? 0;
-    var cached = this.chunks.get(chunkX + ":" + chunkZ);
+    var key = chunkX + ":" + chunkZ;
+    var cached = this.chunks.get(key);
+    var prevMesh = (cached && cached.mesh) || (this.streamedChunks.get(key)?.mesh) || null;
+  
     var stitching = options.stitchEdges || options.edges
       ? options
       : cached && cached.lodLevel === Math.max(0, Math.floor(lodLevel))
         ? { stitchEdges: cached.stitchEdges, edgeSegments: cached.edgeSegments }
         : null;
+  
     var chunk = this.generateChunk(chunkX, chunkZ, lodLevel, stitching);
-    if (chunk.mesh) chunk.mesh.dispose();
+    if (prevMesh) {
+      gameLib.removeObject(prevMesh);
+      if (typeof prevMesh.dispose === "function") prevMesh.dispose();
+    }
+    if (chunk.mesh && chunk.mesh !== prevMesh) {
+      gameLib.removeObject(chunk.mesh);
+      if (typeof chunk.mesh.dispose === "function") chunk.mesh.dispose();
+    }
+  
     var mesh = new Mesh(gameLib, scene, chunk.geometry, material);
     mesh.terrainChunk = chunk;
-    mesh.onDispose = () => { if (chunk.mesh === mesh) chunk.mesh = null; };
+    mesh.onDispose = () => {
+      if (chunk.mesh === mesh) chunk.mesh = null;
+      var s = this.streamedChunks.get(key);
+      if (s && s.mesh === mesh) s.mesh = null;
+    };
     gameLib.addObject(mesh);
     chunk.mesh = mesh;
+  
+    var streamed = this.streamedChunks.get(key);
+    if (streamed) streamed.mesh = mesh;
+  
     if (this.water.enabled) this.createWaterMesh(gameLib, scene, options.waterMaterial);
     return mesh;
   }
@@ -633,10 +658,21 @@ class ProceduralTerrain {
   unloadChunk(chunkX, chunkZ) {
     var key = chunkX + ":" + chunkZ;
     var chunk = this.chunks.get(key);
-    if (chunk?.mesh) chunk.mesh.dispose();
+    var streamed = this.streamedChunks.get(key);
+    var mesh = (chunk && chunk.mesh) || (streamed && streamed.mesh) || null;
+    if (mesh) {
+      if (mesh.gameLib && typeof mesh.gameLib.removeObject === "function") {
+        mesh.gameLib.removeObject(mesh);
+      } else if (this.gameLib && typeof this.gameLib.removeObject === "function") {
+        this.gameLib.removeObject(mesh);
+      }
+      if (typeof mesh.dispose === "function") mesh.dispose();
+    }
+    if (chunk) chunk.mesh = null;
+    if (streamed) streamed.mesh = null;
     this.chunks.delete(key);
     this.streamedChunks.delete(key);
-    return chunk || null;
+    return chunk || streamed || null;
   }
 }
 class LandscapeGenerator extends ProceduralTerrain {}
