@@ -1,6 +1,7 @@
 class ThirdPersonCameraControl {
-  constructor(camera, target, options={}) {
+  constructor(camera, fullscreenManager, target, options={}) {
     this.camera = camera;
+    this.fullscreenManager = fullscreenManager;
     this.target = target;
     this.enabled = false;
     this.distance = options.distance ?? 5;
@@ -25,7 +26,7 @@ class ThirdPersonCameraControl {
   disable() { this.enabled = false; document.removeEventListener("mousemove", this._boundMouseMove); document.removeEventListener("wheel", this._boundWheel); return this; }
   look(yawDelta=0, pitchDelta=0) { this.targetYaw += yawDelta; this.targetPitch = Math.max(-1.4, Math.min(1.4, this.targetPitch + pitchDelta)); }
   resetRoll() { this.camera.transform.rotation.z = 0; return this; }
-  _mouseMove(event) { if (!this.enabled || document.pointerLockElement == null) return; var movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0; var movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0; this.look(-movementX * this.sensitivity, -movementY * this.sensitivity); }
+  _mouseMove(event) { if (!this.enabled || !this.fullscreenManager.hasPointerLock()) return; var movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0; var movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0; this.look(-movementX * this.sensitivity, -movementY * this.sensitivity); }
   _wheel(event) { if (!this.enabled) return; this.setDistance(this.targetDistance + event.deltaY * 0.01); }
   _getTargetPosition() { if (!this.target) return [0, 0, 0]; if (typeof this.target.x === "number" && typeof this.target.y === "number" && typeof this.target.z === "number") return [this.target.x, this.target.y, this.target.z]; if (this.target.position) { var position = this.target.position; return [position.x ?? 0, position.y ?? 0, position.z ?? 0]; } if (this.target.transform && this.target.transform.position) { var transformPosition = this.target.transform.position; return [transformPosition.x ?? 0, transformPosition.y ?? 0, transformPosition.z ?? 0]; } return [0, 0, 0]; }
   update(deltaTime=1 / 60) {
