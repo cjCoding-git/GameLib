@@ -34,7 +34,7 @@ class GameLib extends GameLibCore.GameLibBase {
       this.fps = 0;
       this.physics = new Physics.World();
       this.physicsWorld = this.physics;
-      this.analytics = new GameLibCore.Analytics();
+      this.analytics = new GameLibCore.Analytics(options?.analytics !== false);
       this.registerMainloop();
       this._gl.clearColor(...this._clearColor);
       GameLib3D.GameLib._instance = this;
