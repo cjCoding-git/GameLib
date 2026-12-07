@@ -9,7 +9,7 @@ import { Loading } from "../Core/Loading.js"
 import { InputManager } from "../Core/InputManager.js"
 import { Physics } from "./Physics/index.js"
 class GameLib extends GameLibCore.GameLibBase {
-  constructor(renderCanvas, renderCtx, viewportCanvas, viewportCtx) {
+  constructor(renderCanvas, renderCtx, viewportCanvas, viewportCtx, options) {
     if (GameLib2D.GameLib._instance != null) {
       return GameLib2D.GameLib._instance;
     } else {
@@ -38,7 +38,7 @@ class GameLib extends GameLibCore.GameLibBase {
       this.fps = 0;
       this.physics = new Physics.World();
       this.physicsWorld = this.physics;
-      this.analytics = new GameLibCore.Analytics();
+      this.analytics = new GameLibCore.Analytics(options?.analytics !== false);
       this.registerMainloop();
       GameLib._instance = this;
     }
