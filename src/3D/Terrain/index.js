@@ -1,5 +1,5 @@
 import { ProceduralTerrain, LandscapeGenerator } from "./ProceduralTerrain.js"
-import { streamTerrainInWorker } from "./ProceduralTerrainStreamWorker.js"
+import { terrainWorker } from "./ProceduralTerrainStreamWorker.js"
 import { installTerrainOptimizations } from "./TerrainOptimizations.js"
 
 installTerrainOptimizations(ProceduralTerrain);
@@ -9,6 +9,6 @@ export { streamTerrainInWorker }
 class Terrain {
   static ProceduralTerrain = ProceduralTerrain;
   static LandscapeGenerator = LandscapeGenerator;
-  static streamInWorker = streamTerrainInWorker;
+  static stream = terrainWorker;
 }
 export { Terrain, ProceduralTerrain, LandscapeGenerator }
