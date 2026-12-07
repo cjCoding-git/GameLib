@@ -8,7 +8,7 @@ import { GlobalHooks } from "./GlobalHooks.js"
 const PERFORMANCE_REPORT_INTERVAL_MS = 30000;
 const PERFORMANCE_SAMPLE_INTERVAL_MS = 1000;
 class Analytics {
-  constructor(options = {}) {
+  constructor(enable, options = {}) {
     this._sessionId = Utils.getRandomString(40);
     this._config = null;
     this.customCollector = null;
@@ -23,6 +23,7 @@ class Analytics {
     this._lastFrameRateSampleAt = 0;
     this._lastPerformanceReportAt = 0;
     this._frameRateRequest = null;
+    if(!enable) this.setOptOut(true);
     this._createCollectors();
     if (this._autoFrameRate) this._startFrameRateMonitor();
   }
