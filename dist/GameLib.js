@@ -6345,27 +6345,27 @@ ${nodesText}`;
   var ACTIONS = ["forward", "backward", "left", "right", "up", "down", "sprint"];
   var FirstPersonCameraControl = class {
     constructor(camera, gameLib, options = {}) {
-      this._gameLib = gameLib;
-      this._fullscreenManager = this._gameLib.fullscreenManager;
-      this._inputManager = this._gameLib.inputManager || new InputManager();
       this.camera = camera;
+      this._gameLib = gameLib;
+      this._fullscreenManager = gameLib?.fullscreenManager || null;
+      this._inputManager = gameLib?.inputManager || new InputManager();
       this.enabled = false;
-      this.sensitivity = options.sensitivity ?? 22e-4;
-      this.dragSensitivity = options.dragSensitivity ?? 32e-4;
-      this.smoothing = options.smoothing ?? 18;
-      this.requirePointerLock = options.requirePointerLock ?? true;
-      this.dragLook = options.dragLook ?? true;
-      this.clickToLock = options.clickToLock ?? false;
-      this.minPitch = options.minPitch ?? -MAX_FIRST_PERSON_PITCH;
-      this.maxPitch = options.maxPitch ?? MAX_FIRST_PERSON_PITCH;
-      this.moveSpeed = options.moveSpeed ?? 5;
-      this.sprintMultiplier = options.sprintMultiplier ?? 2.1;
-      this.moveWithKeyboard = options.moveWithKeyboard ?? true;
-      this.moveOnGround = options.moveOnGround ?? false;
-      this.flyWithPitch = options.flyWithPitch ?? false;
-      this.eyeHeight = options.eyeHeight ?? 2.4;
-      this.minClearance = options.minClearance ?? 1.2;
-      this.terrain = options.terrain ?? null;
+      this.sensitivity = 22e-4;
+      this.dragSensitivity = 32e-4;
+      this.smoothing = 18;
+      this.requirePointerLock = true;
+      this.dragLook = true;
+      this.clickToLock = false;
+      this.minPitch = -MAX_FIRST_PERSON_PITCH;
+      this.maxPitch = MAX_FIRST_PERSON_PITCH;
+      this.moveSpeed = 5;
+      this.sprintMultiplier = 2.1;
+      this.moveWithKeyboard = true;
+      this.moveOnGround = false;
+      this.flyWithPitch = false;
+      this.eyeHeight = 2.4;
+      this.minClearance = 1.2;
+      this.terrain = null;
       this.keybinds = {
         forward: [],
         backward: [],
@@ -6378,11 +6378,8 @@ ${nodesText}`;
       this._instanceId = Math.random().toString(36).slice(2, 8);
       this._registeredBindings = /* @__PURE__ */ new Set();
       this._pressedKeys = /* @__PURE__ */ new Set();
-      if (options.keybinds) {
-        this.setKeybinds(options.keybinds);
-      }
+      this._mouseListenersAttached = false;
       this.yaw = camera.transform.rotation.y;
-      if (this.minPitch > this.maxPitch) throw new RangeError("First-person minPitch must not exceed maxPitch.");
       this.pitch = Math.max(this.minPitch, Math.min(this.maxPitch, camera.transform.rotation.x));
       camera.transform.rotation.x = this.pitch;
       this.targetYaw = this.yaw;
@@ -6398,41 +6395,64 @@ ${nodesText}`;
       this._boundTouchEnd = this._touchEnd.bind(this);
       this._boundBlur = () => {
         this._pressedKeys.clear();
-        this._inputManager.clearKeys();
+        this._getInputManager().clearKeys();
         this._isDragging = false;
       };
-      this._inputManager.addMouseListener("down", () => this._onInputMouseDown());
-      this._inputManager.addMouseListener("move", () => this._onInputMouseMove());
-      this._inputManager.addMouseListener("up", () => this._onInputMouseUp());
-      this._inputManager.addMouseListener("click", () => this._onInputClick());
+      this.configure(options);
+      this._attachMouseListeners();
+    }
+    _getInputManager() {
+      if (!this._inputManager && this._gameLib?.inputManager) {
+        this._inputManager = this._gameLib.inputManager;
+      }
+      return this._inputManager;
+    }
+    _getFullscreenManager() {
+      if (!this._fullscreenManager && this._gameLib?.fullscreenManager) {
+        this._fullscreenManager = this._gameLib.fullscreenManager;
+      }
+      return this._fullscreenManager;
+    }
+    _attachMouseListeners() {
+      if (this._mouseListenersAttached) return;
+      const im = this._getInputManager();
+      if (!im) return;
+      this._mouseListenersAttached = true;
+      im.addMouseListener("down", () => this._onInputMouseDown());
+      im.addMouseListener("move", () => this._onInputMouseMove());
+      im.addMouseListener("up", () => this._onInputMouseUp());
+      im.addMouseListener("click", () => this._onInputClick());
     }
     _registerKeyIdWithInputManager(action, keyId) {
+      const im = this._getInputManager();
+      if (!im) return;
       const bindingKey = `${action}:${keyId}`;
       if (this._registeredBindings.has(bindingKey)) return;
       this._registeredBindings.add(bindingKey);
       const downName = `_internal_FirstPersonCameraControl_${this._instanceId}_${action}_${keyId}_down`;
       const upName = `_internal_FirstPersonCameraControl_${this._instanceId}_${action}_${keyId}_up`;
-      this._inputManager.bindKey(keyId, "down", downName);
-      this._inputManager.bindKey(keyId, "up", upName);
-      this._inputManager.registerKeyBindCallback(downName, () => {
+      im.bindKey(keyId, "down", downName);
+      im.bindKey(keyId, "up", upName);
+      im.registerKeyBindCallback(downName, () => {
         if (!this.enabled) return;
         if (!this.keybinds[action] || !this.keybinds[action].includes(keyId)) return;
         if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
         this._pressedKeys.add(keyId);
       });
-      this._inputManager.registerKeyBindCallback(upName, () => {
+      im.registerKeyBindCallback(upName, () => {
         this._pressedKeys.delete(keyId);
       });
     }
     configure(options = {}) {
+      if (!options || typeof options !== "object") return this;
       if (options.sensitivity != null) this.sensitivity = options.sensitivity;
       if (options.dragSensitivity != null) this.dragSensitivity = options.dragSensitivity;
       if (options.smoothing != null) this.smoothing = options.smoothing;
-      if (options.requirePointerLock != null) this.requirePointerLock = options.requirePointerLock;
+      if (options.requirePointerLock != null) this.requirePointerLock = Boolean(options.requirePointerLock);
       if (options.dragLook != null) this.dragLook = Boolean(options.dragLook);
       if (options.clickToLock != null) this.clickToLock = Boolean(options.clickToLock);
-      var minPitch = options.minPitch ?? this.minPitch;
-      var maxPitch = options.maxPitch ?? this.maxPitch;
+      const minPitch = options.minPitch ?? this.minPitch;
+      const maxPitch = options.maxPitch ?? this.maxPitch;
       if (minPitch > maxPitch) throw new RangeError("First-person minPitch must not exceed maxPitch.");
       this.minPitch = minPitch;
       this.maxPitch = maxPitch;
@@ -6440,7 +6460,7 @@ ${nodesText}`;
       this.targetPitch = Math.max(this.minPitch, Math.min(this.maxPitch, this.targetPitch));
       if (options.moveSpeed != null) this.moveSpeed = options.moveSpeed;
       if (options.sprintMultiplier != null) this.sprintMultiplier = options.sprintMultiplier;
-      if (options.moveWithKeyboard != null) this.moveWithKeyboard = options.moveWithKeyboard;
+      if (options.moveWithKeyboard != null) this.moveWithKeyboard = Boolean(options.moveWithKeyboard);
       if (options.moveOnGround != null) this.moveOnGround = Boolean(options.moveOnGround);
       if (options.flyWithPitch != null) this.flyWithPitch = Boolean(options.flyWithPitch);
       if (options.eyeHeight != null) this.eyeHeight = Number(options.eyeHeight);
@@ -6480,9 +6500,10 @@ ${nodesText}`;
       }
       const keyIds = this.keybinds[action];
       if (!keyIds || keyIds.length === 0) return false;
+      const im = this._getInputManager();
       for (let i2 = 0; i2 < keyIds.length; i2++) {
         const keyId = keyIds[i2];
-        if (this._pressedKeys.has(keyId) || this._inputManager.isKeyDown(keyId)) return true;
+        if (this._pressedKeys.has(keyId) || im && im.isKeyDown(keyId)) return true;
       }
       return false;
     }
@@ -6521,7 +6542,9 @@ ${nodesText}`;
     enable() {
       if (this.enabled) return this;
       this.enabled = true;
-      this._inputManager.setActive(true);
+      this._attachMouseListeners();
+      const im = this._getInputManager();
+      if (im) im.setActive(true);
       const target = this.camera._canvas || document;
       document.addEventListener("mousemove", this._boundPointerLockMove);
       document.addEventListener("keydown", this._boundPreventScrollKeys);
@@ -6536,8 +6559,11 @@ ${nodesText}`;
     disable() {
       this.enabled = false;
       this._pressedKeys.clear();
-      this._inputManager.clearKeys();
-      this._inputManager.setActive(false);
+      const im = this._getInputManager();
+      if (im) {
+        im.clearKeys();
+        im.setActive(false);
+      }
       this._isDragging = false;
       const target = this.camera._canvas || document;
       document.removeEventListener("mousemove", this._boundPointerLockMove);
@@ -6554,7 +6580,8 @@ ${nodesText}`;
       return this.enabled ? this.disable() : this.enable();
     }
     requestPointerLock() {
-      this._fullscreenManager.setPointerLocked(true);
+      const fm = this._getFullscreenManager();
+      if (fm) fm.setPointerLocked(true);
       return this;
     }
     look(yawDelta = 0, pitchDelta = 0) {
@@ -6637,7 +6664,9 @@ ${nodesText}`;
     }
     _onInputMouseDown() {
       if (!this.enabled || !this.dragLook) return;
-      const [x, y] = this._inputManager.getMousePos();
+      const im = this._getInputManager();
+      if (!im) return;
+      const [x, y] = im.getMousePos();
       if (!this._isPointerOverCanvas(x, y)) return;
       this._isDragging = true;
       this._dragMoved = false;
@@ -6649,16 +6678,21 @@ ${nodesText}`;
     }
     _onInputClick() {
       if (!this.enabled || !this.clickToLock || this._dragMoved) return;
-      const [x, y] = this._inputManager.getMousePos();
+      const im = this._getInputManager();
+      if (!im) return;
+      const [x, y] = im.getMousePos();
       if (!this._isPointerOverCanvas(x, y)) return;
       this.requestPointerLock();
     }
     _onInputMouseMove() {
       if (!this.enabled) return;
-      const locked = this._fullscreenManager.hasPointerLock();
+      const fm = this._getFullscreenManager();
+      const locked = fm ? fm.hasPointerLock() : false;
       if (locked || !this.requirePointerLock) return;
       if (this.dragLook && this._isDragging) {
-        const [x, y] = this._inputManager.getMousePos();
+        const im = this._getInputManager();
+        if (!im) return;
+        const [x, y] = im.getMousePos();
         const dx = x - this._lastPointerX;
         const dy = y - this._lastPointerY;
         if (Math.abs(dx) > 2 || Math.abs(dy) > 2) this._dragMoved = true;
@@ -6669,7 +6703,8 @@ ${nodesText}`;
     }
     _pointerLockMove(event) {
       if (!this.enabled) return;
-      const locked = this._fullscreenManager.hasPointerLock();
+      const fm = this._getFullscreenManager();
+      const locked = fm ? fm.hasPointerLock() : false;
       if (locked || !this.requirePointerLock) {
         const movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
         const movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
