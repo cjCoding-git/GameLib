@@ -101,7 +101,7 @@ class Camera {
     return this;
   }
   setCanvas(canvas) { this._canvas = canvas; return this; }
-  enableFirstPersonControl(fullscreenManager, options={}) {
+  enableFirstPersonControl(options={}) {
     if (!this._firstPersonControl) this._firstPersonControl = new FirstPersonCameraControl(this, this._gameLib, options);
     else this._firstPersonControl.configure(options);
     this._firstPersonControl.enable();
@@ -111,7 +111,7 @@ class Camera {
     if (this._firstPersonControl) this._firstPersonControl.disable();
     return this;
   }
-  enableThirdPersonControl(target, fullscreenManager, options={}) {
+  enableThirdPersonControl(target, options={}) {
     if (!this._thirdPersonControl) this._thirdPersonControl = new ThirdPersonCameraControl(this, this._gameLib, target, options);
     else { this._thirdPersonControl.setTarget(target); this._thirdPersonControl.configure(options); }
     this._thirdPersonControl.enable();
