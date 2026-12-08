@@ -122,4 +122,4 @@ class Camera {
   }
 }
 
-export { Camera, FirstPersonCameraControl, ThirdPersonCameraControl }
+export { Camera, FirstPersonCameraControl, ThirdPersonCameraControl, normalize }
