@@ -1,43 +1,78 @@
 import workerSource from "./ProceduralTerrain.worker.js?worker"
 
 function workerOptions(terrain) {
-  return typeof terrain._serializeWorkerConfig === "function"
-    ? terrain._serializeWorkerConfig()
-    : {
-        seed: terrain.seed,
-        worldScale: terrain.worldScale ?? 2.5,
-        scale: terrain.scale,
-        heightScale: terrain.heightScale,
-        octaves: terrain.octaves,
-        smoothness: terrain.smoothness ?? 0.35,
-        chunkSize: terrain.chunkSize,
-        segmentSize: terrain.segmentSize,
-        lodDistances: terrain.lodDistances,
-        lodSegments: terrain.lodSegments,
-        landscape: terrain.landscape,
-        multiBiome: Boolean(terrain.multiBiome),
-        biomeScale: terrain.biomeScale,
-        biomeBlend: terrain.biomeBlend,
-        activeBiomes: terrain.activeBiomes,
-        lodLevels: terrain.lodLevels,
-        palette: terrain.palette,
-        elevationThresholds: terrain.elevationThresholds,
-        waterLevel: terrain.waterLevel,
-        noiseMode: terrain.noiseMode,
-        domainWarp: terrain.domainWarp,
-        terrace: terrain.terrace,
-        macroBasin: terrain.macroBasin,
-        featureRules: terrain.featureRules || [],
-        featureDensity: terrain.featureDensity ?? 0.35,
-        featureJitter: terrain.featureJitter ?? 1.75,
-        spawnRules: Array.isArray(terrain.spawnRules) ? terrain.spawnRules : null,
-        spawnDensity: terrain.spawnDensity,
-        spawnScale: terrain.spawnScale,
-        spawnLocations: typeof terrain.spawnLocations === "function" ? null : terrain.spawnLocations,
-        featureGeneratorSource: typeof terrain.featureGenerator === "function"
-          ? terrain.featureGenerator.toString()
-          : null,
+  if (typeof terrain._serializeWorkerConfig === "function") {
+    const serialized = terrain._serializeWorkerConfig();
+    if (terrain.water) {
+      serialized.water = {
+        ...serialized.water,
+        size: terrain.water.size
       };
+    }
+    return serialized;
+  }
+
+  // Fallback if _serializeWorkerConfig is unavailable
+  const biomes = {};
+  for (const [name, config] of terrain.biomeRegistry) {
+    const { heightFn, conditions, ...rest } = config;
+    const workerConfig = { ...rest };
+    if (typeof heightFn === "function") {
+      workerConfig.heightFnSource = heightFn.toString();
+    } else if (typeof config.heightFnSource === "string") {
+      workerConfig.heightFnSource = config.heightFnSource;
+    }
+    if (conditions && typeof conditions === "object") {
+      const { where, ...cloneableConditions } = conditions;
+      if (typeof where === "function") {
+        cloneableConditions.whereSource = where.toString();
+      }
+      workerConfig.conditions = cloneableConditions;
+    }
+    biomes[name] = workerConfig;
+  }
+
+  const safeWater = terrain.water
+    ? { enabled: terrain.water.enabled, level: terrain.water.level, color: terrain.water.color, size: terrain.water.size }
+    : undefined;
+
+  return {
+    seed: terrain.seed,
+    worldScale: terrain.worldScale,
+    smoothness: terrain.smoothness,
+    scale: terrain.scale,
+    heightScale: terrain.heightScale,
+    octaves: terrain.octaves,
+    chunkSize: terrain.chunkSize,
+    segmentSize: terrain.segmentSize,
+    lodDistances: terrain.lodDistances,
+    lodSegments: terrain.lodSegments,
+    landscape: terrain.landscape,
+    multiBiome: Boolean(terrain.multiBiome),
+    biomeScale: terrain.biomeScale,
+    biomeBlend: terrain.biomeBlend,
+    activeBiomes: terrain.activeBiomes,
+    biomes,
+    lodLevels: terrain.lodLevels,
+    palette: terrain.palette,
+    elevationThresholds: terrain.elevationThresholds,
+    waterLevel: terrain.waterLevel,
+    water: safeWater,
+    noiseMode: terrain.noiseMode,
+    domainWarp: terrain.domainWarp,
+    terrace: terrain.terrace,
+    macroBasin: terrain.macroBasin,
+    featureRules: terrain.featureRules,
+    featureDensity: terrain.featureDensity,
+    featureJitter: terrain.featureJitter,
+    spawnRules: Array.isArray(terrain.spawnRules) ? terrain.spawnRules : null,
+    spawnDensity: terrain.spawnDensity,
+    spawnScale: terrain.spawnScale,
+    spawnLocations: typeof terrain.spawnLocations === "function" ? null : terrain.spawnLocations,
+    featureGeneratorSource: typeof terrain.featureGenerator === "function"
+      ? terrain.featureGenerator.toString()
+      : null,
+  };
 }
 
 function runWorker(options, chunks) {
@@ -147,10 +182,8 @@ function updateChunksInWorker(terrain, centerX, centerZ, radius = 1) {
     .then(generated => {
       for (const chunk of generated) {
         const prev = terrain.chunks.get(chunk.key);
-        if (prev?.mesh) {
-          if (terrain.gameLib && typeof terrain.gameLib.removeObject === "function") terrain.gameLib.removeObject(prev.mesh);
-          prev.mesh.dispose();
-        }
+        chunk.mesh = prev?.mesh || null;
+        chunk._needsMeshSwap = true;
         terrain.chunks.set(chunk.key, chunk);
         terrain.streamedChunks.set(chunk.key, chunk);
       }
