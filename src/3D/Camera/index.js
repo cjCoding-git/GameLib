@@ -19,8 +19,6 @@ function cross(a, b) {
   ];
 }
 
-const MAX_FIRST_PERSON_PITCH = 85 * Math.PI / 180;
-
 class Camera {
   constructor(fovDegrees=45, near=0.1, far=100.0) {
     this.transform = new Transform(new Position(0, 0, 0));
