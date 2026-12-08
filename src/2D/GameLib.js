@@ -6,7 +6,6 @@ import { Box } from "./Box.js"
 import { Renderable } from "./Renderable.js"
 import { Sprite } from "./Sprite.js"
 import { Loading } from "../Core/Loading.js"
-import { InputManager } from "../Core/InputManager.js"
 import { Physics } from "./Physics/index.js"
 class GameLib extends GameLibCore.GameLibBase {
   constructor(renderCanvas, renderCtx, viewportCanvas, viewportCtx, options) {
@@ -29,9 +28,10 @@ class GameLib extends GameLibCore.GameLibBase {
       this._background = {};
       this._loadingScreen = Loading.DEFAULT_CONFIG;
       this.oncontextmenu = null;
-      this.inputManager = new InputManager();
+      this.inputManager = new GameLibCore.InputManager();
       this.inputManager.addMouseListener('move', this.hoverButtons.bind(this), false);
       this.inputManager.addMouseListener('click', this.checkButtons.bind(this), false);
+      this.fullscreenManager = new GameLibCore.FullscreenManager();
       window.addEventListener('contextmenu', this.contextMenu.bind(this), false);
       this._listeners = {};
       this._lastTimestamp = GameLibCore.Utils.getPreciseTimestamp();
