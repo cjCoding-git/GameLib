@@ -194,3 +194,243 @@ class FirstPersonCameraControl {
     this.enabled = true;
     this._inputManager.setActive(true);
     const target = this.camera._canvas || document;
+    document.addEventListener("mousemove", this._boundPointerLockMove);
+    document.addEventListener("keydown", this._boundPreventScrollKeys);
+    window.addEventListener("blur", this._boundBlur);
+    if (target && target.addEventListener) {
+      target.addEventListener("touchstart", this._boundTouchStart, { passive: true });
+      target.addEventListener("touchmove", this._boundTouchMove, { passive: true });
+      target.addEventListener("touchend", this._boundTouchEnd);
+    }
+    return this;
+  }
+
+  disable() {
+    this.enabled = false;
+    this._pressedKeys.clear();
+    this._inputManager.clearKeys();
+    this._inputManager.setActive(false);
+    this._isDragging = false;
+    const target = this.camera._canvas || document;
+    document.removeEventListener("mousemove", this._boundPointerLockMove);
+    document.removeEventListener("keydown", this._boundPreventScrollKeys);
+    window.removeEventListener("blur", this._boundBlur);
+    if (target && target.removeEventListener) {
+      target.removeEventListener("touchstart", this._boundTouchStart);
+      target.removeEventListener("touchmove", this._boundTouchMove);
+      target.removeEventListener("touchend", this._boundTouchEnd);
+    }
+    return this;
+  }
+
+  toggle() { return this.enabled ? this.disable() : this.enable(); }
+
+  requestPointerLock() {
+    this._fullscreenManager.setPointerLocked(true);
+    return this;
+  }
+
+  look(yawDelta = 0, pitchDelta = 0) {
+    this.targetYaw += yawDelta;
+    this.targetPitch = Math.max(this.minPitch, Math.min(this.maxPitch, this.targetPitch + pitchDelta));
+    return this;
+  }
+
+  setYaw(yaw) {
+    this.yaw = yaw;
+    this.targetYaw = yaw;
+    this.camera.transform.rotation.y = yaw;
+    this.camera.transform.rotation.z = 0;
+    return this;
+  }
+
+  setPitch(pitch) {
+    this.pitch = Math.max(this.minPitch, Math.min(this.maxPitch, pitch));
+    this.targetPitch = this.pitch;
+    this.camera.transform.rotation.x = this.pitch;
+    this.camera.transform.rotation.z = 0;
+    return this;
+  }
+
+  resetRoll() { this.camera.transform.rotation.z = 0; return this; }
+
+  _getBasis(includePitch = this.flyWithPitch && !this.moveOnGround) {
+    const vm = typeof this.camera.getViewMatrix === "function" ? this.camera.getViewMatrix() : null;
+    let forward, right;
+    if (vm && vm.length >= 16) {
+      right = [vm[0], vm[4], vm[8]];
+      forward = [-vm[2], -vm[6], -vm[10]];
+    } else {
+      const cosPitch = Math.cos(this.pitch);
+      forward = [Math.sin(this.yaw) * cosPitch, Math.sin(this.pitch), -Math.cos(this.yaw) * cosPitch];
+      right = [Math.cos(this.yaw), 0, Math.sin(this.yaw)];
+    }
+
+    if (!includePitch) {
+      forward = normalize([forward[0], 0, forward[2]]);
+      if (Math.hypot(forward[0], forward[2]) < 1e-5) {
+        forward = normalize([-right[2], 0, right[0]]);
+      }
+    } else {
+      forward = normalize(forward);
+    }
+
+    const rx = -forward[2];
+    const rz = forward[0];
+    right = Math.hypot(rx, rz) > 1e-5 ? normalize([rx, 0, rz]) : normalize([right[0], 0, right[2]]);
+    return { forward, right };
+  }
+
+  getForwardDirection(includePitch = this.flyWithPitch && !this.moveOnGround) {
+    return this._getBasis(includePitch).forward;
+  }
+
+  getRightDirection() {
+    return this._getBasis(false).right;
+  }
+
+  move(forward = 0, right = 0, up = 0) {
+    const usePitch = this.flyWithPitch && !this.moveOnGround;
+    const { forward: fwd, right: rgt } = this._getBasis(usePitch);
+    this.camera.transform.translate(
+      fwd[0] * forward + rgt[0] * right,
+      (usePitch ? fwd[1] * forward : 0) + up,
+      fwd[2] * forward + rgt[2] * right
+    );
+    return this;
+  }
+
+  moveForward(distance) { return this.move(distance, 0, 0); }
+  moveRight(distance) { return this.move(0, distance, 0); }
+  translateInView(forward = 0, right = 0, up = 0) { return this.move(forward, right, up); }
+
+  _isPointerOverCanvas(x, y) {
+    const canvas = this.camera._canvas;
+    if (!canvas || typeof canvas.getBoundingClientRect !== "function") return true;
+    const rect = canvas.getBoundingClientRect();
+    return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+  }
+
+  _onInputMouseDown() {
+    if (!this.enabled || !this.dragLook) return;
+    const [x, y] = this._inputManager.getMousePos();
+    if (!this._isPointerOverCanvas(x, y)) return;
+    this._isDragging = true;
+    this._dragMoved = false;
+    this._lastPointerX = x;
+    this._lastPointerY = y;
+  }
+
+  _onInputMouseUp() {
+    this._isDragging = false;
+  }
+
+  _onInputClick() {
+    if (!this.enabled || !this.clickToLock || this._dragMoved) return;
+    const [x, y] = this._inputManager.getMousePos();
+    if (!this._isPointerOverCanvas(x, y)) return;
+    this.requestPointerLock();
+  }
+
+  _onInputMouseMove() {
+    if (!this.enabled) return;
+    const locked = this._fullscreenManager.hasPointerLock();
+    if (locked || !this.requirePointerLock) return;
+    if (this.dragLook && this._isDragging) {
+      const [x, y] = this._inputManager.getMousePos();
+      const dx = x - this._lastPointerX;
+      const dy = y - this._lastPointerY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) this._dragMoved = true;
+      this._lastPointerX = x;
+      this._lastPointerY = y;
+      this.look(dx * this.dragSensitivity, -dy * this.dragSensitivity);
+    }
+  }
+
+  _pointerLockMove(event) {
+    if (!this.enabled) return;
+    const locked = this._fullscreenManager.hasPointerLock();
+    if (locked || !this.requirePointerLock) {
+      const movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
+      const movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
+      this.look(movementX * this.sensitivity, -movementY * this.sensitivity);
+    }
+  }
+
+  _preventScrollKeys(event) {
+    if (!this.enabled || !this.moveWithKeyboard) return;
+    if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+    if (this._isBoundKeyId(event.keyCode)) {
+      if ([InputManager.KEYS.UP, InputManager.KEYS.DOWN, InputManager.KEYS.LEFT, InputManager.KEYS.RIGHT, InputManager.KEYS.SPACE].includes(event.keyCode)) {
+        event.preventDefault();
+      }
+    }
+  }
+
+  _touchStart(event) {
+    if (!this.enabled || !this.dragLook || event.touches.length !== 1) return;
+    this._isDragging = true;
+    this._lastPointerX = event.touches[0].clientX;
+    this._lastPointerY = event.touches[0].clientY;
+  }
+
+  _touchMove(event) {
+    if (!this.enabled || !this.dragLook || !this._isDragging || event.touches.length !== 1) return;
+    const dx = event.touches[0].clientX - this._lastPointerX;
+    const dy = event.touches[0].clientY - this._lastPointerY;
+    this._lastPointerX = event.touches[0].clientX;
+    this._lastPointerY = event.touches[0].clientY;
+    this.look(dx * (this.dragSensitivity * 1.25), -dy * (this.dragSensitivity * 1.25));
+  }
+
+  _touchEnd() {
+    this._isDragging = false;
+  }
+
+  update(deltaTime = 1 / 60) {
+    if (!this.enabled) return;
+    const dt = Math.min(0.1, Math.max(0.0001, deltaTime > 5 ? deltaTime / 1000 : deltaTime));
+    const factor = this.smoothing > 0 ? (1 - Math.exp(-this.smoothing * dt)) : 1;
+    this.yaw += (this.targetYaw - this.yaw) * factor;
+    this.pitch += (this.targetPitch - this.pitch) * factor;
+    this.camera.transform.rotation.y = this.yaw;
+    this.camera.transform.rotation.x = this.pitch;
+    this.camera.transform.rotation.z = 0;
+
+    if (this.moveWithKeyboard && this.moveSpeed > 0) {
+      const forward = (this._isActionPressed("forward") ? 1 : 0) - (this._isActionPressed("backward") ? 1 : 0);
+      const right = (this._isActionPressed("right") ? 1 : 0) - (this._isActionPressed("left") ? 1 : 0);
+      const up = this.moveOnGround
+        ? 0
+        : ((this._isActionPressed("up") ? 1 : 0) - (this._isActionPressed("down") ? 1 : 0));
+
+      if (forward !== 0 || right !== 0 || up !== 0) {
+        const usePitch = this.flyWithPitch && !this.moveOnGround;
+        const { forward: fwd, right: rgt } = this._getBasis(usePitch);
+        let mx = fwd[0] * forward + rgt[0] * right;
+        let my = (usePitch ? fwd[1] * forward : 0) + up;
+        let mz = fwd[2] * forward + rgt[2] * right;
+        const len = Math.hypot(mx, my, mz);
+        if (len > 0) { mx /= len; my /= len; mz /= len; }
+
+        const sprint = this._isActionPressed("sprint") ? this.sprintMultiplier : 1;
+        const dist = this.moveSpeed * sprint * dt;
+        this.camera.transform.translate(mx * dist, my * dist, mz * dist);
+      }
+    }
+
+    if (this.terrain && typeof this.terrain.getHeight === "function") {
+      const pos = this.camera.transform.position;
+      const groundY = this.terrain.getHeight(pos.x, pos.z);
+      if (this.moveOnGround) {
+        const waterLevel = typeof this.terrain.getWaterLevel === "function" ? this.terrain.getWaterLevel() : -Infinity;
+        const targetY = Math.max(waterLevel + 0.4, groundY) + this.eyeHeight;
+        pos.y += (targetY - pos.y) * Math.min(1, dt * 10);
+      } else if (pos.y < groundY + this.minClearance) {
+        pos.y = groundY + this.minClearance;
+      }
+    }
+  }
+}
+
+export { FirstPersonCameraControl }
