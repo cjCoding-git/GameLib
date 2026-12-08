@@ -20,7 +20,8 @@ function cross(a, b) {
 }
 
 class Camera {
-  constructor(fovDegrees=45, near=0.1, far=100.0) {
+  constructor(gameLib, fovDegrees=45, near=0.1, far=100.0) {
+    this._gameLib = gameLib;
     this.transform = new Transform(new Position(0, 0, 0));
     this.transform.rotation.z = 0;
     this.fov = Rotation.d2r(fovDegrees);
@@ -101,7 +102,7 @@ class Camera {
   }
   setCanvas(canvas) { this._canvas = canvas; return this; }
   enableFirstPersonControl(fullscreenManager, options={}) {
-    if (!this._firstPersonControl) this._firstPersonControl = new FirstPersonCameraControl(this, fullscreenManager, options);
+    if (!this._firstPersonControl) this._firstPersonControl = new FirstPersonCameraControl(this, this._gameLib, options);
     else this._firstPersonControl.configure(options);
     this._firstPersonControl.enable();
     return this._firstPersonControl;
@@ -111,7 +112,7 @@ class Camera {
     return this;
   }
   enableThirdPersonControl(target, fullscreenManager, options={}) {
-    if (!this._thirdPersonControl) this._thirdPersonControl = new ThirdPersonCameraControl(this, fullscreenManager, target, options);
+    if (!this._thirdPersonControl) this._thirdPersonControl = new ThirdPersonCameraControl(this, this._gameLib, target, options);
     else { this._thirdPersonControl.setTarget(target); this._thirdPersonControl.configure(options); }
     this._thirdPersonControl.enable();
     return this._thirdPersonControl;
