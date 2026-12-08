@@ -222,25 +222,35 @@ class ProceduralTerrain {
     return (fallback * 2 - 1) * this.heightScale;
   }
   _serializeWorkerConfig() {
+    const builtInPresets = new Set(["terrain", "mountains", "plains", "desert", "hills", "archipelago"]);
     const serializedBiomes = {};
+    const customBiomeKeys = [];
+
     if (this.biomeRegistry instanceof Map) {
       for (const [key, b] of this.biomeRegistry.entries()) {
+        if (!builtInPresets.has(key) || b.conditions || b.palette || b.heightFn || b.heightFnSource) {
+          customBiomeKeys.push(key);
+        }
         serializedBiomes[key] = {
+          ...b,
           name: key,
-          conditions: b.conditions,
-          heightFnSource: b.heightFnSource || (typeof b.heightFn === 'function' ? b.heightFn.toString() : null),
+          heightFnSource: b.heightFnSource || (typeof b.heightFn === "function" ? b.heightFn.toString() : null),
+          conditions: b.conditions
+            ? {
+                ...b.conditions,
+                whereSource: b.conditions.whereSource || (typeof b.conditions.where === "function" ? b.conditions.where.toString() : null)
+              }
+            : null,
           heightScale: b.heightScale ?? this.heightScale,
           octaves: b.octaves ?? this.octaves,
           scale: b.scale ?? this.scale,
           waterLevel: b.waterLevel ?? this.waterLevel,
           palette: b.palette,
-          elevationThresholds: b.elevationThresholds,
-          propDensity: b.propDensity ?? 0.25,
-          propStyle: b.propStyle || key
+          elevationThresholds: b.elevationThresholds
         };
       }
     }
-  
+
     return {
       seed: this.seed,
       scale: this.scale,
@@ -250,13 +260,23 @@ class ProceduralTerrain {
       segmentSize: this.segmentSize,
       landscape: this.landscape,
       multiBiome: Boolean(this.multiBiome),
-      biomeScale: this.biomeScale ?? 0.0018,
-      biomeBlend: this.biomeBlend ?? 0.12,
-      activeBiomes: this.activeBiomes || Object.keys(serializedBiomes),
+      biomeScale: this.biomeScale ?? 0.0022,
+      biomeBlend: this.biomeBlend ?? 0.14,
+      activeBiomes: this.activeBiomes || (customBiomeKeys.length > 0 ? customBiomeKeys : null),
       waterLevel: this.waterLevel,
+      water: { enabled: this.water.enabled, level: this.water.level, color: this.water.color, depthColor: this.water.depthColor, depthRange: this.water.depthRange },
+      noiseMode: this.noiseMode,
+      domainWarp: this.domainWarp,
+      terrace: this.terrace,
+      macroBasin: this.macroBasin,
       palette: this.palette,
       elevationThresholds: this.elevationThresholds,
-      heightFnSource: typeof this.heightFn === 'function' ? this.heightFn.toString() : null,
+      spawnRules: typeof this.spawnRules === "function" ? null : this.spawnRules,
+      spawnDensity: this.spawnDensity,
+      spawnScale: this.spawnScale,
+      spawnLocations: typeof this.spawnLocations === "function" ? null : this.spawnLocations,
+      featureGeneratorSource: typeof this.featureGenerator === "function" ? this.featureGenerator.toString() : null,
+      heightFnSource: typeof this.heightFn === "function" ? this.heightFn.toString() : null,
       biomes: serializedBiomes
     };
   }
