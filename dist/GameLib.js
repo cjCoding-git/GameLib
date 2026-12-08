@@ -6920,8 +6920,8 @@ ${nodesText}`;
       this._canvas = canvas;
       return this;
     }
-    enableFirstPersonControl(options = {}) {
-      if (!this._firstPersonControl) this._firstPersonControl = new FirstPersonCameraControl(this, options);
+    enableFirstPersonControl(fullscreenManager, options = {}) {
+      if (!this._firstPersonControl) this._firstPersonControl = new FirstPersonCameraControl(this, fullscreenManager, options);
       else this._firstPersonControl.configure(options);
       this._firstPersonControl.enable();
       return this._firstPersonControl;
@@ -6930,8 +6930,8 @@ ${nodesText}`;
       if (this._firstPersonControl) this._firstPersonControl.disable();
       return this;
     }
-    enableThirdPersonControl(target, options = {}) {
-      if (!this._thirdPersonControl) this._thirdPersonControl = new ThirdPersonCameraControl(this, target, options);
+    enableThirdPersonControl(target, fullscreenManager, options = {}) {
+      if (!this._thirdPersonControl) this._thirdPersonControl = new ThirdPersonCameraControl(this, fullscreenManager, target, options);
       else {
         this._thirdPersonControl.setTarget(target);
         this._thirdPersonControl.configure(options);
