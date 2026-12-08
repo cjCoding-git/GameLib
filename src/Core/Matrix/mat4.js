@@ -1,6 +1,6 @@
 import { GameLibError } from "../Error.js";
 class mat4 {
-  varructor() {
+  constructor() {
     throw new GameLibError("Class mat4 may not be varructed!");
   }
   static EPSILON = 1e-6;
