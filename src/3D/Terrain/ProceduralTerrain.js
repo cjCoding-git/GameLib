@@ -163,7 +163,9 @@ class ProceduralTerrain {
       scale: Number.isFinite(config.scale) ? config.scale : (existing.scale ?? this.scale),
       waterLevel: Number.isFinite(config.waterLevel) ? config.waterLevel : (existing.waterLevel ?? this.waterLevel),
       palette: config.palette || existing.palette || this.palette,
-      elevationThresholds: config.elevationThresholds || existing.elevationThresholds || this.elevationThresholds
+      elevationThresholds: config.elevationThresholds || existing.elevationThresholds || this.elevationThresholds,
+      propDensity: Number.isFinite(config.propDensity) ? config.propDensity : (existing.propDensity ?? 0),
+      propStyle: config.propStyle || existing.propStyle || "tree"
     };
     this.biomeRegistry.set(name, entry);
     this._paletteCache = null;
@@ -632,6 +634,7 @@ class ProceduralTerrain {
     for (var fz = 0; fz < segments; fz += step) for (var fx = 0; fx < segments; fx += step) {
       var worldX = originX + (fx / segments) * this.chunkSize;
       var worldZ = originZ + (fz / segments) * this.chunkSize;
+      var ix = Math.floor(worldX), iz = Math.floor(worldZ);
       var dominant = this.getDominantBiome(worldX, worldZ);
       var regionalBiome = dominant.name;
       var elevationBand = this.getBiome(worldX, worldZ);
@@ -643,7 +646,7 @@ class ProceduralTerrain {
       var feature = this.featureGenerator ? this.featureGenerator(worldX, y, worldZ, regionalBiome) : null;
       if (feature && this._spawnAllows(feature.biome || regionalBiome, worldX, worldZ, slope)) {
         features.push({ ...feature, x: feature.x ?? worldX, y: feature.y ?? y, z: feature.z ?? worldZ, biome: regionalBiome, band: elevationBand, slope });
-      } else if (activeRules) {
+      } else if (activeRules && activeRules.length > 0) {
         for (var rule of activeRules) {
           if (!rule || rule.enabled === false) continue;
           var ruleBiomes = rule.biomes || (rule.biome != null ? [rule.biome] : null);
@@ -655,13 +658,19 @@ class ProceduralTerrain {
           if (typeof rule.where === "function" && rule.where(worldX, y, worldZ, regionalBiome, slope) === false) continue;
           var type = rule.type || "prop";
           var probability = Math.max(0, Math.min(1, (rule.probability ?? rule.density ?? 1) * (this.spawnDensity[type] ?? 1)));
-          if (this.noise.hash(Math.floor(worldX) + type.length * 17, Math.floor(worldZ) + type.length * 31) < probability) {
+          if (this.noise.hash(ix + type.length * 17, iz + type.length * 31) < probability) {
             features.push({ type, x: worldX, y, z: worldZ, biome: regionalBiome, band: elevationBand, slope });
           }
         }
-      } else if (!feature && this._spawnAllows(biome, worldX, worldZ, slope) && biome === "grass" && this.noise.hash(Math.floor(worldX), Math.floor(worldZ)) > 0.985) {
+      } else if (!feature && dominant.config?.propDensity > 0 && this._spawnAllows(regionalBiome, worldX, worldZ, slope)) {
+        var propType = dominant.config.propStyle || "tree";
+        var density = Math.max(0, Math.min(1, dominant.config.propDensity * (this.spawnDensity[propType] ?? 1)));
+        if (y > this.getWaterLevel() && slope < 55 && this.noise.hash(ix + 19, iz + 47) < density * 0.25) {
+          features.push({ type: propType, x: worldX, y, z: worldZ, biome: regionalBiome, band: elevationBand, slope });
+        }
+      } else if (!feature && this._spawnAllows(biome, worldX, worldZ, slope) && biome === "grass" && this.noise.hash(ix, iz) > 0.985) {
         features.push({ type: "tree", x: worldX, y, z: worldZ, biome: regionalBiome, band: elevationBand, slope });
-      } else if (!feature && this._spawnAllows(biome, worldX, worldZ, slope) && biome === "water" && this.noise.hash(Math.floor(worldX + 17), Math.floor(worldZ + 31)) > 0.994) {
+      } else if (!feature && this._spawnAllows(biome, worldX, worldZ, slope) && biome === "water" && this.noise.hash(ix + 17, iz + 31) > 0.994) {
         features.push({ type: "river", x: worldX, y, z: worldZ, biome: regionalBiome, band: elevationBand, slope });
       }
     }
