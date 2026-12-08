@@ -1,5 +1,5 @@
 import { normalize } from "./index.js"
-import { InputManager } from "../Core/InputManager.js"
+import { InputManager } from "../../Core/InputManager.js"
 
 const MAX_FIRST_PERSON_PITCH = 85 * Math.PI / 180;
 const ACTIONS = ["forward", "backward", "left", "right", "up", "down", "sprint"];
