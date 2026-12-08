@@ -310,6 +310,12 @@ class ProceduralTerrain {
           octaves: b.octaves ?? this.octaves,
           scale: b.scale ?? this.scale,
           waterLevel: b.waterLevel ?? this.waterLevel,
+          terrace: b.terrace ?? this.terrace,
+          domainWarp: b.domainWarp ?? this.domainWarp,
+          noiseMode: b.noiseMode ?? this.noiseMode,
+          macroBasin: b.macroBasin ?? this.macroBasin,
+          ridgeMix: b.ridgeMix ?? this.ridgeMix,
+          offsetY: b.offsetY ?? this.offsetY,
           palette: b.palette,
           elevationThresholds: b.elevationThresholds
         };
@@ -897,12 +903,10 @@ class ProceduralTerrain {
     var stitchEdges = neighborStitch.stitchEdges || neighborStitch.edges || {};
     var edgeSegments = neighborStitch.edgeSegments || {};
     var stitchSignature = JSON.stringify([stitchEdges, edgeSegments]);
+    // Inside generateChunk():
     var cached = this.chunks.get(key);
     if (cached && cached.lodLevel === level && cached.segments === segments && cached.stitchSignature === stitchSignature) return cached;
-    if (cached?.mesh) {
-      if (this.gameLib && typeof this.gameLib.removeObject === "function") this.gameLib.removeObject(cached.mesh);
-      cached.mesh.dispose();
-    }
+    var previousMesh = cached?.mesh || null;
 
     var positions = [], normals = [], uv = [], indices = [], colors = [];
     var originX = chunkX * this.chunkSize, originZ = chunkZ * this.chunkSize;
@@ -976,6 +980,8 @@ class ProceduralTerrain {
     var chunk = {
       key, chunkX, chunkZ, originX, originZ, lodLevel: level, segments, stitchEdges, edgeSegments,
       stitchSignature, positions, normals, uv, colors, indices, features, featureBatches,
+      mesh: previousMesh,
+      needsMeshUpdate: true,
       geometry: { positions, normals, uv, colors, indices }
     };
     this.chunks.set(key, chunk);
@@ -1187,7 +1193,10 @@ class ProceduralTerrain {
         chunk.mesh.dispose();
         chunk.mesh = null;
       }
-      if (!chunk.mesh) this.generateChunkMesh(gameLib, scene, chunk.chunkX, chunk.chunkZ, { lodLevel: chunk.lodLevel });
+      if (!chunk.mesh || chunk.needsMeshUpdate) {
+        chunk.needsMeshUpdate = false;
+        this.generateChunkMesh(gameLib, scene, chunk.chunkX, chunk.chunkZ, { lodLevel: chunk.lodLevel });
+      }
       this.streamedChunks.set(chunk.key, chunk);
     }
     for (var key of Array.from(this.streamedChunks.keys())) {
@@ -1271,8 +1280,23 @@ class ProceduralTerrain {
     }
 
     if (entries.length === 0 || totalWeight <= 0) {
-      const fallback = this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" };
-      return [{ name: this.landscape, config: fallback, weight: 1 }];
+      // Smoothly fall back to the closest active biome in climate space instead of snapping to this.landscape
+      let best = null;
+      let bestDist = Infinity;
+      for (const [name, config] of this.biomeRegistry.entries()) {
+        if (this.activeBiomes && !this.activeBiomes.includes(name)) continue;
+        if (!config || config.enabled === false) continue;
+        const cond = config.conditions || {};
+        const dTemp = cond.temperature ? (climate.temperature < cond.temperature[0] ? cond.temperature[0] - climate.temperature : Math.max(0, climate.temperature - cond.temperature[1])) : 0;
+        const dMoist = cond.moisture ? (climate.moisture < cond.moisture[0] ? cond.moisture[0] - climate.moisture : Math.max(0, climate.moisture - cond.moisture[1])) : 0;
+        const dCont = cond.continentalness ? (climate.continentalness < cond.continentalness[0] ? cond.continentalness[0] - climate.continentalness : Math.max(0, climate.continentalness - cond.continentalness[1])) : 0;
+        const dist = dTemp + dMoist + dCont;
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = { name, config, weight: 1 };
+        }
+      }
+      return [best || { name: this.landscape, config: this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" }, weight: 1 }];
     }
 
     for (const entry of entries) entry.weight /= totalWeight;
