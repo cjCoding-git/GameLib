@@ -148,7 +148,6 @@ class ProceduralTerrain {
     return this;
   }
   registerBiome(name, config = {}) {
-    if (!this.biomes) this.biomes = new Map();
     const existing = this.biomeRegistry.get(name) || {};
     const entry = {
       ...existing,
@@ -166,15 +165,15 @@ class ProceduralTerrain {
       palette: config.palette || existing.palette || this.palette,
       elevationThresholds: config.elevationThresholds || existing.elevationThresholds || this.elevationThresholds
     };
-    this.biomes.set(name, entry);
+    this.biomeRegistry.set(name, entry);
     this.biomeRegistry.set(name, entry);
     this._paletteCache = null;
     return this;
   }
   _sampleHeightAt(x, z) {
     // Single-biome / non-multiBiome mode
-    if (!this.multiBiome || !this.biomes || this.biomes.size === 0) {
-      const active = this.biomes?.get(this.landscape);
+    if (!this.multiBiome || !this.biomeRegistry || this.biomeRegistry.size === 0) {
+      const active = this.biomeRegistry?.get(this.landscape);
       const localScale = active?.heightScale ?? this.heightScale;
       const localOctaves = active?.octaves ?? this.octaves;
   
@@ -197,7 +196,7 @@ class ProceduralTerrain {
       const { name, weight } = weights[i];
       if (weight <= 0.0001) continue;
   
-      const biome = this.biomes.get(name);
+      const biome = this.biomeRegistry.get(name);
       if (!biome) continue;
   
       const localScale = biome.heightScale ?? this.heightScale;
@@ -225,8 +224,8 @@ class ProceduralTerrain {
   }
   _serializeWorkerConfig() {
     const serializedBiomes = {};
-    if (this.biomes instanceof Map) {
-      for (const [key, b] of this.biomes.entries()) {
+    if (this.biomeRegistry instanceof Map) {
+      for (const [key, b] of this.biomeRegistry.entries()) {
         serializedBiomes[key] = {
           name: key,
           conditions: b.conditions,
