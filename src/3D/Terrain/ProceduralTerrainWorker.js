@@ -1,18 +1,6 @@
 import workerSource from "./ProceduralTerrain.worker.js?worker"
 
 function workerOptions(terrain) {
-  if (typeof terrain._serializeWorkerConfig === "function") {
-    const serialized = terrain._serializeWorkerConfig();
-    if (terrain.water) {
-      serialized.water = {
-        ...serialized.water,
-        size: terrain.water.size
-      };
-    }
-    return serialized;
-  }
-
-  // Fallback if _serializeWorkerConfig is unavailable
   const biomes = {};
   for (const [name, config] of terrain.biomeRegistry) {
     const { heightFn, conditions, ...rest } = config;
@@ -38,8 +26,6 @@ function workerOptions(terrain) {
 
   return {
     seed: terrain.seed,
-    worldScale: terrain.worldScale,
-    smoothness: terrain.smoothness,
     scale: terrain.scale,
     heightScale: terrain.heightScale,
     octaves: terrain.octaves,
@@ -62,9 +48,6 @@ function workerOptions(terrain) {
     domainWarp: terrain.domainWarp,
     terrace: terrain.terrace,
     macroBasin: terrain.macroBasin,
-    featureRules: terrain.featureRules,
-    featureDensity: terrain.featureDensity,
-    featureJitter: terrain.featureJitter,
     spawnRules: Array.isArray(terrain.spawnRules) ? terrain.spawnRules : null,
     spawnDensity: terrain.spawnDensity,
     spawnScale: terrain.spawnScale,
@@ -83,6 +66,8 @@ function runWorker(options, chunks) {
     const blobUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
     let worker;
     try {
+      // The worker bundle is self-contained, so it does not need module loading
+      // or any network requests after the application bundle has loaded.
       worker = new Worker(blobUrl);
     } catch (error) {
       URL.revokeObjectURL(blobUrl);
@@ -114,7 +99,7 @@ function runWorker(options, chunks) {
   });
 }
 
-function generateChunkInWorker(terrain, chunkX = 0, chunkZ = 0, lodLevel = 0) {
+function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
   const key = chunkX + ":" + chunkZ;
   const stitching = terrain._stitchEdgesFromNeighbors(chunkX, chunkZ, lodLevel);
   let options;
@@ -126,17 +111,13 @@ function generateChunkInWorker(terrain, chunkX = 0, chunkZ = 0, lodLevel = 0) {
   return runWorker(options, [{ chunkX, chunkZ, lodLevel, stitching }])
     .then(chunks => {
       const chunk = chunks[0];
-      const prev = terrain.chunks.get(key);
-      if (prev?.mesh) {
-        if (terrain.gameLib && typeof terrain.gameLib.removeObject === "function") terrain.gameLib.removeObject(prev.mesh);
-        prev.mesh.dispose();
-      }
+      terrain.chunks.get(key)?.mesh?.dispose();
       terrain.chunks.set(key, chunk);
       return chunk;
     });
 }
 
-function updateChunksInWorker(terrain, centerX, centerZ, radius = 1) {
+function updateChunksInWorker(terrain, centerX, centerZ, radius=1) {
   const centerChunkX = Math.floor(centerX / terrain.chunkSize);
   const centerChunkZ = Math.floor(centerZ / terrain.chunkSize);
   const desired = new Map();
@@ -155,7 +136,7 @@ function updateChunksInWorker(terrain, centerX, centerZ, radius = 1) {
       for (const [dx, dz] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
         const neighbor = desired.get((entry.x + dx) + ":" + (entry.z + dz));
         if (!neighbor) continue;
-        if (entry.lodLevel > neighbor.level + 1) { entry.lodLevel = neighbor.level + 1; changed = true; }
+        if (entry.lodLevel > neighbor.lodLevel + 1) { entry.lodLevel = neighbor.lodLevel + 1; changed = true; }
         if (neighbor.lodLevel > entry.lodLevel + 1) { neighbor.lodLevel = entry.lodLevel + 1; changed = true; }
       }
     }
@@ -181,9 +162,7 @@ function updateChunksInWorker(terrain, centerX, centerZ, radius = 1) {
   return runWorker(options, chunks)
     .then(generated => {
       for (const chunk of generated) {
-        const prev = terrain.chunks.get(chunk.key);
-        chunk.mesh = prev?.mesh || null;
-        chunk._needsMeshSwap = true;
+        terrain.chunks.get(chunk.key)?.mesh?.dispose();
         terrain.chunks.set(chunk.key, chunk);
         terrain.streamedChunks.set(chunk.key, chunk);
       }
