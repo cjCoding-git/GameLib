@@ -1,61 +1,43 @@
 import workerSource from "./ProceduralTerrain.worker.js?worker"
 
 function workerOptions(terrain) {
-  const biomes = {};
-  for (const [name, config] of terrain.biomeRegistry) {
-    const { heightFn, conditions, ...rest } = config;
-    const workerConfig = { ...rest };
-    if (typeof heightFn === "function") {
-      workerConfig.heightFnSource = heightFn.toString();
-    } else if (typeof config.heightFnSource === "string") {
-      workerConfig.heightFnSource = config.heightFnSource;
-    }
-    if (conditions && typeof conditions === "object") {
-      const { where, ...cloneableConditions } = conditions;
-      if (typeof where === "function") {
-        cloneableConditions.whereSource = where.toString();
-      }
-      workerConfig.conditions = cloneableConditions;
-    }
-    biomes[name] = workerConfig;
-  }
-
-  const safeWater = terrain.water
-    ? { enabled: terrain.water.enabled, level: terrain.water.level, color: terrain.water.color, size: terrain.water.size }
-    : undefined;
-
-  return {
-    seed: terrain.seed,
-    scale: terrain.scale,
-    heightScale: terrain.heightScale,
-    octaves: terrain.octaves,
-    chunkSize: terrain.chunkSize,
-    segmentSize: terrain.segmentSize,
-    lodDistances: terrain.lodDistances,
-    lodSegments: terrain.lodSegments,
-    landscape: terrain.landscape,
-    multiBiome: Boolean(terrain.multiBiome),
-    biomeScale: terrain.biomeScale,
-    biomeBlend: terrain.biomeBlend,
-    activeBiomes: terrain.activeBiomes,
-    biomes,
-    lodLevels: terrain.lodLevels,
-    palette: terrain.palette,
-    elevationThresholds: terrain.elevationThresholds,
-    waterLevel: terrain.waterLevel,
-    water: safeWater,
-    noiseMode: terrain.noiseMode,
-    domainWarp: terrain.domainWarp,
-    terrace: terrain.terrace,
-    macroBasin: terrain.macroBasin,
-    spawnRules: Array.isArray(terrain.spawnRules) ? terrain.spawnRules : null,
-    spawnDensity: terrain.spawnDensity,
-    spawnScale: terrain.spawnScale,
-    spawnLocations: typeof terrain.spawnLocations === "function" ? null : terrain.spawnLocations,
-    featureGeneratorSource: typeof terrain.featureGenerator === "function"
-      ? terrain.featureGenerator.toString()
-      : null,
-  };
+  return typeof terrain._serializeWorkerConfig === "function"
+    ? terrain._serializeWorkerConfig()
+    : {
+        seed: terrain.seed,
+        worldScale: terrain.worldScale ?? 2.5,
+        scale: terrain.scale,
+        heightScale: terrain.heightScale,
+        octaves: terrain.octaves,
+        smoothness: terrain.smoothness ?? 0.35,
+        chunkSize: terrain.chunkSize,
+        segmentSize: terrain.segmentSize,
+        lodDistances: terrain.lodDistances,
+        lodSegments: terrain.lodSegments,
+        landscape: terrain.landscape,
+        multiBiome: Boolean(terrain.multiBiome),
+        biomeScale: terrain.biomeScale,
+        biomeBlend: terrain.biomeBlend,
+        activeBiomes: terrain.activeBiomes,
+        lodLevels: terrain.lodLevels,
+        palette: terrain.palette,
+        elevationThresholds: terrain.elevationThresholds,
+        waterLevel: terrain.waterLevel,
+        noiseMode: terrain.noiseMode,
+        domainWarp: terrain.domainWarp,
+        terrace: terrain.terrace,
+        macroBasin: terrain.macroBasin,
+        featureRules: terrain.featureRules || [],
+        featureDensity: terrain.featureDensity ?? 0.35,
+        featureJitter: terrain.featureJitter ?? 1.75,
+        spawnRules: Array.isArray(terrain.spawnRules) ? terrain.spawnRules : null,
+        spawnDensity: terrain.spawnDensity,
+        spawnScale: terrain.spawnScale,
+        spawnLocations: typeof terrain.spawnLocations === "function" ? null : terrain.spawnLocations,
+        featureGeneratorSource: typeof terrain.featureGenerator === "function"
+          ? terrain.featureGenerator.toString()
+          : null,
+      };
 }
 
 function runWorker(options, chunks) {
@@ -66,8 +48,6 @@ function runWorker(options, chunks) {
     const blobUrl = URL.createObjectURL(new Blob([workerSource], { type: "text/javascript" }));
     let worker;
     try {
-      // The worker bundle is self-contained, so it does not need module loading
-      // or any network requests after the application bundle has loaded.
       worker = new Worker(blobUrl);
     } catch (error) {
       URL.revokeObjectURL(blobUrl);
@@ -99,7 +79,7 @@ function runWorker(options, chunks) {
   });
 }
 
-function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
+function generateChunkInWorker(terrain, chunkX = 0, chunkZ = 0, lodLevel = 0) {
   const key = chunkX + ":" + chunkZ;
   const stitching = terrain._stitchEdgesFromNeighbors(chunkX, chunkZ, lodLevel);
   let options;
@@ -111,13 +91,17 @@ function generateChunkInWorker(terrain, chunkX=0, chunkZ=0, lodLevel=0) {
   return runWorker(options, [{ chunkX, chunkZ, lodLevel, stitching }])
     .then(chunks => {
       const chunk = chunks[0];
-      terrain.chunks.get(key)?.mesh?.dispose();
+      const prev = terrain.chunks.get(key);
+      if (prev?.mesh) {
+        if (terrain.gameLib && typeof terrain.gameLib.removeObject === "function") terrain.gameLib.removeObject(prev.mesh);
+        prev.mesh.dispose();
+      }
       terrain.chunks.set(key, chunk);
       return chunk;
     });
 }
 
-function updateChunksInWorker(terrain, centerX, centerZ, radius=1) {
+function updateChunksInWorker(terrain, centerX, centerZ, radius = 1) {
   const centerChunkX = Math.floor(centerX / terrain.chunkSize);
   const centerChunkZ = Math.floor(centerZ / terrain.chunkSize);
   const desired = new Map();
@@ -136,7 +120,7 @@ function updateChunksInWorker(terrain, centerX, centerZ, radius=1) {
       for (const [dx, dz] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
         const neighbor = desired.get((entry.x + dx) + ":" + (entry.z + dz));
         if (!neighbor) continue;
-        if (entry.lodLevel > neighbor.lodLevel + 1) { entry.lodLevel = neighbor.lodLevel + 1; changed = true; }
+        if (entry.lodLevel > neighbor.level + 1) { entry.lodLevel = neighbor.level + 1; changed = true; }
         if (neighbor.lodLevel > entry.lodLevel + 1) { neighbor.lodLevel = entry.lodLevel + 1; changed = true; }
       }
     }
@@ -162,7 +146,11 @@ function updateChunksInWorker(terrain, centerX, centerZ, radius=1) {
   return runWorker(options, chunks)
     .then(generated => {
       for (const chunk of generated) {
-        terrain.chunks.get(chunk.key)?.mesh?.dispose();
+        const prev = terrain.chunks.get(chunk.key);
+        if (prev?.mesh) {
+          if (terrain.gameLib && typeof terrain.gameLib.removeObject === "function") terrain.gameLib.removeObject(prev.mesh);
+          prev.mesh.dispose();
+        }
         terrain.chunks.set(chunk.key, chunk);
         terrain.streamedChunks.set(chunk.key, chunk);
       }
