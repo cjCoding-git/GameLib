@@ -166,7 +166,6 @@ class ProceduralTerrain {
       elevationThresholds: config.elevationThresholds || existing.elevationThresholds || this.elevationThresholds
     };
     this.biomeRegistry.set(name, entry);
-    this.biomeRegistry.set(name, entry);
     this._paletteCache = null;
     return this;
   }
