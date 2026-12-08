@@ -69,7 +69,7 @@ class ProceduralTerrain {
     this.biomeScale = options.biomeScale ?? 0.0022;
     this.biomeBlend = options.biomeBlend ?? 0.14;
     this.activeBiomes = options.activeBiomes || null;
-    this.featureGenerator = new Function("return (" + options.featureGeneratorSource + ")")()
+    if (options.featureGeneratorSource != null) this.featureGenerator = new Function("return (" + options.featureGeneratorSource + ")")()
 
     for (const [name, config] of this.biomeRegistry.entries()) {
       if (typeof config.heightFnSource === "string" && typeof config.heightFn !== "function") {
