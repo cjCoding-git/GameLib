@@ -2971,9 +2971,10 @@
         this._background = {};
         this._loadingScreen = Loading.DEFAULT_CONFIG;
         this.oncontextmenu = null;
-        this.inputManager = new InputManager();
+        this.inputManager = new GameLibCore2.InputManager();
         this.inputManager.addMouseListener("move", this.hoverButtons.bind(this), false);
         this.inputManager.addMouseListener("click", this.checkButtons.bind(this), false);
+        this.fullscreenManager = new GameLibCore2.FullscreenManager();
         window.addEventListener("contextmenu", this.contextMenu.bind(this), false);
         this._listeners = {};
         this._lastTimestamp = GameLibCore2.Utils.getPreciseTimestamp();
@@ -6075,6 +6076,8 @@ ${nodesText}`;
         this.physics = new Physics2.World();
         this.physicsWorld = this.physics;
         this.analytics = new GameLibCore2.Analytics(options?.analytics !== false);
+        this.inputManager = new GameLibCore2.InputManager();
+        this.fullscreenManager = new GameLibCore2.FullscreenManager();
         this.registerMainloop();
         this._gl.clearColor(...this._clearColor);
         GameLib3D.GameLib._instance = this;
@@ -6340,8 +6343,10 @@ ${nodesText}`;
   // src/3D/Camera/FirstPersonCameraControl.js
   var MAX_FIRST_PERSON_PITCH = 85 * Math.PI / 180;
   var FirstPersonCameraControl = class {
-    constructor(camera, fullscreenManager, options = {}) {
-      this.fullscreenManager = fullscreenManager;
+    constructor(camera, gameLib, options = {}) {
+      this._gameLib = gameLib;
+      this._fullscreenManager = this._gameLib.fullscreenManager;
+      this._inputManager = this._gameLib.inputManager;
       this.camera = camera;
       this.enabled = false;
       this.sensitivity = options.sensitivity ?? 22e-4;
@@ -6526,7 +6531,7 @@ ${nodesText}`;
       return this.enabled ? this.disable() : this.enable();
     }
     requestPointerLock() {
-      this.fullscreenManager.setPointerLocked(true);
+      this._fullscreenManager.setPointerLocked(true);
       return this;
     }
     look(yawDelta = 0, pitchDelta = 0) {
@@ -6617,7 +6622,7 @@ ${nodesText}`;
     }
     _mouseMove(event) {
       if (!this.enabled) return;
-      const locked = this.fullscreenManager.hasPointerLock();
+      const locked = this._fullscreenManager.hasPointerLock();
       if (locked) {
         const movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
         const movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
@@ -6717,9 +6722,10 @@ ${nodesText}`;
 
   // src/3D/Camera/ThirdPersonCameraControl.js
   var ThirdPersonCameraControl = class {
-    constructor(camera, fullscreenManager, target, options = {}) {
+    constructor(camera, gameLib, target, options = {}) {
       this.camera = camera;
-      this.fullscreenManager = fullscreenManager;
+      this._gameLib = gameLib;
+      this._fullscreenManager = this._gameLib.fullscreenManager;
       this.target = target;
       this.enabled = false;
       this.distance = options.distance ?? 5;
@@ -6785,7 +6791,7 @@ ${nodesText}`;
       return this;
     }
     _mouseMove(event) {
-      if (!this.enabled || !this.fullscreenManager.hasPointerLock()) return;
+      if (!this.enabled || !this._fullscreenManager.hasPointerLock()) return;
       var movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
       var movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
       this.look(-movementX * this.sensitivity, -movementY * this.sensitivity);
@@ -6841,7 +6847,8 @@ ${nodesText}`;
     ];
   }
   var Camera = class {
-    constructor(fovDegrees = 45, near = 0.1, far = 100) {
+    constructor(gameLib, fovDegrees = 45, near = 0.1, far = 100) {
+      this._gameLib = gameLib;
       this.transform = new Transform(new Position(0, 0, 0));
       this.transform.rotation.z = 0;
       this.fov = Rotation2.d2r(fovDegrees);
@@ -6921,7 +6928,7 @@ ${nodesText}`;
       return this;
     }
     enableFirstPersonControl(fullscreenManager, options = {}) {
-      if (!this._firstPersonControl) this._firstPersonControl = new FirstPersonCameraControl(this, fullscreenManager, options);
+      if (!this._firstPersonControl) this._firstPersonControl = new FirstPersonCameraControl(this, this._gameLib, options);
       else this._firstPersonControl.configure(options);
       this._firstPersonControl.enable();
       return this._firstPersonControl;
@@ -6931,7 +6938,7 @@ ${nodesText}`;
       return this;
     }
     enableThirdPersonControl(target, fullscreenManager, options = {}) {
-      if (!this._thirdPersonControl) this._thirdPersonControl = new ThirdPersonCameraControl(this, fullscreenManager, target, options);
+      if (!this._thirdPersonControl) this._thirdPersonControl = new ThirdPersonCameraControl(this, this._gameLib, target, options);
       else {
         this._thirdPersonControl.setTarget(target);
         this._thirdPersonControl.configure(options);
