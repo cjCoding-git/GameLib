@@ -1,3 +1,5 @@
+const MAX_FIRST_PERSON_PITCH = 85 * Math.PI / 180;
+
 class FirstPersonCameraControl {
   constructor(camera, fullscreenManager, options = {}) {
     this.fullscreenManager = fullscreenManager;
