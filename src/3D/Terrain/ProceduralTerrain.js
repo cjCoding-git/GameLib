@@ -382,7 +382,7 @@ class ProceduralTerrain {
   }
  _evaluateBiomeHeight(biomeName, biomeConfig, x, z) {
     if (typeof biomeConfig?.heightFn === "function") {
-      const customHeight = biomeConfig.heightFn(x, z, this.noise, this.heightScale);
+      const customHeight = biomeConfig.heightFn(x, z, this.noise, biomeConfig?.heightScale ?? this.heightScale, biomeConfig?.octaves ?? this.octaves);
       if (!Number.isFinite(customHeight)) {
         throw new GameLibError(`Biome "${biomeName}" heightFn must return a finite number.`);
       }
