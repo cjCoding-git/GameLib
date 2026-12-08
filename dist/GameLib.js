@@ -6988,7 +6988,7 @@ ${nodesText}`;
       this._canvas = canvas;
       return this;
     }
-    enableFirstPersonControl(fullscreenManager, options = {}) {
+    enableFirstPersonControl(options = {}) {
       if (!this._firstPersonControl) this._firstPersonControl = new FirstPersonCameraControl(this, this._gameLib, options);
       else this._firstPersonControl.configure(options);
       this._firstPersonControl.enable();
@@ -6998,7 +6998,7 @@ ${nodesText}`;
       if (this._firstPersonControl) this._firstPersonControl.disable();
       return this;
     }
-    enableThirdPersonControl(target, fullscreenManager, options = {}) {
+    enableThirdPersonControl(target, options = {}) {
       if (!this._thirdPersonControl) this._thirdPersonControl = new ThirdPersonCameraControl(this, this._gameLib, target, options);
       else {
         this._thirdPersonControl.setTarget(target);
