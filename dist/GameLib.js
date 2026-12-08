@@ -6199,14 +6199,14 @@ ${nodesText}`;
       }
       return location;
     }
-    setProgramAttribute(program, name, buffer, num, type, normalize3 = false, stride = 0, offset = 0, forceMode = null) {
+    setProgramAttribute(program, name, buffer, num, type, normalize2 = false, stride = 0, offset = 0, forceMode = null) {
       if (!type) type = this._gl.FLOAT;
       var location = this.getAttributeLocation(program, name, forceMode);
       if (location === null || location === -1) {
         return;
       }
       this._gl.bindBuffer(this._gl.ARRAY_BUFFER, buffer);
-      this._gl.vertexAttribPointer(location, num, type, normalize3, stride, offset);
+      this._gl.vertexAttribPointer(location, num, type, normalize2, stride, offset);
       this._gl.enableVertexAttribArray(location);
     }
     addObject(object) {
@@ -6828,7 +6828,7 @@ ${nodesText}`;
   };
 
   // src/3D/Camera/index.js
-  function normalize2(vector2) {
+  function normalize(vector2) {
     var length = Math.hypot(vector2[0], vector2[1], vector2[2]);
     if (length === 0) return [0, 0, 0];
     return [vector2[0] / length, vector2[1] / length, vector2[2] / length];
@@ -6860,13 +6860,13 @@ ${nodesText}`;
       var yaw = this.transform.rotation.y;
       var pitch = this.transform.rotation.x;
       var cosPitch = Math.cos(pitch);
-      var forward = normalize2([
+      var forward = normalize([
         Math.sin(yaw) * cosPitch,
         Math.sin(pitch),
         -Math.cos(yaw) * cosPitch
       ]);
-      var right = normalize2(cross(forward, [0, 1, 0]));
-      var up = normalize2(cross(right, forward));
+      var right = normalize(cross(forward, [0, 1, 0]));
+      var up = normalize(cross(right, forward));
       var position = this.transform.position;
       var view = mat4.create();
       view[0] = right[0];
@@ -6904,12 +6904,12 @@ ${nodesText}`;
       var yaw = this.transform.rotation.y;
       var pitch = this.transform.rotation.x;
       var cosPitch = Math.cos(pitch);
-      var forward = normalize2([
+      var forward = normalize([
         Math.sin(yaw) * cosPitch,
         Math.sin(pitch),
         -Math.cos(yaw) * cosPitch
       ]);
-      var right = normalize2(cross(forward, [0, 1, 0]));
+      var right = normalize(cross(forward, [0, 1, 0]));
       var axis = direction === "forward" || direction === "backward" ? forward : right;
       var sign = direction === "forward" || direction === "right" ? 1 : -1;
       var distance = sign * speed * deltaTime;
