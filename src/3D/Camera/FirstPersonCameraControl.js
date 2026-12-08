@@ -3,8 +3,10 @@ import { normalize } from "./index.js"
 const MAX_FIRST_PERSON_PITCH = 85 * Math.PI / 180;
 
 class FirstPersonCameraControl {
-  constructor(camera, fullscreenManager, options = {}) {
-    this.fullscreenManager = fullscreenManager;
+  constructor(camera, gameLib, options = {}) {
+    this._gameLib = gameLib;
+    this._fullscreenManager = this._gameLib.fullscreenManager;
+    this._inputManager = this._gameLib.inputManager;
     this.camera = camera;
     this.enabled = false;
     this.sensitivity = options.sensitivity ?? 0.0022;
@@ -192,7 +194,7 @@ class FirstPersonCameraControl {
   toggle() { return this.enabled ? this.disable() : this.enable(); }
 
   requestPointerLock() {
-    this.fullscreenManager.setPointerLocked(true);
+    this._fullscreenManager.setPointerLocked(true);
     return this;
   }
 
@@ -289,7 +291,7 @@ class FirstPersonCameraControl {
 
   _mouseMove(event) {
     if (!this.enabled) return;
-    const locked = this.fullscreenManager.hasPointerLock();
+    const locked = this._fullscreenManager.hasPointerLock();
     if (locked) {
       const movementX = event.movementX ?? event.mozMovementX ?? event.webkitMovementX ?? 0;
       const movementY = event.movementY ?? event.mozMovementY ?? event.webkitMovementY ?? 0;
