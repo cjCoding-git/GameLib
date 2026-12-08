@@ -22,12 +22,18 @@ async function terrainWorker(terrain, gameLib, scene, position, radius = 1, opti
   }
   terrain.gameLib = gameLib;
 
+  const streamGenId = (terrain._streamGenId = (terrain._streamGenId || 0) + 1);
   const maxMeshesPerFrame = Math.max(1, Math.floor(options.maxMeshesPerFrame ?? 4));
   const chunks = await updateChunksInWorker(terrain, x, z, radius);
+
+  // Abort if a newer stream request or world reset happened while the worker was running
+  if (terrain._streamGenId !== streamGenId) return [];
+
   const activeKeys = new Set(chunks.map((chunk) => chunk.key));
   let builtThisFrame = 0;
 
   for (const chunk of chunks) {
+    if (terrain._streamGenId !== streamGenId) return [];
     if (chunk.mesh && (chunk.mesh._disposed || chunk.mesh.scene !== scene)) {
       gameLib.removeObject(chunk.mesh);
       chunk.mesh.dispose();
