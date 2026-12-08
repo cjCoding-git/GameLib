@@ -771,6 +771,11 @@ class ProceduralTerrain {
       var geometry = { positions, normals, uv, indices };
       if (hasColors) geometry.colors = colors;
       var mesh = new Mesh(gameLib, scene, geometry, prototype.material);
+      mesh.frustumCulled = false;
+      if (mesh.boundingSphere) {
+        mesh.boundingSphere.center = { x: 0, y: 0, z: 0 };
+        mesh.boundingSphere.radius = 1e7;
+      }
       gameLib.addObject(mesh);
       meshes.push(mesh);
     }
