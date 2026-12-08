@@ -10538,13 +10538,42 @@ ${nodesText}`;
 
   // src/3D/Terrain/ProceduralTerrainWorker.js
   function workerOptions(terrain) {
-    return typeof terrain._serializeWorkerConfig === "function" ? terrain._serializeWorkerConfig() : {
+    if (typeof terrain._serializeWorkerConfig === "function") {
+      const serialized = terrain._serializeWorkerConfig();
+      if (terrain.water) {
+        serialized.water = {
+          ...serialized.water,
+          size: terrain.water.size
+        };
+      }
+      return serialized;
+    }
+    const biomes = {};
+    for (const [name, config] of terrain.biomeRegistry) {
+      const { heightFn, conditions, ...rest } = config;
+      const workerConfig = { ...rest };
+      if (typeof heightFn === "function") {
+        workerConfig.heightFnSource = heightFn.toString();
+      } else if (typeof config.heightFnSource === "string") {
+        workerConfig.heightFnSource = config.heightFnSource;
+      }
+      if (conditions && typeof conditions === "object") {
+        const { where, ...cloneableConditions } = conditions;
+        if (typeof where === "function") {
+          cloneableConditions.whereSource = where.toString();
+        }
+        workerConfig.conditions = cloneableConditions;
+      }
+      biomes[name] = workerConfig;
+    }
+    const safeWater = terrain.water ? { enabled: terrain.water.enabled, level: terrain.water.level, color: terrain.water.color, size: terrain.water.size } : void 0;
+    return {
       seed: terrain.seed,
-      worldScale: terrain.worldScale ?? 2.5,
+      worldScale: terrain.worldScale,
+      smoothness: terrain.smoothness,
       scale: terrain.scale,
       heightScale: terrain.heightScale,
       octaves: terrain.octaves,
-      smoothness: terrain.smoothness ?? 0.35,
       chunkSize: terrain.chunkSize,
       segmentSize: terrain.segmentSize,
       lodDistances: terrain.lodDistances,
@@ -10554,17 +10583,19 @@ ${nodesText}`;
       biomeScale: terrain.biomeScale,
       biomeBlend: terrain.biomeBlend,
       activeBiomes: terrain.activeBiomes,
+      biomes,
       lodLevels: terrain.lodLevels,
       palette: terrain.palette,
       elevationThresholds: terrain.elevationThresholds,
       waterLevel: terrain.waterLevel,
+      water: safeWater,
       noiseMode: terrain.noiseMode,
       domainWarp: terrain.domainWarp,
       terrace: terrain.terrace,
       macroBasin: terrain.macroBasin,
-      featureRules: terrain.featureRules || [],
-      featureDensity: terrain.featureDensity ?? 0.35,
-      featureJitter: terrain.featureJitter ?? 1.75,
+      featureRules: terrain.featureRules,
+      featureDensity: terrain.featureDensity,
+      featureJitter: terrain.featureJitter,
       spawnRules: Array.isArray(terrain.spawnRules) ? terrain.spawnRules : null,
       spawnDensity: terrain.spawnDensity,
       spawnScale: terrain.spawnScale,
@@ -10661,10 +10692,8 @@ ${nodesText}`;
     return runWorker(options, chunks).then((generated) => {
       for (const chunk of generated) {
         const prev = terrain.chunks.get(chunk.key);
-        if (prev?.mesh) {
-          if (terrain.gameLib && typeof terrain.gameLib.removeObject === "function") terrain.gameLib.removeObject(prev.mesh);
-          prev.mesh.dispose();
-        }
+        chunk.mesh = prev?.mesh || null;
+        chunk._needsMeshSwap = true;
         terrain.chunks.set(chunk.key, chunk);
         terrain.streamedChunks.set(chunk.key, chunk);
       }
@@ -10677,6 +10706,7 @@ ${nodesText}`;
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => resolve());
     else setTimeout(resolve, 0);
   });
+  var activeStreams = /* @__PURE__ */ new WeakMap();
   async function terrainWorker(terrain, gameLib, scene, position, radius = 1, options = {}) {
     const x = position && Number(position.x);
     const z = position && Number(position.z);
@@ -10693,21 +10723,27 @@ ${nodesText}`;
       throw new TypeError("terrainWorker radius must be a non-negative integer.");
     }
     terrain.gameLib = gameLib;
-    const streamGenId = terrain._streamGenId = (terrain._streamGenId || 0) + 1;
-    const maxMeshesPerFrame = Math.max(1, Math.floor(options.maxMeshesPerFrame ?? 4));
+    const streamToken = (activeStreams.get(terrain) || 0) + 1;
+    activeStreams.set(terrain, streamToken);
+    const maxMeshesPerFrame = Math.max(1, Math.floor(options.maxMeshesPerFrame ?? 8));
     const chunks = await updateChunksInWorker(terrain, x, z, radius);
-    if (terrain._streamGenId !== streamGenId) return [];
+    if (activeStreams.get(terrain) !== streamToken) return [];
     const activeKeys = new Set(chunks.map((chunk) => chunk.key));
     let builtThisFrame = 0;
     for (const chunk of chunks) {
-      if (terrain._streamGenId !== streamGenId) return [];
+      if (activeStreams.get(terrain) !== streamToken) return [];
       if (chunk.mesh && (chunk.mesh._disposed || chunk.mesh.scene !== scene)) {
         gameLib.removeObject(chunk.mesh);
         chunk.mesh.dispose();
         chunk.mesh = null;
       }
-      if (!chunk.mesh) {
-        chunk.mesh = terrain.generateChunkMesh(gameLib, scene, chunk.chunkX, chunk.chunkZ, { lodLevel: chunk.lodLevel });
+      if (!chunk.mesh || chunk._needsMeshSwap) {
+        chunk._needsMeshSwap = false;
+        chunk.mesh = terrain.generateChunkMesh(gameLib, scene, chunk.chunkX, chunk.chunkZ, {
+          lodLevel: chunk.lodLevel,
+          stitchEdges: chunk.stitchEdges,
+          edgeSegments: chunk.edgeSegments
+        });
         builtThisFrame++;
         if (builtThisFrame >= maxMeshesPerFrame) {
           builtThisFrame = 0;
