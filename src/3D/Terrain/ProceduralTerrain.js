@@ -643,7 +643,7 @@ class ProceduralTerrain {
       var y = this.getHeight(worldX, worldZ);
       var biome = elevationBand;
       var slope = this.getSlopeAngle(worldX, worldZ);
-      var feature = this.featureGenerator ? this.featureGenerator(worldX, y, worldZ, regionalBiome) : null;
+      var feature = this.featureGenerator ? this.featureGenerator(this, worldX, y, worldZ, regionalBiome) : null;
       if (feature && this._spawnAllows(feature.biome || regionalBiome, worldX, worldZ, slope)) {
         features.push({ ...feature, x: feature.x ?? worldX, y: feature.y ?? y, z: feature.z ?? worldZ, biome: regionalBiome, band: elevationBand, slope });
       } else if (activeRules && activeRules.length > 0) {
