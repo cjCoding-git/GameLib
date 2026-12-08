@@ -6338,6 +6338,7 @@ ${nodesText}`;
   };
 
   // src/3D/Camera/FirstPersonCameraControl.js
+  var MAX_FIRST_PERSON_PITCH = 85 * Math.PI / 180;
   var FirstPersonCameraControl = class {
     constructor(camera, fullscreenManager, options = {}) {
       this.fullscreenManager = fullscreenManager;
@@ -6839,7 +6840,6 @@ ${nodesText}`;
       a[0] * b[1] - a[1] * b[0]
     ];
   }
-  var MAX_FIRST_PERSON_PITCH2 = 85 * Math.PI / 180;
   var Camera = class {
     constructor(fovDegrees = 45, near = 0.1, far = 100) {
       this.transform = new Transform(new Position(0, 0, 0));
