@@ -84,6 +84,13 @@ class ProceduralTerrain {
     this.defaultMaterials = new Map();
     this.streamedChunks = new Map();
 
+    // Inside constructor(options = {})
+    this.ridgeMix = Math.max(0, Math.min(1, Number(options.ridgeMix ?? 0)));
+    this.offsetY = Number(options.offsetY ?? 0);
+    this.islandRadius = Math.max(0, Number(options.islandRadius ?? 0));
+    this.minHeight = options.minHeight ?? options.floorClamp ?? -Infinity;
+    this.maxHeight = options.maxHeight ?? options.capClamp ?? Infinity;
+
     this.biomeRegistry = new Map([
       ["terrain", { heightShape: "terrain" }],
       ["mountains", { heightShape: "mountains" }],
@@ -507,38 +514,59 @@ class ProceduralTerrain {
     const ws = this.worldScale;
     const baseHeightScale = (biomeConfig?.heightScale ?? this.heightScale) * ws;
     const octaves = biomeConfig?.octaves ?? this.octaves;
-
+  
+    const minH = (biomeConfig?.minHeight ?? this.minHeight) * ws;
+    const maxH = (biomeConfig?.maxHeight ?? this.maxHeight) * ws;
+    const clampHeight = (val) => Math.max(minH, Math.min(maxH, val));
+  
     if (typeof biomeConfig?.heightFn === "function") {
-      // Scale coordinates & amplitude proportionally by worldScale so mountains grow wider, longer, AND taller
       const customHeight = biomeConfig.heightFn(x / ws, z / ws, this.noise, baseHeightScale, octaves);
       if (!Number.isFinite(customHeight)) {
         throw new GameLibError(`Biome "${biomeName}" heightFn must return a finite number.`);
       }
+      let h = customHeight + (biomeConfig?.offsetY ?? this.offsetY) * ws;
       const terraceCfg = biomeConfig?.terrace ?? this.terrace;
-      return terraceCfg ? this._applyTerracing(customHeight, terraceCfg, baseHeightScale) : customHeight;
+      if (terraceCfg) h = this._applyTerracing(h, terraceCfg, baseHeightScale);
+      return clampHeight(h);
     }
-
+  
     const scale = (biomeConfig?.scale ?? this.scale) / ws;
     let sampleX = x * scale;
     let sampleZ = z * scale;
-
+  
     const warp = biomeConfig?.domainWarp ?? this.domainWarp;
     if (warp && warp.enabled !== false) {
       const warpOptions = typeof warp === "number" ? { amplitude: warp } : warp;
       const amplitude = warpOptions.amplitude ?? warpOptions.strength ?? 1;
       const frequency = (warpOptions.frequency ?? 0.015) / ws;
-      sampleX += (this._sampleFbm(x * frequency + 31.7, z * frequency + 17.3, 3) - 0.5) * amplitude;
-      sampleZ += (this._sampleFbm(x * frequency + 73.1, z * frequency + 43.9, 3) - 0.5) * amplitude;
+      sampleX += (this._sampleFbm(x * frequency + 11.1, z * frequency + 22.2, 2) - 0.5) * amplitude;
+      sampleZ += (this._sampleFbm(x * frequency + 33.3, z * frequency + 44.4, 2) - 0.5) * amplitude;
     }
-
+  
     const mode = biomeConfig?.noiseMode ?? this.noiseMode;
-    const broad = mode === "ridged" && typeof this.noise.ridged2D === "function"
-      ? this.noise.ridged2D(sampleX, sampleZ, octaves)
-      : this._sampleFbm(sampleX, sampleZ, octaves);
-
-    const heightShape = HEIGHT_SHAPES[biomeConfig?.heightShape] || HEIGHT_SHAPES.terrain;
-    let height = heightShape(broad) * baseHeightScale;
-
+    const ridgeMix = Math.max(0, Math.min(1, Number(biomeConfig?.ridgeMix ?? this.ridgeMix ?? 0)));
+  
+    let height;
+    if (ridgeMix > 0) {
+      const base = this._sampleFbm(sampleX, sampleZ, octaves);
+      const ridgeRaw = 1 - Math.abs(this._sampleFbm(sampleX * 1.4 + 19.1, sampleZ * 1.4 + 47.3, Math.max(1, octaves - 1)) * 2 - 1);
+      const mixed = (base * 2 - 1) * (1 - ridgeMix) + (Math.pow(Math.max(0, ridgeRaw), 1.8) * 2 - 0.7) * ridgeMix;
+      height = mixed * baseHeightScale;
+    } else {
+      const broad = mode === "ridged" && typeof this.noise.ridged2D === "function"
+        ? this.noise.ridged2D(sampleX, sampleZ, octaves)
+        : this._sampleFbm(sampleX, sampleZ, octaves);
+      const heightShape = HEIGHT_SHAPES[biomeConfig?.heightShape] || HEIGHT_SHAPES.terrain;
+      height = heightShape(broad) * baseHeightScale;
+    }
+  
+    height += (biomeConfig?.offsetY ?? this.offsetY) * ws;
+  
+    const terrace = biomeConfig?.terrace ?? (this.terrace || mode === "terraced" || mode === "terrace");
+    if (terrace) {
+      height = this._applyTerracing(height, terrace, baseHeightScale);
+    }
+  
     const basin = biomeConfig?.macroBasin ?? (this.macroBasin || mode === "archipelago");
     if (basin) {
       const basinOptions = typeof basin === "object" ? basin : {};
@@ -549,12 +577,17 @@ class ProceduralTerrain {
       const seaLevel = basinOptions.seaLevel ?? this.getWaterLevel() - Math.max(1, Math.abs(baseHeightScale) * 0.2);
       height = seaLevel + (height - seaLevel) * mask;
     }
-
-    const terrace = biomeConfig?.terrace ?? (this.terrace || mode === "terraced" || mode === "terrace");
-    if (terrace) {
-      height = this._applyTerracing(height, terrace, baseHeightScale);
+  
+    const islandRadius = (biomeConfig?.islandRadius ?? this.islandRadius) * ws;
+    if (islandRadius > 0) {
+      const dist = Math.hypot(x, z);
+      const mask = Math.max(0, Math.min(1, 1 - dist / islandRadius));
+      const smooth = mask * mask * (3 - 2 * mask);
+      const seaFloor = this.getWaterLevel() - 4 * ws;
+      height = seaFloor + (height - seaFloor) * smooth;
     }
-    return height;
+  
+    return clampHeight(height);
   }
 
   _rawHeight(x, z) {
@@ -880,7 +913,7 @@ class ProceduralTerrain {
         var worldX = originX + (x / segments) * this.chunkSize;
         var worldZ = originZ + (z / segments) * this.chunkSize;
         // Interpolate edge Y cleanly instead of snapping X/Z (prevents vertical sawtooth seams)
-        var y = this._sampleStitchedHeight(worldX, worldZ, x, z, segments, stitchEdges, edgeSegments);
+        var y = this._sampleStitchedHeight(originX, originZ, worldX, worldZ, x, z, segments, stitchEdges, edgeSegments);
         positions.push(worldX, y, worldZ);
         uv.push(x / segments, z / segments);
         var normal = this.getSurfaceNormal(worldX, worldZ, spacing);
