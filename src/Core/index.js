@@ -11,6 +11,7 @@ import { AssetManager } from "./AssetManager.js"
 import { Matrix } from "./Matrix/index.js"
 import { Analytics } from "./Analytics/index.js"
 import { ProceduralNoise } from "./ProceduralNoise.js"
+import { ScriptError } from "./ScriptError.js"
 class GameLibCore {
   constructor() {
     throw new GameLibError("Class GameLibCore may not be constructed!");
@@ -28,6 +29,7 @@ class GameLibCore {
   static Matrix = Matrix;
   static Analytics = Analytics;
   static ProceduralNoise = ProceduralNoise;
+  static ScriptError = ScriptError;
 }
 export {
   GameLibCore
