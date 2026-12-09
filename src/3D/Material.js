@@ -3,6 +3,18 @@ import GL1Vertex from "../Shaders/Material/Vertex/GL1.glsl"
 import GL1Fragment from "../Shaders/Material/Fragment/GL1.glsl"
 import GL2Vertex from "../Shaders/Material/Vertex/GL2.glsl"
 import GL2Fragment from "../Shaders/Material/Fragment/GL2.glsl"
+const _materialUniformCache = new WeakMap();
+function _getCachedUniformLoc(gl, program, name) {
+  let map = _materialUniformCache.get(program);
+  if (!map) {
+    map = new Map();
+    _materialUniformCache.set(program, map);
+  }
+  if (!map.has(name)) {
+    map.set(name, gl.getUniformLocation(program, name));
+  }
+  return map.get(name);
+}
 class Material {
   constructor(gameLib, shader = null) {
     if (!gameLib) {
@@ -40,26 +52,26 @@ class Material {
     return this;
   }
   bindUniforms(gl, program, camera=null) {
-    var uTextureLoc = gl.getUniformLocation(program, "uTexture");
+    var uTextureLoc = _getCachedUniformLoc(gl, program, "uTexture");
     if (uTextureLoc !== null) gl.uniform1i(uTextureLoc, 0);
-    var uEnvMapLoc = gl.getUniformLocation(program, "uEnvironmentMap");
+    var uEnvMapLoc = _getCachedUniformLoc(gl, program, "uEnvironmentMap");
     if (uEnvMapLoc !== null) gl.uniform1i(uEnvMapLoc, 1);
     if (this.texture) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.texture);
     }
-    var uRoughness = gl.getUniformLocation(program, "uRoughness");
-    var uMetallic = gl.getUniformLocation(program, "uMetallic");
-    var uEmissive = gl.getUniformLocation(program, "uEmissive");
-    var uSpecular = gl.getUniformLocation(program, "uSpecular");
-    var uShininess = gl.getUniformLocation(program, "uShininess");
+    var uRoughness = _getCachedUniformLoc(gl, program, "uRoughness");
+    var uMetallic = _getCachedUniformLoc(gl, program, "uMetallic");
+    var uEmissive = _getCachedUniformLoc(gl, program, "uEmissive");
+    var uSpecular = _getCachedUniformLoc(gl, program, "uSpecular");
+    var uShininess = _getCachedUniformLoc(gl, program, "uShininess");
     if (uRoughness !== null) gl.uniform1f(uRoughness, this._roughness);
     if (uMetallic !== null) gl.uniform1f(uMetallic, this._metallic);
     if (uEmissive !== null) gl.uniform4fv(uEmissive, this._emissive);
     if (uSpecular !== null) gl.uniform4fv(uSpecular, this._specular);
     if (uShininess !== null) gl.uniform1f(uShininess, this._shininess);
     var activeSkybox = this.gameLib ? this.gameLib.getSkybox() : null;
-    var uSkyModeLoc = gl.getUniformLocation(program, "uSkyMode");
+    var uSkyModeLoc = _getCachedUniformLoc(gl, program, "uSkyMode");
     var skyMode = 0;
     if (activeSkybox) {
       if (activeSkybox.texture) {
@@ -69,16 +81,16 @@ class Material {
       } else if (activeSkybox.zenithColor || activeSkybox.gradientParams) {
         skyMode = 2;
         var p = activeSkybox.gradientParams || activeSkybox;
-        gl.uniform3fv(gl.getUniformLocation(program, "uZenithColor"), p.zenithColor || [0.1, 0.35, 0.8]);
-        gl.uniform3fv(gl.getUniformLocation(program, "uHorizonColor"), p.horizonColor || [0.7, 0.85, 0.95]);
-        gl.uniform3fv(gl.getUniformLocation(program, "uGroundColor"), p.groundColor || [0.2, 0.2, 0.2]);
-        gl.uniform3fv(gl.getUniformLocation(program, "uSunDirection"), p.sunDirection || [0.5, 0.5, -0.5]);
-        gl.uniform3fv(gl.getUniformLocation(program, "uSunColor"), p.sunColor || [1.0, 0.9, 0.7]);
-        gl.uniform1f(gl.getUniformLocation(program, "uSunExponent"), p.sunExponent ?? 256.0);
+        gl.uniform3fv(_getCachedUniformLoc(gl, program, "uZenithColor"), p.zenithColor || [0.1, 0.35, 0.8]);
+        gl.uniform3fv(_getCachedUniformLoc(gl, program, "uHorizonColor"), p.horizonColor || [0.7, 0.85, 0.95]);
+        gl.uniform3fv(_getCachedUniformLoc(gl, program, "uGroundColor"), p.groundColor || [0.2, 0.2, 0.2]);
+        gl.uniform3fv(_getCachedUniformLoc(gl, program, "uSunDirection"), p.sunDirection || [0.5, 0.5, -0.5]);
+        gl.uniform3fv(_getCachedUniformLoc(gl, program, "uSunColor"), p.sunColor || [1.0, 0.9, 0.7]);
+        gl.uniform1f(_getCachedUniformLoc(gl, program, "uSunExponent"), p.sunExponent ?? 256.0);
       }
     }
     if (uSkyModeLoc !== null) gl.uniform1i(uSkyModeLoc, skyMode);
-    var uInvViewMatrixLoc = gl.getUniformLocation(program, "uInverseViewMatrix");
+    var uInvViewMatrixLoc = _getCachedUniformLoc(gl, program, "uInverseViewMatrix");
     if (uInvViewMatrixLoc !== null) {
       var identity = [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1];
       var invView = (camera && camera.inverseViewMatrix) ? camera.inverseViewMatrix : identity;
