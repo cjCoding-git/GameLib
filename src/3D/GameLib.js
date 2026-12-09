@@ -197,7 +197,11 @@ class GameLib extends GameLibCore.GameLibBase {
       if (this._camera._thirdPersonControl) this._camera._thirdPersonControl.update(cameraDelta);
     }
     for(var i=0;i<this._objects.length;i++) {
-      this._objects[i].update(this._camera);
+      if(this._objects[i]?._disposed) {
+        this.removeObject(this._objects[i].id);
+      } else {
+        this._objects[i].update(this._camera);
+      }
     }
     if(this._skybox && typeof this._skybox.update === "function") {
       this._skybox.update(this._deltaTime);
