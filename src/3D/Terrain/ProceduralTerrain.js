@@ -329,7 +329,7 @@ class ProceduralTerrain {
     return this.getLODLevel(Math.sqrt(dx * dx + dz * dz));
   }
   getWaterLevel() {
-    return this.biomeRegistry.get(this.landscape)?.waterLevel ?? this.water.level ?? this.waterLevel;
+    return this.water.level ?? this.waterLevel ?? this.biomeRegistry.get(this.landscape)?.waterLevel ?? -1.5;
   }
   _getBiomePalette() {
     if (this._paletteCache?.landscape === this.landscape && this._paletteCache.base === this.palette) return this._paletteCache.value;
@@ -776,10 +776,10 @@ class ProceduralTerrain {
       if (positions.length / 3 > 65535) throw new GameLibError(`Feature batch "${type}" exceeds the 16-bit mesh index limit.`);
       var geometry = { positions, normals, uv, indices };
       if (hasColors) geometry.colors = colors;
-      var mesh = new Mesh(gameLib, scene, geometry, prototype.material);
+      var mesh = new Mesh(gameLib, scene, chunk.geometry, material);
       mesh.frustumCulled = false;
       if (mesh.boundingSphere) {
-        mesh.boundingSphere.center = { x: 0, y: 0, z: 0 };
+        mesh.boundingSphere.center = { x: (chunkX + 0.5) * this.chunkSize, y: 0, z: (chunkZ + 0.5) * this.chunkSize };
         mesh.boundingSphere.radius = 1e7;
       }
       gameLib.addObject(mesh);
@@ -798,31 +798,63 @@ class ProceduralTerrain {
     }
     return material;
   }
-  createWaterMesh(gameLib, scene, material=null) {
+  createWaterMesh(gameLib, scene, material = null) {
     if (!this.water.enabled) return null;
     if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibError("ProceduralTerrain.createWaterMesh requires a GameLib instance.");
     var existing = this.waterMeshes.get(gameLib);
-    if (existing && !existing._disposed && existing.scene === scene) return existing;
+    if (existing && !existing._disposed && existing.scene === scene) {
+      existing.transform.position.y = this.getWaterLevel();
+      return existing;
+    }
     if (existing && !existing._disposed) existing.dispose();
-    var waterMaterial = material || this.water.material || this._getDefaultMaterial(gameLib);
+  
+    var waterMaterial = material || this.water.material || new Material(gameLib);
     if (typeof waterMaterial.ensureProgram !== "function") throw new GameLibError("ProceduralTerrain.createWaterMesh requires a Material.");
-    var size = Math.max(1, this.water.size ?? this.chunkSize * 8);
-    var half = size / 2;
+  
     var color = this._getWaterColor();
-    var rgba = [color[0] ?? 0.08, color[1] ?? 0.26, color[2] ?? 0.42, color[3] ?? 1];
-    var geometry = {
-      positions: [-half, 0, -half, -half, 0, half, half, 0, -half, half, 0, half],
-      normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
-      uv: [0, 0, 0, 1, 1, 0, 1, 1],
-      colors: [...rgba, ...rgba, ...rgba, ...rgba],
-      indices: [0, 1, 2, 2, 1, 3]
-    };
+    var alpha = color[3] ?? 0.72;
+    var rgba = [color[0] ?? 0.08, color[1] ?? 0.26, color[2] ?? 0.42, alpha];
+    if (alpha < 1) {
+      waterMaterial.transparent = true;
+      waterMaterial.depthWrite = false;
+      waterMaterial.opacity = alpha;
+    }
+  
+    var size = Math.max(1, this.water.size ?? this.chunkSize * 16);
+    var half = size / 2;
+    var segs = 32;
+    var positions = [], normals = [], uv = [], colors = [], indices = [];
+    for (var gz = 0; gz <= segs; gz++) {
+      for (var gx = 0; gx <= segs; gx++) {
+        var u = gx / segs;
+        var v = gz / segs;
+        positions.push((u - 0.5) * size, 0, (v - 0.5) * size);
+        normals.push(0, 1, 0);
+        uv.push(u, v);
+        colors.push(rgba[0], rgba[1], rgba[2], rgba[3]);
+      }
+    }
+    var row = segs + 1;
+    for (var gz = 0; gz < segs; gz++) {
+      for (var gx = 0; gx < segs; gx++) {
+        var i = gz * row + gx;
+        indices.push(i, i + row, i + 1, i + 1, i + row, i + row + 1);
+      }
+    }
+  
+    var geometry = { positions, normals, uv, colors, indices };
     var mesh = new Mesh(gameLib, scene, geometry, waterMaterial);
+    mesh.frustumCulled = false;
+    if (mesh.boundingSphere) {
+      mesh.boundingSphere.center = { x: 0, y: 0, z: 0 };
+      mesh.boundingSphere.radius = 1e7;
+    }
     mesh.transform.position.y = this.getWaterLevel();
     mesh.update = camera => {
       if (camera?.transform?.position) {
-        mesh.transform.position.x = camera.transform.position.x;
-        mesh.transform.position.z = camera.transform.position.z;
+        var snap = this.chunkSize;
+        mesh.transform.position.x = Math.round(camera.transform.position.x / snap) * snap;
+        mesh.transform.position.z = Math.round(camera.transform.position.z / snap) * snap;
       }
     };
     mesh.onDispose = () => { if (this.waterMeshes.get(gameLib) === mesh) this.waterMeshes.delete(gameLib); };
@@ -906,7 +938,7 @@ class ProceduralTerrain {
   }
   sampleClimate(x, z) {
     const stretch = (v) => {
-      const t = Math.max(0, Math.min(1, (v - 0.5) * 3.1 + 0.5));
+      const t = Math.max(0, Math.min(1, (v - 0.5) * 1.65 + 0.5));
       return t * t * (3 - 2 * t);
     };
     const s = this.biomeScale;
@@ -928,17 +960,18 @@ class ProceduralTerrain {
       return [{ name: this.landscape, config: this.biomeRegistry.get(this.landscape) || {}, weight: 1 }];
     }
     const climate = this.sampleClimate(x, z);
-    const margin = Math.max(0.01, this.biomeBlend);
+    const margin = Math.max(0.08, this.biomeBlend);
     const entries = [];
     let totalWeight = 0;
-
+    let closestFallback = null;
+    let closestDist = Infinity;
+  
     for (const [name, config] of this.biomeRegistry.entries()) {
       if (this.activeBiomes && !this.activeBiomes.includes(name)) continue;
       if (!config || config.enabled === false) continue;
       const cond = config.conditions;
-      // In multiBiome mode, skip unconditioned built-in presets unless explicitly listed in activeBiomes
       if (!cond && !this.activeBiomes) continue;
-
+  
       let score = config.weight ?? 1;
       if (cond) {
         if (cond.temperature) score *= this._conditionScore(climate.temperature, cond.temperature, cond.blendMargin ?? margin);
@@ -949,20 +982,29 @@ class ProceduralTerrain {
           if (custom === false || custom <= 0) score = 0;
           else if (typeof custom === "number") score *= custom;
         }
+  
+        const dTemp = cond.temperature ? (climate.temperature < cond.temperature[0] ? cond.temperature[0] - climate.temperature : Math.max(0, climate.temperature - cond.temperature[1])) : 0;
+        const dMoist = cond.moisture ? (climate.moisture < cond.moisture[0] ? cond.moisture[0] - climate.moisture : Math.max(0, climate.moisture - cond.moisture[1])) : 0;
+        const dCont = cond.continentalness ? (climate.continentalness < cond.continentalness[0] ? cond.continentalness[0] - climate.continentalness : Math.max(0, climate.continentalness - cond.continentalness[1])) : 0;
+        const dist = dTemp + dMoist + dCont;
+        if (dist < closestDist) {
+          closestDist = dist;
+          closestFallback = { name, config, weight: 1 };
+        }
       }
+  
       if (score > 0.0001) {
-        // Sharpen slightly so biome interiors stay pure while edges blend smoothly
-        const w = score * score;
-        entries.push({ name, config, weight: w });
-        totalWeight += w;
+        entries.push({ name, config, weight: score });
+        totalWeight += score;
       }
     }
-
+  
     if (entries.length === 0 || totalWeight <= 0) {
+      if (closestFallback) return [closestFallback];
       const fallback = this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" };
       return [{ name: this.landscape, config: fallback, weight: 1 }];
     }
-
+  
     for (const entry of entries) entry.weight /= totalWeight;
     entries.sort((a, b) => b.weight - a.weight);
     return entries;
