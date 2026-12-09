@@ -709,10 +709,9 @@ class ProceduralTerrain {
     if (!material) material = this._getDefaultMaterial(gameLib);
   
     var lodLevel = options.lodLevel ?? 0;
-    var key = chunkX + ":" + chunkZ;
-    var cached = this.chunks.get(key);
-    if (cached && cached.lodLevel === level && cached.segments === segments && cached.stitchSignature === stitchSignature) return cached;
-    var prevMesh = cached?.mesh || null;
+    var key2 = chunkX + ":" + chunkZ;
+    var cached = this.chunks.get(key2);
+    var prevMesh = (cached && cached.mesh) || (this.streamedChunks.get(key2)?.mesh) || null;
   
     var stitching = options.stitchEdges || options.edges
       ? options
@@ -734,13 +733,13 @@ class ProceduralTerrain {
     mesh.terrainChunk = chunk;
     mesh.onDispose = () => {
       if (chunk.mesh === mesh) chunk.mesh = null;
-      var s = this.streamedChunks.get(key);
+      var s = this.streamedChunks.get(key2);
       if (s && s.mesh === mesh) s.mesh = null;
     };
     gameLib.addObject(mesh);
     chunk.mesh = mesh;
   
-    var streamed = this.streamedChunks.get(key);
+    var streamed = this.streamedChunks.get(key2);
     if (streamed) streamed.mesh = mesh;
   
     if (this.water.enabled) this.createWaterMesh(gameLib, scene, options.waterMaterial);
