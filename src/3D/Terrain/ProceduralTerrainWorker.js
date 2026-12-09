@@ -27,6 +27,7 @@ function workerOptions(terrain) {
   return {
     seed: terrain.seed,
     scale: terrain.scale,
+    terrainScale: terrain.terrainScale,
     heightScale: terrain.heightScale,
     octaves: terrain.octaves,
     chunkSize: terrain.chunkSize,
@@ -47,6 +48,8 @@ function workerOptions(terrain) {
     noiseMode: terrain.noiseMode,
     domainWarp: terrain.domainWarp,
     terrace: terrain.terrace,
+    smoothing: terrain.smoothing,
+    flatAreaRemoval: terrain.flatAreaRemoval,
     macroBasin: terrain.macroBasin,
     spawnRules: Array.isArray(terrain.spawnRules) ? terrain.spawnRules : null,
     spawnDensity: terrain.spawnDensity,

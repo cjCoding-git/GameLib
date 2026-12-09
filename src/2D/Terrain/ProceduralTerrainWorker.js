@@ -2,9 +2,13 @@ function workerOptions(terrain) {
   return {
     seed: terrain.seed,
     scale: terrain.scale,
+    terrainScale: terrain.terrainScale,
     octaves: terrain.octaves,
     heightScale: terrain.heightScale,
     landscape: terrain.landscape,
+    terrace: terrain.terrace,
+    smoothing: terrain.smoothing,
+    flatAreaRemoval: terrain.flatAreaRemoval,
     materials: terrain.materials,
     spawnRules: terrain.spawnRules,
     spawnScale: terrain.spawnScale,

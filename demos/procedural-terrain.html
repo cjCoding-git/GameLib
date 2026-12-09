@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GameLib Procedural Terrain Lab</title>
+  <script src="https://cdn.jsdelivr.net/gh/cjCoding-git/GameLib@latest/dist/GameLib.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 14px/1.45 system-ui, sans-serif;
+      --panel: #151a22;
+      --line: #303846;
+      --muted: #9da9b8;
+      --accent: #73d5b2;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0c1016; color: #edf2f7; }
+    main { display: grid; grid-template-columns: minmax(300px, 360px) 1fr; min-height: 100vh; }
+    aside { padding: 20px; overflow-y: auto; max-height: 100vh; background: var(--panel); border-right: 1px solid var(--line); }
+    h1 { margin: 0 0 4px; font-size: 21px; }
+    h2 { margin: 22px 0 10px; font-size: 15px; }
+    p, .hint { color: var(--muted); }
+    p { margin: 4px 0 14px; }
+    .hint { font-size: 12px; }
+    fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+    legend { padding: 0 5px; color: var(--accent); font-weight: 650; }
+    label { display: grid; gap: 4px; min-width: 0; color: #c8d1dc; font-size: 12px; }
+    label.wide { grid-column: 1 / -1; }
+    input, select, button { width: 100%; min-height: 34px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: #0d1219; color: inherit; font: inherit; }
+    input[type="checkbox"] { width: auto; min-height: unset; accent-color: var(--accent); }
+    input[type="color"] { padding: 2px; }
+    .check { display: flex; align-items: center; gap: 8px; }
+    button { cursor: pointer; border-color: #3b7468; background: #1b5148; font-weight: 650; }
+    button:hover { background: #24685d; }
+    button.secondary { background: #252d38; border-color: var(--line); }
+    button.danger { width: auto; padding: 4px 9px; background: #4a282b; border-color: #704044; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    #biomeList { display: grid; gap: 8px; }
+    .biome-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px; background: #10151c; }
+    .biome-card strong { display: block; }
+    .biome-card small { color: var(--muted); }
+    #stage { position: relative; min-width: 0; min-height: 100vh; overflow: hidden; }
+    #renderCanvas { display: block; width: 100%; height: 100vh; background: #8bb9cf; outline: none; }
+    #overlay { position: absolute; top: 16px; left: 16px; max-width: min(440px, calc(100% - 32px)); padding: 10px 12px; border: 1px solid #ffffff30; border-radius: 7px; background: #0c1016cc; pointer-events: none; }
+    #status { color: var(--accent); }
+    #error { color: #ff9a9a; white-space: pre-wrap; }
+    @media (max-width: 760px) {
+      main { grid-template-columns: 1fr; }
+      aside { max-height: none; border-right: 0; border-bottom: 1px solid var(--line); }
+      #stage, #renderCanvas { min-height: 60vh; height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <aside>
+    <h1>Procedural Terrain Lab</h1>
+    <p>Configure a world, add climate-driven biomes, then explore worker-generated terrain.</p>
+
+    <h2>World settings</h2>
+    <fieldset>
+      <legend>Generation</legend>
+      <label>Seed<input id="seed" type="number" value="17" step="1"></label>
+      <label>Base landscape
+        <select id="landscape">
+          <option value="terrain">Terrain</option>
+          <option value="mountains">Mountains</option>
+          <option value="hills">Hills</option>
+          <option value="plains">Plains</option>
+          <option value="desert">Desert</option>
+          <option value="archipelago">Archipelago</option>
+        </select>
+      </label>
+      <label>Terrain scale<input id="terrainScale" type="number" value="1" min="0.1" max="10" step="0.1"></label>
+      <label>Noise scale<input id="scale" type="number" value="0.05" min="0.001" max="1" step="0.005"></label>
+      <label>Height scale<input id="heightScale" type="number" value="8" min="0.1" step="0.5"></label>
+      <label>Octaves<input id="octaves" type="number" value="5" min="1" max="10" step="1"></label>
+      <label>Chunk size<input id="chunkSize" type="number" value="32" min="8" max="256" step="8"></label>
+      <label>Mesh segments<input id="segments" type="number" value="32" min="4" max="128" step="4"></label>
+      <label>Stream radius (chunks)<input id="radius" type="number" value="2" min="1" max="6" step="1"></label>
+      <label>Biome scale<input id="biomeScale" type="number" value="0.0022" min="0.0001" step="0.0005"></label>
+      <label>Biome blend<input id="biomeBlend" type="number" value="0.14" min="0.01" max="0.5" step="0.01"></label>
+      <label>Water level<input id="waterLevel" type="number" value="-1.5" step="0.5"></label>
+      <label class="wide">Noise mode
+        <select id="noiseMode"><option value="fbm">FBM</option><option value="ridged">Ridged</option><option value="terraced">Terraced</option></select>
+      </label>
+      <label class="check"><input id="multiBiome" type="checkbox" checked> Blend registered biomes</label>
+      <label class="check"><input id="terracing" type="checkbox"> Enable terracing</label>
+      <label class="check"><input id="smoothing" type="checkbox" checked> Smooth terrain</label>
+      <label class="check"><input id="flatAreaRemoval" type="checkbox" checked> Add subtle surface detail</label>
+      <label class="check"><input id="macroBasin" type="checkbox"> Enable broad basin masking</label>
+    </fieldset>
+
+    <h2>Add biome</h2>
+    <fieldset>
+      <legend>Biome definition</legend>
+      <label>Biome name<input id="biomeName" type="text" value="alpine" maxlength="24"></label>
+      <label>Height shape
+        <select id="biomeShape">
+          <option value="terrain">Terrain</option>
+          <option value="mountains">Mountains</option>
+          <option value="hills">Hills</option>
+          <option value="plains">Plains</option>
+          <option value="desert">Desert</option>
+        </select>
+      </label>
+      <label>Biome height<input id="biomeHeight" type="number" value="13" min="0.1" step="0.5"></label>
+      <label>Regional scale<input id="biomeNoiseScale" type="number" value="0.05" min="0.001" max="1" step="0.005"></label>
+      <label>Temperature min<input id="tempMin" type="number" value="0" min="0" max="1" step="0.05"></label>
+      <label>Temperature max<input id="tempMax" type="number" value="0.55" min="0" max="1" step="0.05"></label>
+      <label>Moisture min<input id="moistureMin" type="number" value="0.2" min="0" max="1" step="0.05"></label>
+      <label>Moisture max<input id="moistureMax" type="number" value="0.85" min="0" max="1" step="0.05"></label>
+      <label>Continentalness min<input id="continentMin" type="number" value="0.15" min="0" max="1" step="0.05"></label>
+      <label>Continentalness max<input id="continentMax" type="number" value="1" min="0" max="1" step="0.05"></label>
+      <label>Grass tint<input id="grassColor" type="color" value="#719b4d"></label>
+      <label>Rock tint<input id="rockColor" type="color" value="#8c8173"></label>
+      <label class="check"><input id="props" type="checkbox"> Place scattered trees</label>
+      <label class="wide">Biome notes <span class="hint">Climate ranges are 0–1; use overlapping ranges to blend borders.</span></label>
+    </fieldset>
+    <button id="addBiome" type="button">Add biome to world</button>
+    <div id="biomeList" aria-live="polite"></div>
+
+    <div class="actions">
+      <button id="apply" type="button">Apply &amp; regenerate</button>
+      <button id="explore" type="button" class="secondary">Start / resume exploring</button>
+    </div>
+    <p class="hint">Click the canvas to capture the mouse. Move with WASD, look with the mouse, use Shift to sprint and Space / Ctrl to fly up/down.</p>
+    <div id="status" role="status">Initializing…</div>
+    <div id="error" role="alert"></div>
+  </aside>
+  <section id="stage">
+    <canvas id="renderCanvas" tabindex="0"></canvas>
+    <div id="overlay">WASD to move · mouse to look · <span id="position">position pending</span><br><span id="chunkStatus">Waiting for terrain…</span></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $("renderCanvas");
+  const engine = new GameLib3D.GameLib(canvas, GameLib3D.GameLib.getContext(canvas, false), { webGL2: false });
+  const scene = "init";
+  const inputKeys = GameLibCore.InputManager.KEYS;
+  const addedBiomes = [];
+  let terrain;
+  let camera;
+  let controls;
+  let streamRadius = 2;
+  let lastStreamCenter = "";
+  let streamJob = null;
+  let requestedCenter = "";
+  let streamGeneration = 0;
+
+  engine.fillWindow();
+  engine.setClearColor([0.48, 0.68, 0.78, 1]);
+  engine.setScene(scene);
+  engine.stopLoading();
+
+  const ambient = new GameLib3D.Lighting.AmbientLight(
+    engine, scene, new GameLib3D.Position(0, 0, 0),
+    { intensity: 0.75, color: [1, 1, 1] }
+  );
+  engine.addObject(ambient);
+  const sun = new GameLib3D.Lighting.DirectionalLight(
+    engine, scene, new GameLib3D.Position(0, 100, 0),
+    { intensity: 0.9, color: [1, 0.94, 0.8], direction: new GameLib3D.Rotation(-0.7, -1, -0.5) }
+  );
+  engine.addObject(sun);
+
+  camera = new GameLib3D.Camera(engine, 70, 0.1, 1600);
+  engine.setCamera(camera);
+  controls = camera.enableFirstPersonControl({
+    requirePointerLock: true,
+    clickToLock: true,
+    dragLook: true,
+    moveSpeed: 14,
+    sprintMultiplier: 2.2,
+    moveOnGround: false,
+    flyWithPitch: false,
+    keybinds: {
+      forward: [inputKeys.W, inputKeys.UP],
+      backward: [inputKeys.S, inputKeys.DOWN],
+      left: [inputKeys.A, inputKeys.LEFT],
+      right: [inputKeys.D, inputKeys.RIGHT],
+      up: [inputKeys.SPACE],
+      down: [inputKeys.CONTROL],
+      sprint: [inputKeys.SHIFT]
+    }
+  });
+  const sky = new GameLib3D.Sky.Gradient(engine, { timeScale: 0 });
+  engine.setSkybox(sky);
+
+  function number(id) { return Number($(id).value); }
+  function hexColor(value) {
+    const raw = value.replace("#", "");
+    return [0, 2, 4].map(offset => parseInt(raw.slice(offset, offset + 2), 16) / 255).concat(1);
+  }
+  function readWorldOptions() {
+    const scale = number("terrainScale");
+    const options = {
+      seed: number("seed"),
+      landscape: $("landscape").value,
+      terrainScale: scale,
+      scale: number("scale"),
+      heightScale: number("heightScale"),
+      octaves: number("octaves"),
+      chunkSize: number("chunkSize"),
+      segmentSize: number("segments"),
+      biomeScale: number("biomeScale") / scale,
+      biomeBlend: number("biomeBlend"),
+      waterLevel: number("waterLevel"),
+      water: { enabled: true, level: number("waterLevel"), size: 8192 },
+      noiseMode: $("noiseMode").value,
+      multiBiome: $("multiBiome").checked,
+      terrace: $("terracing").checked ? { strength: 0.75 } : false,
+      smoothing: $("smoothing").checked,
+      flatAreaRemoval: $("flatAreaRemoval").checked,
+      macroBasin: $("macroBasin").checked ? { threshold: 0.42, falloff: 0.2 } : false
+    };
+    return options;
+  }
+  function stopOldTerrain() {
+    streamGeneration++;
+    if (terrain) {
+      terrain.clearChunks();
+      terrain._disposeWaterMeshes?.();
+    }
+    lastStreamCenter = "";
+    requestedCenter = "";
+    streamJob = null;
+  }
+  function buildTerrain() {
+    stopOldTerrain();
+    const options = readWorldOptions();
+    streamRadius = Math.max(1, Math.floor(number("radius")));
+    terrain = new GameLib3D.ProceduralTerrain(options);
+    const legacyBundle = !("terrainScale" in terrain);
+    if (legacyBundle) {
+      terrain.scale = options.scale / options.terrainScale;
+      terrain.heightScale = options.heightScale * options.terrainScale;
+      const sampleHeight = terrain.getHeight.bind(terrain);
+      terrain.getHeight = (x, z) => {
+        let height = options.smoothing
+          ? sampleHeight(x, z) * 0.5 + sampleHeight(x - 0.18, z) * 0.25 + sampleHeight(x, z - 0.18) * 0.25
+          : sampleHeight(x, z);
+        if (options.flatAreaRemoval) {
+          height += (terrain.noise.fbm(x * terrain.scale * 5.5 + 181.1, z * terrain.scale * 5.5 + 337.7, 3) - 0.5)
+            * Math.max(terrain.heightScale * 0.012, 0.01);
+        }
+        return height;
+      };
+    }
+    for (const biome of addedBiomes) {
+      const config = legacyBundle
+        ? { ...biome.config, scale: biome.config.scale / options.terrainScale, heightScale: biome.config.heightScale * options.terrainScale }
+        : biome.config;
+      terrain.registerBiome(biome.name, config);
+    }
+    if (options.multiBiome) {
+      terrain.activeBiomes = [options.landscape, ...addedBiomes.map(biome => biome.name)];
+    }
+    terrain.setWater({ enabled: true, level: options.waterLevel, size: 8192 });
+    const position = camera.transform.position;
+    position.y = terrain.getHeight(position.x, position.z) + 10;
+    $("status").textContent = "Terrain configured. Generating nearby chunks in a web worker…";
+    $("error").textContent = "";
+    updateStream(true);
+  }
+  function addBiome() {
+    const name = $("biomeName").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+    if (!name) throw new Error("Enter a biome name.");
+    if (["terrain", "mountains", "hills", "plains", "desert", "archipelago"].includes(name)) {
+      throw new Error("Choose a custom name; built-in biome names are reserved.");
+    }
+    if (addedBiomes.some(biome => biome.name === name)) throw new Error(`Biome "${name}" already exists.`);
+    const config = {
+      heightShape: $("biomeShape").value,
+      heightScale: number("biomeHeight"),
+      scale: number("biomeNoiseScale"),
+      conditions: {
+        temperature: [number("tempMin"), number("tempMax")],
+        moisture: [number("moistureMin"), number("moistureMax")],
+        continentalness: [number("continentMin"), number("continentMax")]
+      },
+      palette: {
+        grass: hexColor($("grassColor").value),
+        rock: hexColor($("rockColor").value)
+      },
+      propDensity: $("props").checked ? 0.45 : 0,
+      propStyle: "tree"
+    };
+    for (const [minimum, maximum] of [["tempMin", "tempMax"], ["moistureMin", "moistureMax"], ["continentMin", "continentMax"]]) {
+      if (number(minimum) > number(maximum)) throw new Error(`${minimum} must not exceed ${maximum}.`);
+    }
+    addedBiomes.push({ name, config });
+    renderBiomes();
+    $("biomeName").value = "";
+    $("status").textContent = `Added "${name}". Apply settings to regenerate the world.`;
+  }
+  function renderBiomes() {
+    const list = $("biomeList");
+    list.replaceChildren();
+    if (!addedBiomes.length) {
+      const empty = document.createElement("p");
+      empty.className = "hint";
+      empty.textContent = "No custom biomes yet.";
+      list.append(empty);
+      return;
+    }
+    for (const biome of addedBiomes) {
+      const card = document.createElement("div");
+      card.className = "biome-card";
+      const text = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = biome.name;
+      const detail = document.createElement("small");
+      detail.textContent = `${biome.config.heightShape} · temp ${biome.config.conditions.temperature.join("–")}`;
+      text.append(name, detail);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "danger";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove ${biome.name}`);
+      remove.addEventListener("click", () => {
+        const index = addedBiomes.findIndex(item => item.name === biome.name);
+        if (index >= 0) addedBiomes.splice(index, 1);
+        renderBiomes();
+      });
+      card.append(text, remove);
+      list.append(card);
+    }
+  }
+  function updateStream(force = false) {
+    if (!terrain) return;
+    const pos = camera.transform.position;
+    const chunkSize = terrain.chunkSize;
+    const centerX = Math.floor(pos.x / chunkSize);
+    const centerZ = Math.floor(pos.z / chunkSize);
+    const centerKey = `${centerX}:${centerZ}`;
+    $("position").textContent = `x ${pos.x.toFixed(1)} · y ${pos.y.toFixed(1)} · z ${pos.z.toFixed(1)}`;
+    if (!force && centerKey === lastStreamCenter) return;
+    requestedCenter = centerKey;
+    if (streamJob) return;
+    const generation = streamGeneration;
+    const jobTerrain = terrain;
+    streamJob = (async () => {
+      while (generation === streamGeneration && jobTerrain === terrain && requestedCenter !== lastStreamCenter) {
+        const key = requestedCenter;
+        const [x, z] = key.split(":").map(Number);
+        try {
+          await GameLib3D.Terrain.stream(jobTerrain, engine, scene, { x: pos.x, z: pos.z }, streamRadius, { maxMeshesPerFrame: 4 });
+          if (generation !== streamGeneration || jobTerrain !== terrain) {
+            jobTerrain.clearChunks();
+            jobTerrain._disposeWaterMeshes?.();
+            return;
+          }
+          lastStreamCenter = key;
+          $("chunkStatus").textContent = `${jobTerrain.streamedChunks.size} chunks loaded · worker generation active`;
+          $("status").textContent = `Streaming around chunk ${key}.`;
+        } catch (error) {
+          if (generation !== streamGeneration || jobTerrain !== terrain) return;
+          $("error").textContent = `Terrain worker error: ${error.message}`;
+          $("status").textContent = "Terrain generation failed.";
+          lastStreamCenter = requestedCenter;
+        }
+      }
+    })().finally(() => {
+      if (generation === streamGeneration) {
+        streamJob = null;
+        if (requestedCenter !== lastStreamCenter) updateStream(true);
+      }
+    });
+  }
+
+  let lastPositionCheck = 0;
+  function followPlayer() {
+    const now = performance.now();
+    if (now - lastPositionCheck > 180) {
+      lastPositionCheck = now;
+      updateStream();
+    }
+    requestAnimationFrame(followPlayer);
+  }
+  $("addBiome").addEventListener("click", () => {
+    try { addBiome(); }
+    catch (error) { $("error").textContent = error.message; }
+  });
+  $("apply").addEventListener("click", () => {
+    try { buildTerrain(); }
+    catch (error) { $("error").textContent = error.message; $("status").textContent = "Could not apply terrain settings."; }
+  });
+  $("explore").addEventListener("click", () => {
+    if (!terrain) buildTerrain();
+    controls.enable();
+    canvas.focus();
+    engine.fullscreenManager.setPointerLocked(true);
+  });
+  canvas.addEventListener("click", () => {
+    if (terrain && controls.enabled) engine.fullscreenManager.setPointerLocked(true);
+  });
+  renderBiomes();
+  buildTerrain();
+  requestAnimationFrame(followPlayer);
+})();
+</script>
+</body>
+</html>

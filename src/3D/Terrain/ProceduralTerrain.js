@@ -26,6 +26,8 @@ class ProceduralTerrain {
   constructor(options={}) {
     this.seed = options.seed ?? 0;
     this.scale = options.scale ?? 0.05;
+    this.terrainScale = options.terrainScale ?? options.worldScale ?? options.scaleMultiplier ?? 1;
+    this.terrainScale = Math.max(0.01, Number(this.terrainScale) || 1);
     this.heightScale = options.heightScale ?? 8;
     this.octaves = options.octaves ?? 5;
     this.chunkSize = options.chunkSize ?? 32;
@@ -44,6 +46,8 @@ class ProceduralTerrain {
     this.noiseMode = options.noiseMode || options.terrainMode || "fbm";
     this.domainWarp = options.domainWarp || false;
     this.terrace = options.terrace || options.terracing || false;
+    this.smoothing = options.smoothing ?? options.smoothTerrain ?? true;
+    this.flatAreaRemoval = options.flatAreaRemoval ?? options.removeFlatAreas ?? true;
     this.macroBasin = options.macroBasin || options.basinMasking || false;
     this.spawnRules = options.spawnRules ?? options.spawns ?? null;
     this.spawnDensity = { ...(options.spawnDensity || {}) };
@@ -66,7 +70,7 @@ class ProceduralTerrain {
     }
     this._paletteCache = null;
     this.multiBiome = Boolean(options.multiBiome);
-    this.biomeScale = options.biomeScale ?? 0.0022;
+    this.biomeScale = options.biomeScale ?? (0.0022 / this.terrainScale);
     this.biomeBlend = options.biomeBlend ?? 0.14;
     this.activeBiomes = options.activeBiomes || null;
     if (options.featureGeneratorSource != null) this.featureGenerator = new Function("return (" + options.featureGeneratorSource + ")")()
@@ -93,6 +97,9 @@ class ProceduralTerrain {
     if (options.seed != null) { this.seed = options.seed; this.noise = options.noise || new ProceduralNoise(this.seed); }
     if (options.noise != null) this.noise = options.noise;
     if (options.scale != null) this.scale = options.scale;
+    if (options.terrainScale != null) this.terrainScale = Math.max(0.01, Number(options.terrainScale) || 1);
+    if (options.worldScale != null) this.terrainScale = Math.max(0.01, Number(options.worldScale) || 1);
+    if (options.scaleMultiplier != null) this.terrainScale = Math.max(0.01, Number(options.scaleMultiplier) || 1);
     if (options.heightScale != null) this.heightScale = options.heightScale;
     if (options.octaves != null) this.octaves = options.octaves;
     if (options.chunkSize != null) this.chunkSize = options.chunkSize;
@@ -127,6 +134,10 @@ class ProceduralTerrain {
     if (options.domainWarp != null) this.domainWarp = options.domainWarp;
     if (options.terrace != null) this.terrace = options.terrace;
     if (options.terracing != null) this.terrace = options.terracing;
+    if (options.smoothing != null) this.smoothing = Boolean(options.smoothing);
+    if (options.smoothTerrain != null) this.smoothing = Boolean(options.smoothTerrain);
+    if (options.flatAreaRemoval != null) this.flatAreaRemoval = Boolean(options.flatAreaRemoval);
+    if (options.removeFlatAreas != null) this.flatAreaRemoval = Boolean(options.removeFlatAreas);
     if (options.macroBasin != null) this.macroBasin = options.macroBasin;
     if (options.basinMasking != null) this.macroBasin = options.basinMasking;
     if (options.spawnRules != null) this.spawnRules = options.spawnRules;
@@ -184,8 +195,8 @@ class ProceduralTerrain {
       if (typeof this.heightFn === 'function') {
         return this.heightFn(x, z, this.noise, localScale, localOctaves);
       }
-      const n = this.noise.fbm(x * this.scale, z * this.scale, localOctaves);
-      return (n * 2 - 1) * localScale;
+      const n = this.noise.fbm(x * (this.scale / this.terrainScale), z * (this.scale / this.terrainScale), localOctaves);
+      return (n * 2 - 1) * localScale * this.terrainScale;
     }
   
     // Multi-biome weighted blend
@@ -256,6 +267,7 @@ class ProceduralTerrain {
     return {
       seed: this.seed,
       scale: this.scale,
+      terrainScale: this.terrainScale,
       heightScale: this.heightScale,
       octaves: this.octaves,
       chunkSize: this.chunkSize,
@@ -270,6 +282,8 @@ class ProceduralTerrain {
       noiseMode: this.noiseMode,
       domainWarp: this.domainWarp,
       terrace: this.terrace,
+      smoothing: this.smoothing,
+      flatAreaRemoval: this.flatAreaRemoval,
       macroBasin: this.macroBasin,
       palette: this.palette,
       elevationThresholds: this.elevationThresholds,
@@ -283,6 +297,17 @@ class ProceduralTerrain {
     };
   }
   setScale(scale) { this.scale = Number(scale); this.clearChunks(); return this; }
+  setTerrainScale(scale) {
+    this.terrainScale = Math.max(0.01, Number(scale) || 1);
+    this.clearChunks();
+    return this;
+  }
+  setWorldScale(scale) { return this.setTerrainScale(scale); }
+  setSmoothing(enabled) { this.smoothing = Boolean(enabled); this.clearChunks(); return this; }
+  setSmoothTerrain(enabled) { return this.setSmoothing(enabled); }
+  setTerracing(options=true) { this.terrace = options; this.clearChunks(); return this; }
+  setTerrace(options=true) { return this.setTerracing(options); }
+  setBiomeScale(scale) { this.biomeScale = Math.max(0.00001, Number(scale) || 0.0022); this.clearChunks(); return this; }
   setHeightScale(heightScale) { this.heightScale = Number(heightScale); this.clearChunks(); return this; }
   setLandscape(landscape) {
     this.landscape = landscape;
@@ -386,11 +411,17 @@ class ProceduralTerrain {
       if (!Number.isFinite(customHeight)) {
         throw new GameLibError(`Biome "${biomeName}" heightFn must return a finite number.`);
       }
-      return customHeight;
+     let height = customHeight * this.terrainScale;
+     if (this.flatAreaRemoval) {
+       const detailScale = Math.max(Math.abs(biomeConfig?.heightScale ?? this.heightScale) * this.terrainScale * 0.012, 0.01);
+       height += (this._sampleFbm(x * this.scale * 5.5 + 181.1, z * this.scale * 5.5 + 337.7, 3) - 0.5) * detailScale * 2;
+     }
+     return height;
     }
 
-    const scale = biomeConfig?.scale ?? this.scale;
-    const heightScale = biomeConfig?.heightScale ?? this.heightScale;
+    const scale = (biomeConfig?.scale ?? this.scale) / this.terrainScale;
+    const baseHeightScale = biomeConfig?.heightScale ?? this.heightScale;
+    const heightScale = baseHeightScale * this.terrainScale;
     let sampleX = x * scale, sampleZ = z * scale;
 
     const warp = biomeConfig?.domainWarp ?? this.domainWarp;
@@ -403,9 +434,15 @@ class ProceduralTerrain {
     }
 
     const mode = biomeConfig?.noiseMode ?? this.noiseMode;
-    const broad = mode === "ridged" && typeof this.noise.ridged2D === "function"
+    let broad = mode === "ridged" && typeof this.noise.ridged2D === "function"
       ? this.noise.ridged2D(sampleX, sampleZ, this.octaves)
       : this._sampleFbm(sampleX, sampleZ);
+    if (this.smoothing) {
+      const neighborOffset = 0.18;
+      const xNeighbor = this._sampleFbm(sampleX - neighborOffset, sampleZ, this.octaves);
+      const zNeighbor = this._sampleFbm(sampleX, sampleZ - neighborOffset, this.octaves);
+      broad = broad * 0.5 + xNeighbor * 0.25 + zNeighbor * 0.25;
+    }
 
     const heightShape = HEIGHT_SHAPES[biomeConfig?.heightShape] || HEIGHT_SHAPES.terrain;
     let height = heightShape(broad) * heightScale;
@@ -428,6 +465,11 @@ class ProceduralTerrain {
       const amount = Math.max(0, Math.min(1, terraceOptions.strength ?? 1));
       const quantized = Math.round(height / step) * step;
       height += (quantized - height) * amount;
+    }
+    if (this.flatAreaRemoval) {
+      const detailScale = Math.max(heightScale * 0.012, 0.01);
+      const detail = (this._sampleFbm(x * scale * 5.5 + 181.1, z * scale * 5.5 + 337.7, 3) - 0.5) * detailScale * 2;
+      height += detail;
     }
     return height;
   }
@@ -626,7 +668,7 @@ class ProceduralTerrain {
     var row = segments + 1;
     for (var z = 0; z < segments; z++) for (var x = 0; x < segments; x++) {
       var i = z * row + x;
-      indices.push(i, i + row, i + 1, i + 1, i + row, i + row + 1);
+      indices.push(i, i + 1, i + row, i + 1, i + row + 1, i + row);
     }
     var features = [];
     var customRules = this._customSpawnRules();
@@ -859,7 +901,8 @@ class ProceduralTerrain {
     return chunks;
   }
   stream(gameLib, scene, position, radius=1) {
-    var x = position && Number(position.x), z = position && Number(position.z);
+    var cameraPosition = position?.transform?.position || position?.position || position;
+    var x = cameraPosition && Number(cameraPosition.x), z = cameraPosition && Number(cameraPosition.z);
     if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibError("ProceduralTerrain.stream requires a GameLib instance.");
     if (!Number.isFinite(x) || !Number.isFinite(z)) throw new GameLibError("ProceduralTerrain.stream position must contain finite x and z values.");
     if (!Number.isInteger(radius) || radius < 0) throw new GameLibError("ProceduralTerrain.stream radius must be a non-negative integer.");
@@ -874,6 +917,9 @@ class ProceduralTerrain {
       if (!activeKeys.has(key)) this.unloadChunk(...key.split(":").map(Number));
     }
     return chunks.map(chunk => chunk.mesh);
+  }
+  streamAroundCamera(gameLib, scene, camera, radius=1) {
+    return this.stream(gameLib, scene, camera, radius);
   }
   unloadChunk(chunkX, chunkZ) {
     var key = chunkX + ":" + chunkZ;
