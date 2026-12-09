@@ -7,11 +7,11 @@ class TerrainFunctions {
       variables: new Object()
     };
   }
-  static parse(terrain, script) {
-    if(!terrain || !terrain.type || !script) throw new GameLibError("Invalid parameters for TerrainFunctions.parse!");
+  static execute(terrain, script, params) {
+    if(!terrain || !terrain.type || !script || !script.params || !script.body) throw new GameLibError("Invalid parameters for TerrainFunctions.parse!");
     if(terrain.type === "2d" || terrain.type === "3d") {
       var instance = new TerrainFunctions(terrain);
-      intstance._parseCode(script);
+      intstance._parseCode(script, params);
     } else {
       throw new GameLibError("Invalid terrain type!");
     }
@@ -29,7 +29,13 @@ class TerrainFunctions {
     "divide": function(ref, node) {
       return ref._getValue(node["value_1"]) / ref._getValue(node["value_2"]);
     },
-    "return": "return"
+    "return": "return",
+    "get": function(ref, node) {
+      return ref.state.variables[node.name];
+    },
+    "set": function(ref, node) {
+      ref.state.variables[node.name] = node.value;
+    }
   };
   _getValue(node) {
     if(typeof node === "object" && node?.type !== "undefined") {
@@ -64,9 +70,13 @@ class TerrainFunctions {
     }
     return null;
   }
-  _parseCode(script) {
+  _parseCode(script, params) {
+    var paramNames = script.params;
+    for(var i=0;i<paramNames.length;i++) {
+      this.state.variables[paramNames[i]] = params[i] || undefined;
+    }
     try {
-      return this._runFunction(script);
+      return this._runFunction(script.body);
     } catch(err) {
       throw new ScriptError(err);
     }
