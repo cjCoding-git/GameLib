@@ -54,7 +54,7 @@ class TerrainFunctions {
     }
   }
   static _runFunction(terrain, func) {
-    for(var i=0;i<func;i++) {
+    for(var i=0;i<func.length;i++) {
       var result = TerrainFunctions._parseNode(terrain, func[i], true);
       if(result.returned === true) return result.value;
     }
