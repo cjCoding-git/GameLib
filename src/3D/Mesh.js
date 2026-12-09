@@ -8,6 +8,12 @@ class Mesh extends Object {
     this.material = material;
     this.geometry = geometryData;
     this.buffers = {};
+    this._lightTypes = new Int32Array(8);
+    this._lightColors = new Float32Array(24);
+    this._lightVectors = new Float32Array(24);
+    this._lightIntensities = new Float32Array(8);
+    this._lightRanges = new Float32Array(8);
+    this._clearColorBuf = new Float32Array(3);
   }
   setup() {
     if (this._disposed) return;
