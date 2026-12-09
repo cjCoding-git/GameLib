@@ -357,17 +357,31 @@ class ProceduralTerrain {
     return t * t * (3 - 2 * t);
   }
  _evaluateBiomeHeight(biomeName, biomeConfig, x, z) {
+    // 1. Inside _evaluateBiomeHeight(biomeName, biomeConfig, x, z):
     if (typeof biomeConfig?.heightFn === "function") {
-      const customHeight = biomeConfig.heightFn(x, z, this.noise, biomeConfig?.heightScale ?? this.heightScale, biomeConfig?.octaves ?? this.octaves);
+      const customHeight = biomeConfig.heightFn(
+        x / this.terrainScale,
+        z / this.terrainScale,
+        this.noise,
+        biomeConfig?.heightScale ?? this.heightScale,
+        biomeConfig?.octaves ?? this.octaves
+      );
       if (!Number.isFinite(customHeight)) {
         throw new GameLibError(`Biome "${biomeName}" heightFn must return a finite number.`);
       }
-     let height = customHeight * this.terrainScale;
-     if (this.flatAreaRemoval) {
-       const detailScale = Math.max(Math.abs(biomeConfig?.heightScale ?? this.heightScale) * this.terrainScale * 0.012, 0.01);
-       height += (this._sampleFbm(x * this.scale * 5.5 + 181.1, z * this.scale * 5.5 + 337.7, 3) - 0.5) * detailScale * 2;
-     }
-     return height;
+      let height = customHeight * this.terrainScale;
+      const terrace = biomeConfig?.terrace ?? (this.terrace || this.noiseMode === "terraced" || this.noiseMode === "terrace");
+      if (terrace) {
+        const terraceOptions = typeof terrace === "object" ? terrace : {};
+        const step = Math.max(0.001, terraceOptions.step ?? ((biomeConfig?.heightScale ?? this.heightScale) * this.terrainScale) / 8);
+        const amount = Math.max(0, Math.min(1, terraceOptions.strength ?? 1));
+        height += (Math.round(height / step) * step - height) * amount;
+      }
+      if (this.flatAreaRemoval) {
+        const detailScale = Math.max(Math.abs(biomeConfig?.heightScale ?? this.heightScale) * this.terrainScale * 0.012, 0.01);
+        height += (this._sampleFbm((x / this.terrainScale) * this.scale * 5.5 + 181.1, (z / this.terrainScale) * this.scale * 5.5 + 337.7, 3) - 0.5) * detailScale * 2;
+      }
+      return height;
     }
 
     const scale = (biomeConfig?.scale ?? this.scale) / this.terrainScale;
@@ -697,7 +711,8 @@ class ProceduralTerrain {
     var lodLevel = options.lodLevel ?? 0;
     var key = chunkX + ":" + chunkZ;
     var cached = this.chunks.get(key);
-    var prevMesh = (cached && cached.mesh) || (this.streamedChunks.get(key)?.mesh) || null;
+    if (cached && cached.lodLevel === level && cached.segments === segments && cached.stitchSignature === stitchSignature) return cached;
+    var prevMesh = cached?.mesh || null;
   
     var stitching = options.stitchEdges || options.edges
       ? options
