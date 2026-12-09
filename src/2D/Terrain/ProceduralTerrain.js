@@ -20,6 +20,9 @@ class ProceduralTerrain {
     this.spawnScale = options.spawnScale ?? options.featureScale ?? 1;
     this.spawnLocations = options.spawnLocations || options.spawnWhere || null;
   }
+  get type() {
+    return "2d";
+  }
   configure(options={}) {
     if (options.seed != null) { this.seed = options.seed; this.noise = new GameLibCore.ProceduralNoise(this.seed); }
     if (options.scale != null) this.scale = options.scale;
