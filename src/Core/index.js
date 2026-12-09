@@ -12,6 +12,7 @@ import { Matrix } from "./Matrix/index.js"
 import { Analytics } from "./Analytics/index.js"
 import { ProceduralNoise } from "./ProceduralNoise.js"
 import { ScriptError } from "./ScriptError.js"
+import { TerrainFunctions } from "./TerrainFunctions.js"
 class GameLibCore {
   constructor() {
     throw new GameLibError("Class GameLibCore may not be constructed!");
@@ -30,6 +31,7 @@ class GameLibCore {
   static Analytics = Analytics;
   static ProceduralNoise = ProceduralNoise;
   static ScriptError = ScriptError;
+  static TerrainFunctions = TerrainFunctions;
 }
 export {
   GameLibCore
