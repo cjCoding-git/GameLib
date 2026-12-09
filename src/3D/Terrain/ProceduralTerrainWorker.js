@@ -1,6 +1,9 @@
 import workerSource from "./ProceduralTerrain.worker.js?worker"
 
 function workerOptions(terrain) {
+  if (typeof terrain._serializeWorkerConfig === "function") {
+    return terrain._serializeWorkerConfig();
+  }
   const biomes = {};
   for (const [name, config] of terrain.biomeRegistry) {
     const { heightFn, conditions, ...rest } = config;
