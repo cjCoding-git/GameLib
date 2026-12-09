@@ -183,56 +183,7 @@ class ProceduralTerrain {
     return this;
   }
   _sampleHeightAt(x, z) {
-    // Single-biome / non-multiBiome mode
-    if (!this.multiBiome || !this.biomeRegistry || this.biomeRegistry.size === 0) {
-      const active = this.biomeRegistry?.get(this.landscape);
-      const localScale = active?.heightScale ?? this.heightScale;
-      const localOctaves = active?.octaves ?? this.octaves;
-  
-      if (active?.heightFn) {
-        return active.heightFn(x, z, this.noise, localScale, localOctaves);
-      }
-      if (typeof this.heightFn === 'function') {
-        return this.heightFn(x, z, this.noise, localScale, localOctaves);
-      }
-      const n = this.noise.fbm(x * (this.scale / this.terrainScale), z * (this.scale / this.terrainScale), localOctaves);
-      return (n * 2 - 1) * localScale * this.terrainScale;
-    }
-  
-    // Multi-biome weighted blend
-    const weights = this.getBiomeWeights(x, z);
-    let blendedHeight = 0;
-    let totalWeight = 0;
-  
-    for (let i = 0; i < weights.length; i++) {
-      const { name, weight } = weights[i];
-      if (weight <= 0.0001) continue;
-  
-      const biome = this.biomeRegistry.get(name);
-      if (!biome) continue;
-  
-      const localScale = biome.heightScale ?? this.heightScale;
-      const localOctaves = biome.octaves ?? this.octaves;
-      let h;
-  
-      if (biome.heightFn) {
-        h = biome.heightFn(x, z, this.noise, localScale, localOctaves);
-      } else {
-        const s = biome.scale ?? this.scale;
-        const n = this.noise.fbm(x * s, z * s, localOctaves);
-        h = (n * 2 - 1) * localScale;
-      }
-  
-      blendedHeight += h * weight;
-      totalWeight += weight;
-    }
-  
-    if (totalWeight > 0) {
-      return blendedHeight / totalWeight;
-    }
-  
-    const fallback = this.noise.fbm(x * this.scale, z * this.scale, this.octaves);
-    return (fallback * 2 - 1) * this.heightScale;
+    return this.getHeight(x, z);
   }
   _serializeWorkerConfig() {
     const builtInPresets = new Set(["terrain", "mountains", "plains", "desert", "hills", "archipelago"]);
