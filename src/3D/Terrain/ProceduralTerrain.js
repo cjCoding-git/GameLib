@@ -106,6 +106,9 @@ class ProceduralTerrain {
       }
     }
   }
+  get type() {
+    return "3d";
+  }
   configure(options={}) {
     this._hasSizeConstraints = null;
     var previousLandscape = this.landscape;
