@@ -31,10 +31,35 @@ class TerrainFunctions {
     },
     "return": "return",
     "get": function(ref, node) {
-      return ref.state.variables[node.name];
+      return ref.state.variables[node["name"]];
     },
     "set": function(ref, node) {
-      ref.state.variables[node.name] = ref._getValue(node.value);
+      ref.state.variables[node["name"]] = ref._getValue(node["value"]);
+    },
+    "if": function(ref, node) {
+      if(ref._getValue(node["condition"])) {
+        return ref._runFunction(node["body"]);
+      } else {
+        return ref._runFunction(node["else"]);
+      }
+    },
+    "random": function(ref, node) {
+      return Math.random();
+    },
+    "floor": function(ref, node) {
+      return Math.floor(ref._getValue(node["value"]));
+    },
+    "left_shift": function(ref, node) {
+      return ref._getValue(node["value_1"]) << ref._getValue(node["value_2"]);
+    },
+    "right_shift": function(ref, node) {
+      return ref._getValue(node["value_1"]) >> ref._getValue(node["value_2"]);
+    },
+    "remainder": function(ref, node) {
+      return ref._getValue(node["value_1"]) % ref._getValue(node["value_2"]);
+    },
+    "equals": function(ref, node) {
+      return ref._getValue(node["value_1"]) === ref._getValue(node["value_2"]);
     }
   };
   _getValue(node) {
