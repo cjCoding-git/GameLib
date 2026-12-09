@@ -65,6 +65,7 @@ class Mesh extends Object {
     if (typeof this.onDispose === "function") this.onDispose();
   }
   draw(camera) {
+    if (this._disposed || !this.indexCount) return;
     var webgl = this._gl;
     var materialProgram = this.material && this.material.ensureProgram && this.material.ensureProgram(this._gameLib);
     if (!materialProgram) return;
