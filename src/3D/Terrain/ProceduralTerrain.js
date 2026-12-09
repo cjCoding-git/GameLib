@@ -173,6 +173,27 @@ class ProceduralTerrain {
     if (this.landscape !== previousLandscape) this._paletteCache = null;
     return this;
   }
+  _removeEngineObject(gameLib, mesh) {
+    if (!mesh) return;
+    const targetLib = gameLib || mesh._gameLib || this.gameLib;
+    if (targetLib && typeof targetLib.removeObject === "function") {
+      if (mesh.id != null) targetLib.removeObject(mesh.id);
+      targetLib.removeObject(mesh);
+    }
+    if (mesh.scene && typeof mesh.scene.removeObject === "function") {
+      if (mesh.id != null) mesh.scene.removeObject(mesh.id);
+      mesh.scene.removeObject(mesh);
+    }
+  }
+
+  _disposeChunkFeatures(chunk, gameLib = this.gameLib) {
+    if (!chunk || !Array.isArray(chunk.featureMeshes)) return;
+    for (const fMesh of chunk.featureMeshes) {
+      this._removeEngineObject(gameLib, fMesh);
+      if (fMesh && typeof fMesh.dispose === "function") fMesh.dispose();
+    }
+    chunk.featureMeshes = null;
+  }
   _hasBiomeSizeConstraints() {
     if (this._hasSizeConstraints !== null) return this._hasSizeConstraints;
     for (const [name, config] of this.biomeRegistry.entries()) {
@@ -382,6 +403,9 @@ class ProceduralTerrain {
         config: fallbackConfig
       };
     }
+
+    if (this._biomeCellCache.size > 2048) this._biomeCellCache.clear();
+    this._biomeCellCache.set(key, chosen);
   
     this._biomeCellCache.set(key, chosen);
     return chosen;
@@ -530,7 +554,11 @@ class ProceduralTerrain {
   clearChunks() {
     if (this._biomeCellCache) this._biomeCellCache.clear();
     for (var chunk of this.chunks.values()) {
-      if (chunk.mesh) chunk.mesh.dispose();
+      this._disposeChunkFeatures(chunk);
+      if (chunk.mesh) {
+        this._removeEngineObject(this.gameLib, chunk.mesh);
+        chunk.mesh.dispose();
+      }
     }
     this.chunks.clear();
     this.streamedChunks.clear();
@@ -1011,12 +1039,16 @@ class ProceduralTerrain {
     var chunk = (cached && cached.lodLevel === level && !options.forceRebuild)
       ? cached
       : this.generateChunk(chunkX, chunkZ, level, stitching);
-    if (prevMesh) {
-      gameLib.removeObject(prevMesh);
+
+    if (prevMesh && prevMesh !== chunk.mesh) {
+      this._removeEngineObject(gameLib, prevMesh);
       if (typeof prevMesh.dispose === "function") prevMesh.dispose();
     }
-    if (chunk.mesh && chunk.mesh !== prevMesh) {
-      gameLib.removeObject(chunk.mesh);
+    if (cached && cached !== chunk) {
+      this._disposeChunkFeatures(cached, gameLib);
+    }
+    if (chunk.mesh && chunk.mesh !== prevMesh && !chunk.mesh._disposed) {
+      this._removeEngineObject(gameLib, chunk.mesh);
       if (typeof chunk.mesh.dispose === "function") chunk.mesh.dispose();
     }
   
@@ -1037,7 +1069,10 @@ class ProceduralTerrain {
     return mesh;
   }
   createFeatureMeshes(gameLib, scene, chunk, prototypes) {
-    if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibError("ProceduralTerrain.createFeatureMeshes requires a GameLib instance.");
+    if (!gameLib || typeof gameLib.addObject !== "function") {
+      throw new GameLibError("ProceduralTerrain.createFeatureMeshes requires a GameLib instance.");
+    }
+    this._disposeChunkFeatures(chunk, gameLib);
     var meshes = [];
     for (var [type, features] of Object.entries(chunk.featureBatches || {})) {
       var prototype = prototypes[type];
@@ -1050,12 +1085,13 @@ class ProceduralTerrain {
       var hasColors = Boolean(template.colors);
       for (var feature of features) {
         var vertexOffset = positions.length / 3;
+        var fs = Number.isFinite(feature.scale) ? feature.scale : 1;
         var featurePosition = [feature.x || 0, feature.y || 0, feature.z || 0];
         for (var i = 0; i < template.positions.length; i += 3) {
           positions.push(
-            template.positions[i] + featurePosition[0],
-            template.positions[i + 1] + featurePosition[1],
-            template.positions[i + 2] + featurePosition[2]
+            template.positions[i] * fs + featurePosition[0],
+            template.positions[i + 1] * fs + featurePosition[1],
+            template.positions[i + 2] * fs + featurePosition[2]
           );
         }
         normals.push(...template.normals);
@@ -1072,6 +1108,7 @@ class ProceduralTerrain {
       gameLib.addObject(mesh);
       meshes.push(mesh);
     }
+    chunk.featureMeshes = meshes;
     return meshes;
   }
   createChunkMesh(gameLib, scene, chunkX=0, chunkZ=0, material, lodLevel=0) {
@@ -1094,10 +1131,8 @@ class ProceduralTerrain {
     const existing = this.waterMeshes.get(gameLib);
     if (existing && !existing._disposed && existing.scene === scene) {
       existing.transform.position.y = this.getWaterLevel() + 0.03;
-      if (typeof gameLib.removeObject === "function") {
-        gameLib.removeObject(existing);
-        gameLib.addObject(existing);
-      }
+      this._removeEngineObject(gameLib, existing);
+      gameLib.addObject(existing);
       return existing;
     }
 
@@ -1221,13 +1256,11 @@ class ProceduralTerrain {
     var key = chunkX + ":" + chunkZ;
     var chunk = this.chunks.get(key);
     var streamed = this.streamedChunks.get(key);
+    this._disposeChunkFeatures(chunk);
+    if (streamed && streamed !== chunk) this._disposeChunkFeatures(streamed);
     var mesh = (chunk && chunk.mesh) || (streamed && streamed.mesh) || null;
     if (mesh) {
-      if (mesh.gameLib && typeof mesh.gameLib.removeObject === "function") {
-        mesh.gameLib.removeObject(mesh);
-      } else if (this.gameLib && typeof this.gameLib.removeObject === "function") {
-        this.gameLib.removeObject(mesh);
-      }
+      this._removeEngineObject(this.gameLib, mesh);
       if (typeof mesh.dispose === "function") mesh.dispose();
     }
     if (chunk) chunk.mesh = null;
