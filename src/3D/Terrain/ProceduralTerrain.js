@@ -72,6 +72,11 @@ class ProceduralTerrain {
       this.biomeRegistry.set(name, { ...(this.biomeRegistry.get(name) || { preset: "terrain" }), ...config });
     }
     this._paletteCache = null;
+    this.ridgeMix = Math.max(0, Math.min(1, Number(options.ridgeMix ?? 0) || 0));
+    this.offsetY = Number(options.offsetY ?? 0) || 0;
+    this.islandRadius = Math.max(0, Number(options.islandRadius ?? 0) || 0);
+    this.minHeight = options.minHeight ?? -Infinity;
+    this.maxHeight = options.maxHeight ?? Infinity;
     this.multiBiome = Boolean(options.multiBiome);
     this.biomeScale = options.biomeScale ?? (0.0022 / this.terrainScale);
     this.biomeBlend = options.biomeBlend ?? 0.14;
@@ -551,6 +556,9 @@ class ProceduralTerrain {
     return t * t * (3 - 2 * t);
   }
  _evaluateBiomeHeight(biomeName, biomeConfig, x, z) {
+    const minH = (biomeConfig?.minHeight ?? this.minHeight) * this.terrainScale;
+    const maxH = (biomeConfig?.maxHeight ?? this.maxHeight) * this.terrainScale;
+    const clampHeight = v => Math.max(minH, Math.min(maxH, v));
     // 1. Inside _evaluateBiomeHeight(biomeName, biomeConfig, x, z):
     if (typeof biomeConfig?.heightFn === "function") {
       const customHeight = biomeConfig.heightFn(
@@ -596,6 +604,18 @@ class ProceduralTerrain {
     let broad = mode === "ridged" && typeof this.noise.ridged2D === "function"
       ? this.noise.ridged2D(sampleX, sampleZ, this.octaves)
       : this._sampleFbm(sampleX, sampleZ);
+    const ridgeMix = Math.max(0, Math.min(1, Number(biomeConfig?.ridgeMix ?? this.ridgeMix ?? 0)));
+    const heightShape = HEIGHT_SHAPES[biomeConfig?.heightShape] || HEIGHT_SHAPES.terrain;
+    let height;
+    if (ridgeMix > 0) {
+      const ridgeRaw = 1 - Math.abs(this._sampleFbm(sampleX * 1.4 + 19.1, sampleZ * 1.4 + 47.3, Math.max(1, this.octaves - 1)) * 2 - 1);
+      const mixed = heightShape(broad) * (1 - ridgeMix) + (Math.pow(Math.max(0, ridgeRaw), 1.8) * 2 - 0.7) * ridgeMix;
+      height = mixed * heightScale;
+    } else {
+      height = heightShape(broad) * heightScale;
+    }
+
+    height += (biomeConfig?.offsetY ?? this.offsetY) * this.terrainScale;
     if (this.smoothing) {
       const neighborOffset = 0.18;
       const xNeighbor = this._sampleFbm(sampleX - neighborOffset, sampleZ, this.octaves);
@@ -630,7 +650,16 @@ class ProceduralTerrain {
       const detail = (this._sampleFbm(x * scale * 5.5 + 181.1, z * scale * 5.5 + 337.7, 3) - 0.5) * detailScale * 2;
       height += detail;
     }
-    return height;
+
+    const islandRadius = (biomeConfig?.islandRadius ?? this.islandRadius) * this.terrainScale;
+    if (islandRadius > 0) {
+      const dist = Math.hypot(x, z);
+      const mask = Math.max(0, Math.min(1, 1 - dist / islandRadius));
+      const smooth = mask * mask * (3 - 2 * mask);
+      const seaFloor = this.getWaterLevel() - 4 * this.terrainScale;
+      height = seaFloor + (height - seaFloor) * smooth;
+    }
+    return clampHeight(height);
   }
   getHeight(x, z) {
     if (!this.multiBiome) {
