@@ -34,7 +34,7 @@ class TerrainFunctions {
       return ref.state.variables[node.name];
     },
     "set": function(ref, node) {
-      ref.state.variables[node.name] = node.value;
+      ref.state.variables[node.name] = ref._getValue(node.value);
     }
   };
   _getValue(node) {
