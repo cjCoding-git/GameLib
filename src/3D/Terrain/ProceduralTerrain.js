@@ -32,7 +32,13 @@ class ProceduralTerrain {
     this.octaves = options.octaves ?? 5;
     this.chunkSize = options.chunkSize ?? 32;
     this.segmentSize = options.segmentSize ?? options.segments ?? 32;
-    this.lodSegments = options.lodLevels || options.lodSegments || [Math.max(this.segmentSize * 2, 64), this.segmentSize, Math.max(1, Math.floor(this.segmentSize / 2)), Math.max(1, Math.floor(this.segmentSize / 4))];
+    this.lodSegments = options.lodLevels || options.lodSegments || [
+      this.segmentSize,
+      Math.max(1, Math.floor(this.segmentSize / 2)),
+      Math.max(1, Math.floor(this.segmentSize / 4)),
+      Math.max(1, Math.floor(this.segmentSize / 8))
+    ];
+    this._hasSizeConstraints = null;
     this.lodLevels = this.lodSegments;
     this.lodDistances = options.lodDistances || (options.lodLevels ? this._defaultLODDistances(this.lodLevels.length) : [this.chunkSize * 1.5, this.chunkSize * 3, this.chunkSize * 6]);
     this.landscape = options.landscape || options.biome || "terrain";
@@ -101,6 +107,7 @@ class ProceduralTerrain {
     }
   }
   configure(options={}) {
+    this._hasSizeConstraints = null;
     var previousLandscape = this.landscape;
     if (options.seed != null) { this.seed = options.seed; this.noise = options.noise || new ProceduralNoise(this.seed); }
     if (options.noise != null) this.noise = options.noise;
@@ -166,7 +173,21 @@ class ProceduralTerrain {
     if (this.landscape !== previousLandscape) this._paletteCache = null;
     return this;
   }
+  _hasBiomeSizeConstraints() {
+    if (this._hasSizeConstraints !== null) return this._hasSizeConstraints;
+    for (const [name, config] of this.biomeRegistry.entries()) {
+      if (this.activeBiomes && !this.activeBiomes.includes(name)) continue;
+      if (!config || config.enabled === false) continue;
+      if ((config.minSize ?? 0) > 0 || Number.isFinite(config.maxSize)) {
+        this._hasSizeConstraints = true;
+        return true;
+      }
+    }
+    this._hasSizeConstraints = false;
+    return false;
+  }
   registerBiome(name, config = {}) {
+    this._hasSizeConstraints = null;
     const existing = this.biomeRegistry.get(name) || {};
     const rawMin = config.minSize ?? (Array.isArray(config.size) ? config.size[0] : config.size?.min) ?? existing.minSize ?? 0;
     const rawMax = config.maxSize ?? (Array.isArray(config.size) ? config.size[1] : config.size?.max) ?? existing.maxSize ?? Infinity;
@@ -269,8 +290,9 @@ class ProceduralTerrain {
       sizeRoll: this.noise.hash(cellX * 311 + 7, cellZ * 257 + 19)
     };
   }
+
   _resolveBiomeCell(cellX, cellZ, baseCellSize) {
-    const key = `${cellX}:${cellZ}`;
+    const key = (cellX + 1048576) * 2097152 + (cellZ + 1048576);
     const cached = this._biomeCellCache.get(key);
     if (cached) return cached;
   
@@ -985,8 +1007,10 @@ class ProceduralTerrain {
       : cached && cached.lodLevel === Math.max(0, Math.floor(lodLevel))
         ? { stitchEdges: cached.stitchEdges, edgeSegments: cached.edgeSegments }
         : null;
-  
-    var chunk = this.generateChunk(chunkX, chunkZ, lodLevel, stitching);
+    var level = Math.max(0, Math.floor(lodLevel));
+    var chunk = (cached && cached.lodLevel === level && !options.forceRebuild)
+      ? cached
+      : this.generateChunk(chunkX, chunkZ, level, stitching);
     if (prevMesh) {
       gameLib.removeObject(prevMesh);
       if (typeof prevMesh.dispose === "function") prevMesh.dispose();
@@ -1069,8 +1093,7 @@ class ProceduralTerrain {
 
     const existing = this.waterMeshes.get(gameLib);
     if (existing && !existing._disposed && existing.scene === scene) {
-      this._syncWaterMeshState(existing);
-      // Keep waterMesh after any newly streamed terrain chunks in GameLib's render order
+      existing.transform.position.y = this.getWaterLevel() + 0.03;
       if (typeof gameLib.removeObject === "function") {
         gameLib.removeObject(existing);
         gameLib.addObject(existing);
@@ -1129,13 +1152,15 @@ class ProceduralTerrain {
     this.waterMeshes.set(gameLib, mesh);
     return mesh;
   }
-  updateChunks(centerX, centerZ, radius=1) {
+  updateChunks(centerX, centerZ, radius = 1) {
     var centerChunkX = Math.floor(centerX / this.chunkSize), centerChunkZ = Math.floor(centerZ / this.chunkSize);
     var desired = new Map();
-    for (var z = centerChunkZ - radius; z <= centerChunkZ + radius; z++) for (var x = centerChunkX - radius; x <= centerChunkX + radius; x++) {
-      var chunkCenterX = (x + 0.5) * this.chunkSize, chunkCenterZ = (z + 0.5) * this.chunkSize;
-      var level = this.getLODLevel(Math.hypot(centerX - chunkCenterX, centerZ - chunkCenterZ));
-      desired.set(x + ":" + z, { x, z, level });
+    for (var z = centerChunkZ - radius; z <= centerChunkZ + radius; z++) {
+      for (var x = centerChunkX - radius; x <= centerChunkX + radius; x++) {
+        var chunkCenterX = (x + 0.5) * this.chunkSize, chunkCenterZ = (z + 0.5) * this.chunkSize;
+        var level = this.getLODLevel(Math.hypot(centerX - chunkCenterX, centerZ - chunkCenterZ));
+        desired.set(x + ":" + z, { x, z, level });
+      }
     }
     var changed = true;
     while (changed) {
@@ -1151,6 +1176,7 @@ class ProceduralTerrain {
     }
     var chunks = [];
     for (var entry of desired.values()) {
+      var key = entry.x + ":" + entry.z;
       var stitchEdges = {}, edgeSegments = {};
       for (var [name, dx, dz] of [["north", 0, -1], ["east", 1, 0], ["south", 0, 1], ["west", -1, 0]]) {
         var neighbor = desired.get((entry.x + dx) + ":" + (entry.z + dz));
@@ -1159,7 +1185,14 @@ class ProceduralTerrain {
           edgeSegments[name] = this._getSegments(neighbor.level);
         }
       }
-      chunks.push(this.generateChunk(entry.x, entry.z, entry.level, { stitchEdges, edgeSegments }));
+      var level = Math.max(0, Math.floor(entry.level));
+      var stitchSignature = JSON.stringify([stitchEdges, edgeSegments]);
+      var cached = this.chunks.get(key);
+      if (cached && cached.lodLevel === level && cached.stitchSignature === stitchSignature) {
+        chunks.push(cached);
+      } else {
+        chunks.push(this.generateChunk(entry.x, entry.z, level, { stitchEdges, edgeSegments }));
+      }
     }
     return chunks;
   }
@@ -1227,14 +1260,6 @@ class ProceduralTerrain {
       return [{ name: this.landscape, config: this.biomeRegistry.get(this.landscape) || {}, weight: 1 }];
     }
 
-    const candidates = this._scoreBiomesAtPoint(x, z);
-    const fallbackConfig = this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" };
-    let climateTotal = 0;
-    for (const c of candidates) climateTotal += c.score;
-    const climateWeights = candidates.length > 0
-      ? candidates.map(c => ({ name: c.name, config: c.config, weight: c.score / climateTotal }))
-      : [{ name: this.landscape, config: fallbackConfig, weight: 1 }];
-
     if (this._hasBiomeSizeConstraints()) {
       const globalScale = this.getEffectiveBiomeScale();
       const baseCellSize = Math.max(48, (0.45 / Math.max(0.0001, this.biomeScale)) * globalScale);
@@ -1245,15 +1270,18 @@ class ProceduralTerrain {
       let rawCellSum = 0;
       let peakCellWeight = 0;
 
-      for (let dz = -2; dz <= 2; dz++) {
-        for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        for (let dx = -1; dx <= 1; dx++) {
           const cell = this._resolveBiomeCell(cx + dx, cz + dz, baseCellSize);
-          const dist = Math.hypot(x - cell.seedX, z - cell.seedZ);
-          const blendSpan = Math.max(36, cell.radius * Math.max(0.35, this.biomeBlend * 3));
+          const blendSpan = Math.min(baseCellSize * 0.45, Math.max(32, cell.radius * Math.max(0.35, this.biomeBlend * 2.5)));
           const outerLimit = cell.radius + blendSpan;
+          const ddx = x - cell.seedX;
+          const ddz = z - cell.seedZ;
+          const distSq = ddx * ddx + ddz * ddz;
 
-          if (dist >= outerLimit) continue;
+          if (distSq >= outerLimit * outerLimit) continue;
 
+          const dist = Math.sqrt(distSq);
           const w = dist <= cell.radius
             ? 1
             : 1 - this._smoothstep(cell.radius, outerLimit, dist);
@@ -1269,11 +1297,25 @@ class ProceduralTerrain {
       }
 
       if (rawCellSum > 0) {
-        // Coverage smoothly fades to 0 at cell perimeters instead of normalizing a lone cell to 1.0
         const cellCoverage = Math.min(1, Math.max(peakCellWeight, rawCellSum));
         const bgCoverage = 1 - cellCoverage;
-        const merged = new Map();
 
+        if (bgCoverage <= 0.0001) {
+          const results = Array.from(accum.values());
+          for (const entry of results) entry.weight /= rawCellSum;
+          results.sort((a, b) => b.weight - a.weight);
+          return results;
+        }
+
+        const candidates = this._scoreBiomesAtPoint(x, z);
+        const fallbackConfig = this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" };
+        let climateTotal = 0;
+        for (const c of candidates) climateTotal += c.score;
+        const climateWeights = candidates.length > 0
+          ? candidates.map(c => ({ name: c.name, config: c.config, weight: c.score / climateTotal }))
+          : [{ name: this.landscape, config: fallbackConfig, weight: 1 }];
+
+        const merged = new Map();
         for (const entry of accum.values()) {
           merged.set(entry.name, {
             name: entry.name,
@@ -1281,13 +1323,10 @@ class ProceduralTerrain {
             weight: (entry.weight / rawCellSum) * cellCoverage
           });
         }
-
-        if (bgCoverage > 0.0001) {
-          for (const bg of climateWeights) {
-            const existing = merged.get(bg.name);
-            if (existing) existing.weight += bg.weight * bgCoverage;
-            else merged.set(bg.name, { name: bg.name, config: bg.config, weight: bg.weight * bgCoverage });
-          }
+        for (const bg of climateWeights) {
+          const existing = merged.get(bg.name);
+          if (existing) existing.weight += bg.weight * bgCoverage;
+          else merged.set(bg.name, { name: bg.name, config: bg.config, weight: bg.weight * bgCoverage });
         }
 
         const results = Array.from(merged.values());
@@ -1296,7 +1335,14 @@ class ProceduralTerrain {
       }
     }
 
-    return climateWeights;
+    const candidates = this._scoreBiomesAtPoint(x, z);
+    if (candidates.length === 0) {
+      const fallback = this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" };
+      return [{ name: this.landscape, config: fallback, weight: 1 }];
+    }
+    let total = 0;
+    for (const c of candidates) total += c.score;
+    return candidates.map(c => ({ name: c.name, config: c.config, weight: c.score / total }));
   }
   getDominantBiome(x, z) {
     return this.getBiomeWeights(x, z)[0];
