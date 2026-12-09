@@ -26,7 +26,10 @@ class TerrainFunctions {
     "left_shift",
     "right_shift"
   ];
-  static _parseNode(terrain, type, node) {}
+  static _parseNode(terrain, type, node) {
+    if(!node || !node.type) throw new Error("Missing node or node type");
+    if(TerrainFunctions.NODE_TYPES.indexOf(node.type) === -1) throw new Error(`Invalid node type: ${node.type}`);
+  }
   static _parse2D(terrain, script) {
     try {
       // ???
