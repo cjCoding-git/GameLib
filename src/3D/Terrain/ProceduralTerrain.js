@@ -454,13 +454,27 @@ class ProceduralTerrain {
   setBiomeMaterials(materials) { return this.setMaterials(materials); }
   setPalette(palette) { this.palette = palette || {}; this._paletteCache = null; this.clearChunks(); return this; }
   setElevationThresholds(thresholds) { this.elevationThresholds = thresholds || {}; this.clearChunks(); return this; }
-  setWater(options={}) {
+  setWater(options = {}) {
+    const prevEnabled = this.water.enabled;
+    const prevLevel = this.getWaterLevel();
     this.water = { ...this.water, ...options };
     if (options.level != null) this.waterLevel = options.level;
-    this.clearChunks();
-    this._disposeWaterMeshes();
+
+    if (!this.water.enabled) {
+      this._disposeWaterMeshes();
+    } else {
+      for (const mesh of this.waterMeshes.values()) {
+        this._syncWaterMeshState(mesh);
+      }
+    }
+
+    // Only rebuild terrain chunks if water enable state or water level (shoreline/depth tint) changed
+    if (prevEnabled !== this.water.enabled || prevLevel !== this.getWaterLevel()) {
+      this.clearChunks();
+    }
     return this;
   }
+
   setSpawnRules(rules) { this.spawnRules = rules || null; this.clearChunks(); return this; }
   setSpawns(rules) { return this.setSpawnRules(rules); }
   setSpawnDensity(type, density) {
@@ -501,9 +515,42 @@ class ProceduralTerrain {
     return this;
   }
   _disposeWaterMeshes() {
-    for (var mesh of this.waterMeshes.values()) mesh.dispose();
+    for (var [gameLib, mesh] of this.waterMeshes.entries()) {
+      if (gameLib && typeof gameLib.removeObject === "function") {
+        gameLib.removeObject(mesh);
+      }
+      if (mesh && typeof mesh.dispose === "function") {
+        mesh.dispose();
+      }
+    }
     this.waterMeshes.clear();
   }
+  _syncWaterMeshState(mesh) {
+    if (!mesh || mesh._disposed) return;
+    const mat = mesh.material;
+    const color = this._getWaterColor();
+    const alpha = color[3] ?? 0.85;
+    const rgba = [color[0] ?? 0.08, color[1] ?? 0.26, color[2] ?? 0.42, alpha];
+
+    if (mat) {
+      mat.setColor(rgba);
+      if (this.water.roughness != null) mat.setRoughness(this.water.roughness);
+      if (this.water.metallic != null) mat.setMetallic(this.water.metallic);
+      if (this.water.emissive != null) mat.setEmissive(this.water.emissive);
+      if (this.water.specular != null) mat.setSpecular(this.water.specular, this.water.shininess ?? 48);
+    }
+
+    mesh.transform.position.y = this.getWaterLevel() + 0.03;
+
+    // Update GPU vertex color buffer in place so live slider changes work without rebuilding geometry
+    const webgl = mesh._gl;
+    if (webgl && mesh.buffers?.color && mesh.geometry?.positions && mat?.getVertexColors) {
+      const vertexColors = mat.getVertexColors(mesh.geometry);
+      webgl.bindBuffer(webgl.ARRAY_BUFFER, mesh.buffers.color);
+      webgl.bufferData(webgl.ARRAY_BUFFER, vertexColors, webgl.STATIC_DRAW);
+    }
+  }
+
   getLODLevel(distance) {
     for (var level = 0; level < this.lodDistances.length; level++) {
       if (distance <= this.lodDistances[level]) return level;
@@ -1019,42 +1066,32 @@ class ProceduralTerrain {
     if (!gameLib || typeof gameLib.addObject !== "function") {
       throw new GameLibError("ProceduralTerrain.createWaterMesh requires a GameLib instance.");
     }
-  
+
     const existing = this.waterMeshes.get(gameLib);
-    const hasTerrainNow = this.chunks.size > 0;
-  
-    // If water spawned before any terrain chunks existed, re-append it once after terrain spawns
-    // so transparent water renders after opaque terrain geometry.
     if (existing && !existing._disposed && existing.scene === scene) {
-      existing.transform.position.y = this.getWaterLevel();
-      if (!(existing._spawnedBeforeTerrain && hasTerrainNow)) {
-        return existing;
+      this._syncWaterMeshState(existing);
+      // Keep waterMesh after any newly streamed terrain chunks in GameLib's render order
+      if (typeof gameLib.removeObject === "function") {
+        gameLib.removeObject(existing);
+        gameLib.addObject(existing);
       }
+      return existing;
     }
+
     if (existing && !existing._disposed) {
       gameLib.removeObject?.(existing);
       existing.dispose();
     }
-  
+
     const waterMaterial = material || this.water.material || this._getWaterMaterial(gameLib);
     if (typeof waterMaterial.ensureProgram !== "function") {
       throw new GameLibError("ProceduralTerrain.createWaterMesh requires a Material.");
     }
-  
-    const color = this._getWaterColor();
-    const alpha = color[3] ?? 0.78;
-    const rgba = [color[0] ?? 0.08, color[1] ?? 0.26, color[2] ?? 0.42, alpha];
-  
-    if (!material && !this.water.material) {
-      waterMaterial.transparent = alpha < 1;
-      waterMaterial.depthWrite = alpha >= 1;
-      waterMaterial.opacity = alpha;
-    }
-  
-    const size = Math.max(1, this.water.size ?? this.chunkSize * 16);
-    const segs = 32;
-    const positions = [], normals = [], uv = [], colors = [], indices = [];
-  
+
+    const size = Math.max(1, this.water.size ?? this.chunkSize * 20);
+    const segs = 64;
+    const positions = [], normals = [], uv = [], indices = [];
+
     for (let gz = 0; gz <= segs; gz++) {
       for (let gx = 0; gx <= segs; gx++) {
         const u = gx / segs;
@@ -1062,10 +1099,9 @@ class ProceduralTerrain {
         positions.push((u - 0.5) * size, 0, (v - 0.5) * size);
         normals.push(0, 1, 0);
         uv.push(u, v);
-        colors.push(rgba[0], rgba[1], rgba[2], rgba[3]);
       }
     }
-  
+
     const row = segs + 1;
     for (let gz = 0; gz < segs; gz++) {
       for (let gx = 0; gx < segs; gx++) {
@@ -1073,19 +1109,14 @@ class ProceduralTerrain {
         indices.push(i, i + row, i + 1, i + 1, i + row, i + row + 1);
       }
     }
-  
-    const mesh = new Mesh(gameLib, scene, { positions, normals, uv, colors, indices }, waterMaterial);
-    mesh.frustumCulled = false;
-    if (mesh.boundingSphere) {
-      mesh.boundingSphere.center = { x: 0, y: 0, z: 0 };
-      mesh.boundingSphere.radius = 1e7;
-    }
-    mesh._spawnedBeforeTerrain = !hasTerrainNow;
-    mesh.transform.position.y = this.getWaterLevel();
-  
+
+    // Omit geometry.colors so Mesh.setup() pulls RGBA from waterMaterial.getVertexColors()
+    const mesh = new Mesh(gameLib, scene, { positions, normals, uv, indices }, waterMaterial);
+    this._syncWaterMeshState(mesh);
+
     mesh.update = camera => {
       if (camera?.transform?.position) {
-        const snap = this.chunkSize;
+        const snap = Math.max(8, this.chunkSize / 4);
         mesh.transform.position.x = Math.round(camera.transform.position.x / snap) * snap;
         mesh.transform.position.z = Math.round(camera.transform.position.z / snap) * snap;
       }
@@ -1093,7 +1124,7 @@ class ProceduralTerrain {
     mesh.onDispose = () => {
       if (this.waterMeshes.get(gameLib) === mesh) this.waterMeshes.delete(gameLib);
     };
-  
+
     gameLib.addObject(mesh);
     this.waterMeshes.set(gameLib, mesh);
     return mesh;
