@@ -167,9 +167,9 @@ class ProceduralTerrain {
     return this;
   }
   registerBiome(name, config = {}) {
+    const existing = this.biomeRegistry.get(name) || {};
     const rawMin = config.minSize ?? (Array.isArray(config.size) ? config.size[0] : config.size?.min) ?? existing.minSize ?? 0;
     const rawMax = config.maxSize ?? (Array.isArray(config.size) ? config.size[1] : config.size?.max) ?? existing.maxSize ?? Infinity;
-    const existing = this.biomeRegistry.get(name) || {};
     const entry = {
       ...existing,
       ...config,
@@ -604,6 +604,13 @@ class ProceduralTerrain {
     let broad = mode === "ridged" && typeof this.noise.ridged2D === "function"
       ? this.noise.ridged2D(sampleX, sampleZ, this.octaves)
       : this._sampleFbm(sampleX, sampleZ);
+    if (this.smoothing) {
+      const neighborOffset = 0.18;
+      const xNeighbor = this._sampleFbm(sampleX - neighborOffset, sampleZ, this.octaves);
+      const zNeighbor = this._sampleFbm(sampleX, sampleZ - neighborOffset, this.octaves);
+      broad = broad * 0.5 + xNeighbor * 0.25 + zNeighbor * 0.25;
+    }
+
     const ridgeMix = Math.max(0, Math.min(1, Number(biomeConfig?.ridgeMix ?? this.ridgeMix ?? 0)));
     const heightShape = HEIGHT_SHAPES[biomeConfig?.heightShape] || HEIGHT_SHAPES.terrain;
     let height;
@@ -616,14 +623,6 @@ class ProceduralTerrain {
     }
 
     height += (biomeConfig?.offsetY ?? this.offsetY) * this.terrainScale;
-    if (this.smoothing) {
-      const neighborOffset = 0.18;
-      const xNeighbor = this._sampleFbm(sampleX - neighborOffset, sampleZ, this.octaves);
-      const zNeighbor = this._sampleFbm(sampleX, sampleZ - neighborOffset, this.octaves);
-      broad = broad * 0.5 + xNeighbor * 0.25 + zNeighbor * 0.25;
-    }
-   
-    height = heightShape(broad) * heightScale;
 
     const basin = biomeConfig?.macroBasin ?? (this.macroBasin || mode === "archipelago");
     if (basin) {
@@ -998,12 +997,7 @@ class ProceduralTerrain {
       if (positions.length / 3 > 65535) throw new GameLibError(`Feature batch "${type}" exceeds the 16-bit mesh index limit.`);
       var geometry = { positions, normals, uv, indices };
       if (hasColors) geometry.colors = colors;
-      var mesh = new Mesh(gameLib, scene, chunk.geometry, material);
-      mesh.frustumCulled = false;
-      if (mesh.boundingSphere) {
-        mesh.boundingSphere.center = { x: (chunkX + 0.5) * this.chunkSize, y: 0, z: (chunkZ + 0.5) * this.chunkSize };
-        mesh.boundingSphere.radius = 1e7;
-      }
+      var mesh = new Mesh(gameLib, scene, geometry, prototype.material);
       gameLib.addObject(mesh);
       meshes.push(mesh);
     }
@@ -1201,56 +1195,77 @@ class ProceduralTerrain {
     if (!this.multiBiome) {
       return [{ name: this.landscape, config: this.biomeRegistry.get(this.landscape) || {}, weight: 1 }];
     }
-  
-    // When biomes define minSize/maxSize, resolve via scaled cellular regions
+
+    const candidates = this._scoreBiomesAtPoint(x, z);
+    const fallbackConfig = this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" };
+    let climateTotal = 0;
+    for (const c of candidates) climateTotal += c.score;
+    const climateWeights = candidates.length > 0
+      ? candidates.map(c => ({ name: c.name, config: c.config, weight: c.score / climateTotal }))
+      : [{ name: this.landscape, config: fallbackConfig, weight: 1 }];
+
     if (this._hasBiomeSizeConstraints()) {
       const globalScale = this.getEffectiveBiomeScale();
       const baseCellSize = Math.max(48, (0.45 / Math.max(0.0001, this.biomeScale)) * globalScale);
       const cx = Math.floor(x / baseCellSize);
       const cz = Math.floor(z / baseCellSize);
-  
+
       const accum = new Map();
-      let totalWeight = 0;
-  
+      let rawCellSum = 0;
+      let peakCellWeight = 0;
+
       for (let dz = -2; dz <= 2; dz++) {
         for (let dx = -2; dx <= 2; dx++) {
           const cell = this._resolveBiomeCell(cx + dx, cz + dz, baseCellSize);
           const dist = Math.hypot(x - cell.seedX, z - cell.seedZ);
-          const blendSpan = Math.max(16, cell.radius * Math.max(0.15, this.biomeBlend * 2));
+          const blendSpan = Math.max(36, cell.radius * Math.max(0.35, this.biomeBlend * 3));
           const outerLimit = cell.radius + blendSpan;
-  
+
           if (dist >= outerLimit) continue;
-  
+
           const w = dist <= cell.radius
             ? 1
             : 1 - this._smoothstep(cell.radius, outerLimit, dist);
-  
+
           if (w > 0.0001) {
             const prev = accum.get(cell.name);
             if (prev) prev.weight += w;
             else accum.set(cell.name, { name: cell.name, config: cell.config, weight: w });
-            totalWeight += w;
+            rawCellSum += w;
+            if (w > peakCellWeight) peakCellWeight = w;
           }
         }
       }
-  
-      if (totalWeight > 0) {
-        const results = Array.from(accum.values());
-        for (const entry of results) entry.weight /= totalWeight;
+
+      if (rawCellSum > 0) {
+        // Coverage smoothly fades to 0 at cell perimeters instead of normalizing a lone cell to 1.0
+        const cellCoverage = Math.min(1, Math.max(peakCellWeight, rawCellSum));
+        const bgCoverage = 1 - cellCoverage;
+        const merged = new Map();
+
+        for (const entry of accum.values()) {
+          merged.set(entry.name, {
+            name: entry.name,
+            config: entry.config,
+            weight: (entry.weight / rawCellSum) * cellCoverage
+          });
+        }
+
+        if (bgCoverage > 0.0001) {
+          for (const bg of climateWeights) {
+            const existing = merged.get(bg.name);
+            if (existing) existing.weight += bg.weight * bgCoverage;
+            else merged.set(bg.name, { name: bg.name, config: bg.config, weight: bg.weight * bgCoverage });
+          }
+        }
+
+        const results = Array.from(merged.values());
         results.sort((a, b) => b.weight - a.weight);
         return results;
       }
     }
-  
-    // Default climate-blended fallback when no size constraints are configured
-    const candidates = this._scoreBiomesAtPoint(x, z);
-    if (candidates.length === 0) {
-      const fallback = this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" };
-      return [{ name: this.landscape, config: fallback, weight: 1 }];
-    }
-    let total = 0;
-    for (const c of candidates) total += c.score;
-    return candidates.map(c => ({ name: c.name, config: c.config, weight: c.score / total }));
+
+    return climateWeights;
   }
   getDominantBiome(x, z) {
     return this.getBiomeWeights(x, z)[0];
