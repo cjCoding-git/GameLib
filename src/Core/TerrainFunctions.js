@@ -11,7 +11,7 @@ class TerrainFunctions {
     if(!terrain || !terrain.type || !script || !script.params || !script.body) throw new GameLibError("Invalid parameters for TerrainFunctions.parse!");
     if(terrain.type === "2d" || terrain.type === "3d") {
       var instance = new TerrainFunctions(terrain);
-      instance._parseCode(script, params);
+      return instance._parseCode(script, params);
     } else {
       throw new GameLibError("Invalid terrain type!");
     }
