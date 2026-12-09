@@ -6,10 +6,8 @@ class TerrainFunctions {
   }
   static parse(terrain, script) {
     if(!terrain || !terrain.type || !script) throw new GameLibError("Invalid parameters for TerrainFunctions.parse!");
-    if(terrain.type === "2d") {
-      return TerrainFunctions._parse2D(terrain, script);
-    } else if(terrain.type === "3d") {
-      return TerrainFunctions._parse3D(terrain, script);
+    if(terrain.type === "2d" || terrain.type === "3d") {
+      return TerrainFunctions._parseCode(terrain, script);
     } else {
       throw new GameLibError("Invalid terrain type!");
     }
@@ -26,7 +24,8 @@ class TerrainFunctions {
     },
     "divide": function(terrain, node) {
       return TerrainFunctions._getValue(terrain, node["value_1"]) / TerrainFunctions._getValue(terrain, node["value_2"]);
-    }
+    },
+    "return": "return"
   };
   static _getValue(terrain, node) {
     if(typeof node === "object" && node?.type !== "undefined") {
@@ -35,21 +34,35 @@ class TerrainFunctions {
       return node;
     }
   }
-  static _parseNode(terrain, node) {
+  static _parseNode(terrain, node, func=false) {
     if(!node || !node?.type) throw new Error("Missing node or node type");
     if(Object.keys(TerrainFunctions._NODES).indexOf(node.type) === -1) throw new Error(`Invalid node type: ${node.type}`);
-    var result = TerrainFunctions._NODES[node.type](terrain, node);
-  }
-  static _parse2D(terrain, script) {
-    try {
-      // ???
-    } catch(err) {
-      throw new ScriptError(err);
+    var nodeFunction = TerrainFunctions._NODES[node.type];
+    if(nodeFunction === "return") {
+      var result = TerrainFunctions._getValue(terrain, node["value"]);
+      if(func) {
+        return { returned: true, value: result };
+      } else {
+        return result;
+      }
+    }
+    var result = nodeFunction(terrain, node);
+    if(func) {
+      return { returned: false, value: result };
+    } else {
+      return result;
     }
   }
-  static _parse3D(terrain, script) {
+  static _runFunction(terrain, func) {
+    for(var i=0;i<func;i++) {
+      var result = TerrainFunctions._parseNode(terrain, func[i], true);
+      if(result.returned === true) return result.value;
+    }
+    return null;
+  }
+  static _parseCode(terrain, script) {
     try {
-      // ???
+      return TerrainFunctions._runFunction(terrain, script);
     } catch(err) {
       throw new ScriptError(err);
     }
