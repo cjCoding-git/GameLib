@@ -622,8 +622,7 @@ class ProceduralTerrain {
       const zNeighbor = this._sampleFbm(sampleX, sampleZ - neighborOffset, this.octaves);
       broad = broad * 0.5 + xNeighbor * 0.25 + zNeighbor * 0.25;
     }
-
-    heightShape = HEIGHT_SHAPES[biomeConfig?.heightShape] || HEIGHT_SHAPES.terrain;
+   
     height = heightShape(broad) * heightScale;
 
     const basin = biomeConfig?.macroBasin ?? (this.macroBasin || mode === "archipelago");
