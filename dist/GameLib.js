@@ -6342,8 +6342,12 @@ ${nodesText}`;
     getObjects() {
       return this._objects;
     }
-    removeObject(id) {
-      this._objects = this._objects.filter((object) => object.id !== id);
+    removeObject(data) {
+      if (typeof data === "string") {
+        this._objects = this._objects.filter((object) => object.id !== data);
+      } else if (typeof data === "object" && typeof data?.id === "string") {
+        this.removeObject(data.id);
+      }
     }
     update() {
       if (!this._active) return;
