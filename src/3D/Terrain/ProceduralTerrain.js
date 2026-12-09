@@ -54,7 +54,10 @@ class ProceduralTerrain {
     this.spawnScale = options.spawnScale ?? options.featureScale ?? 1;
     this.spawnLocations = options.spawnLocations || options.spawnWhere || null;
     this.chunks = new Map();
+    this.waterMaterials = new Map();
     this.waterMeshes = new Map();
+    this.biomeSizeScale = Math.max(0.01, Number(options.biomeSizeScale ?? 1) || 1);
+    this._biomeCellCache = new Map();
     this.defaultMaterials = new Map();
     this.streamedChunks = new Map();
     this.biomeRegistry = new Map([
@@ -152,13 +155,15 @@ class ProceduralTerrain {
     if (options.biomeBlend != null) this.biomeBlend = Number(options.biomeBlend);
     if (options.activeBiomes != null) this.activeBiomes = options.activeBiomes;
     if (options.featureGeneratorSource != null) this.featureGenerator = new Function("return (" + options.featureGeneratorSource + ")")()
-
+    if (options.biomeSizeScale != null) this.biomeSizeScale = Math.max(0.01, Number(options.biomeSizeScale) || 1);
     this.clearChunks();
     if (this.landscape !== previousLandscape || options.water != null || options.waterLevel != null) this._disposeWaterMeshes();
     if (this.landscape !== previousLandscape) this._paletteCache = null;
     return this;
   }
   registerBiome(name, config = {}) {
+    const rawMin = config.minSize ?? (Array.isArray(config.size) ? config.size[0] : config.size?.min) ?? existing.minSize ?? 0;
+    const rawMax = config.maxSize ?? (Array.isArray(config.size) ? config.size[1] : config.size?.max) ?? existing.maxSize ?? Infinity;
     const existing = this.biomeRegistry.get(name) || {};
     const entry = {
       ...existing,
@@ -176,11 +181,183 @@ class ProceduralTerrain {
       palette: config.palette || existing.palette || this.palette,
       elevationThresholds: config.elevationThresholds || existing.elevationThresholds || this.elevationThresholds,
       propDensity: Number.isFinite(config.propDensity) ? config.propDensity : (existing.propDensity ?? 0),
-      propStyle: config.propStyle || existing.propStyle || "tree"
+      propStyle: config.propStyle || existing.propStyle || "tree",
+      minSize: Math.max(0, Number(rawMin) || 0),
+      maxSize: rawMax === Infinity || rawMax == null ? Infinity : Math.max(0, Number(rawMax) || 0)
     };
+    this._biomeCellCache?.clear();
     this.biomeRegistry.set(name, entry);
     this._paletteCache = null;
     return this;
+  }
+  _hasBiomeSizeConstraints() {
+    for (const [name, config] of this.biomeRegistry.entries()) {
+      if (this.activeBiomes && !this.activeBiomes.includes(name)) continue;
+      if (!config || config.enabled === false) continue;
+      if ((config.minSize ?? 0) > 0 || Number.isFinite(config.maxSize)) return true;
+    }
+    return false;
+  }
+  _scoreBiomesAtPoint(x, z) {
+    const climate = this.sampleClimate(x, z);
+    const margin = Math.max(0.08, this.biomeBlend);
+    const candidates = [];
+  
+    for (const [name, config] of this.biomeRegistry.entries()) {
+      if (this.activeBiomes && !this.activeBiomes.includes(name)) continue;
+      if (!config || config.enabled === false) continue;
+      const cond = config.conditions;
+      if (!cond && !this.activeBiomes) continue;
+  
+      let score = config.weight ?? 1;
+      if (cond) {
+        if (cond.temperature) score *= this._conditionScore(climate.temperature, cond.temperature, cond.blendMargin ?? margin);
+        if (cond.moisture) score *= this._conditionScore(climate.moisture, cond.moisture, cond.blendMargin ?? margin);
+        if (cond.continentalness) score *= this._conditionScore(climate.continentalness, cond.continentalness, cond.blendMargin ?? margin);
+        if (typeof cond.where === "function") {
+          const custom = cond.where(x, z, climate, this.noise);
+          if (custom === false || custom <= 0) score = 0;
+          else if (typeof custom === "number") score *= custom;
+        }
+      }
+      if (score > 0.0001) {
+        candidates.push({ name, config, score });
+      }
+    }
+  
+    candidates.sort((a, b) => b.score - a.score);
+    return candidates;
+  }
+  _canBiomeExpandToMin(name, config, seedX, seedZ, minRadius) {
+    if (minRadius <= 0) return true;
+    const cond = config.conditions;
+    if (!cond) return true;
+  
+    const margin = Math.max(0.08, cond.blendMargin ?? this.biomeBlend);
+    const samples = 8;
+    let validCount = 0;
+  
+    for (let i = 0; i < samples; i++) {
+      const angle = (i / samples) * Math.PI * 2;
+      const px = seedX + Math.cos(angle) * minRadius;
+      const pz = seedZ + Math.sin(angle) * minRadius;
+      const climate = this.sampleClimate(px, pz);
+  
+      let ok = true;
+      if (cond.temperature && this._conditionScore(climate.temperature, cond.temperature, margin) <= 0.15) ok = false;
+      if (ok && cond.moisture && this._conditionScore(climate.moisture, cond.moisture, margin) <= 0.15) ok = false;
+      if (ok && cond.continentalness && this._conditionScore(climate.continentalness, cond.continentalness, margin) <= 0.15) ok = false;
+      if (ok && typeof cond.where === "function" && cond.where(px, pz, climate, this.noise) === false) ok = false;
+  
+      if (ok) validCount++;
+    }
+  
+    // Require at least 75% of the minimum-size perimeter to remain viable
+    return validCount >= 6;
+  }
+  _getCellSeed(cellX, cellZ, baseCellSize) {
+    const jx = this.noise.hash(cellX * 73 + 11, cellZ * 137 + 29);
+    const jz = this.noise.hash(cellX * 193 + 53, cellZ * 97 + 71);
+    return {
+      seedX: (cellX + 0.2 + jx * 0.6) * baseCellSize,
+      seedZ: (cellZ + 0.2 + jz * 0.6) * baseCellSize,
+      sizeRoll: this.noise.hash(cellX * 311 + 7, cellZ * 257 + 19)
+    };
+  }
+  _resolveBiomeCell(cellX, cellZ, baseCellSize) {
+    const key = `${cellX}:${cellZ}`;
+    const cached = this._biomeCellCache.get(key);
+    if (cached) return cached;
+  
+    const globalScale = this.getEffectiveBiomeScale();
+    const { seedX, seedZ, sizeRoll } = this._getCellSeed(cellX, cellZ, baseCellSize);
+    const candidates = this._scoreBiomesAtPoint(seedX, seedZ);
+  
+    let chosen = null;
+  
+    for (const cand of candidates) {
+      const effMin = (cand.config.minSize ?? 0) * globalScale;
+      const effMax = Number.isFinite(cand.config.maxSize) ? cand.config.maxSize * globalScale : Infinity;
+  
+      // Impossible range -> biome cannot spawn
+      if (effMin > effMax) continue;
+  
+      const minRadius = effMin * 0.5;
+      const maxRadius = Number.isFinite(effMax) ? effMax * 0.5 : Infinity;
+  
+      // Verify climate footprint can sustain at least minSize
+      if (!this._canBiomeExpandToMin(cand.name, cand.config, seedX, seedZ, minRadius)) {
+        continue;
+      }
+  
+      // Check if stronger neighboring biome minimum cores squeeze this cell below minRadius
+      let availableRadius = maxRadius;
+      let squeezedOut = false;
+  
+      if (minRadius > 0) {
+        for (let dz = -1; dz <= 1 && !squeezedOut; dz++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (dx === 0 && dz === 0) continue;
+            const nSeed = this._getCellSeed(cellX + dx, cellZ + dz, baseCellSize);
+            const nTop = this._scoreBiomesAtPoint(nSeed.seedX, nSeed.seedZ)[0];
+            if (!nTop || nTop.name === cand.name) continue;
+  
+            if (nTop.score > cand.score * 1.15) {
+              const nMinRadius = ((nTop.config.minSize ?? 0) * globalScale) * 0.5;
+              const dist = Math.hypot(seedX - nSeed.seedX, seedZ - nSeed.seedZ);
+              const maxAllowed = dist - nMinRadius;
+              if (maxAllowed < minRadius) {
+                squeezedOut = true;
+                break;
+              }
+              availableRadius = Math.min(availableRadius, maxAllowed);
+            }
+          }
+        }
+      }
+  
+      if (squeezedOut) continue;
+  
+      // Natural diameter adjusted to fall within [effMin, effMax]
+      const rawDiameter = baseCellSize * (0.9 + sizeRoll * 0.5);
+      const adjustedDiameter = Math.max(effMin, Math.min(rawDiameter, effMax, availableRadius * 2));
+      if (adjustedDiameter + 1e-4 < effMin) continue;
+  
+      chosen = {
+        seedX,
+        seedZ,
+        radius: adjustedDiameter * 0.5,
+        name: cand.name,
+        config: cand.config
+      };
+      break;
+    }
+  
+    // Fallback to an unconstrained biome (minSize === 0) or default landscape if all sized candidates failed
+    if (!chosen) {
+      let fallbackName = this.landscape;
+      let fallbackConfig = this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" };
+      if ((fallbackConfig.minSize ?? 0) > 0) {
+        for (const [name, config] of this.biomeRegistry.entries()) {
+          if (this.activeBiomes && !this.activeBiomes.includes(name)) continue;
+          if ((config.minSize ?? 0) === 0) {
+            fallbackName = name;
+            fallbackConfig = config;
+            break;
+          }
+        }
+      }
+      chosen = {
+        seedX,
+        seedZ,
+        radius: baseCellSize * 0.75,
+        name: fallbackName,
+        config: fallbackConfig
+      };
+    }
+  
+    this._biomeCellCache.set(key, chosen);
+    return chosen;
   }
   _sampleHeightAt(x, z) {
     return this.getHeight(x, z);
@@ -301,7 +478,16 @@ class ProceduralTerrain {
     this.clearChunks();
     return this;
   }
+  getEffectiveBiomeScale() {
+    return this.terrainScale * this.biomeSizeScale;
+  }
+  setBiomeSizeScale(scale) {
+    this.biomeSizeScale = Math.max(0.01, Number(scale) || 1);
+    this.clearChunks();
+    return this;
+  }
   clearChunks() {
+    if (this._biomeCellCache) this._biomeCellCache.clear();
     for (var chunk of this.chunks.values()) {
       if (chunk.mesh) chunk.mesh.dispose();
     }
@@ -330,6 +516,14 @@ class ProceduralTerrain {
   }
   getWaterLevel() {
     return this.water.level ?? this.waterLevel ?? this.biomeRegistry.get(this.landscape)?.waterLevel ?? -1.5;
+  }
+  _getWaterMaterial(gameLib) {
+    let mat = this.waterMaterials.get(gameLib);
+    if (!mat) {
+      mat = new Material(gameLib);
+      this.waterMaterials.set(gameLib, mat);
+    }
+    return mat;
   }
   _getBiomePalette() {
     if (this._paletteCache?.landscape === this.landscape && this._paletteCache.base === this.palette) return this._paletteCache.value;
@@ -800,64 +994,84 @@ class ProceduralTerrain {
   }
   createWaterMesh(gameLib, scene, material = null) {
     if (!this.water.enabled) return null;
-    if (!gameLib || typeof gameLib.addObject !== "function") throw new GameLibError("ProceduralTerrain.createWaterMesh requires a GameLib instance.");
-    var existing = this.waterMeshes.get(gameLib);
+    if (!gameLib || typeof gameLib.addObject !== "function") {
+      throw new GameLibError("ProceduralTerrain.createWaterMesh requires a GameLib instance.");
+    }
+  
+    const existing = this.waterMeshes.get(gameLib);
+    const hasTerrainNow = this.chunks.size > 0;
+  
+    // If water spawned before any terrain chunks existed, re-append it once after terrain spawns
+    // so transparent water renders after opaque terrain geometry.
     if (existing && !existing._disposed && existing.scene === scene) {
       existing.transform.position.y = this.getWaterLevel();
-      return existing;
+      if (!(existing._spawnedBeforeTerrain && hasTerrainNow)) {
+        return existing;
+      }
     }
-    if (existing && !existing._disposed) existing.dispose();
+    if (existing && !existing._disposed) {
+      gameLib.removeObject?.(existing);
+      existing.dispose();
+    }
   
-    var waterMaterial = material || this.water.material || new Material(gameLib);
-    if (typeof waterMaterial.ensureProgram !== "function") throw new GameLibError("ProceduralTerrain.createWaterMesh requires a Material.");
+    const waterMaterial = material || this.water.material || this._getWaterMaterial(gameLib);
+    if (typeof waterMaterial.ensureProgram !== "function") {
+      throw new GameLibError("ProceduralTerrain.createWaterMesh requires a Material.");
+    }
   
-    var color = this._getWaterColor();
-    var alpha = color[3] ?? 0.72;
-    var rgba = [color[0] ?? 0.08, color[1] ?? 0.26, color[2] ?? 0.42, alpha];
-    if (alpha < 1) {
-      waterMaterial.transparent = true;
-      waterMaterial.depthWrite = false;
+    const color = this._getWaterColor();
+    const alpha = color[3] ?? 0.78;
+    const rgba = [color[0] ?? 0.08, color[1] ?? 0.26, color[2] ?? 0.42, alpha];
+  
+    if (!material && !this.water.material) {
+      waterMaterial.transparent = alpha < 1;
+      waterMaterial.depthWrite = alpha >= 1;
       waterMaterial.opacity = alpha;
     }
   
-    var size = Math.max(1, this.water.size ?? this.chunkSize * 16);
-    var half = size / 2;
-    var segs = 32;
-    var positions = [], normals = [], uv = [], colors = [], indices = [];
-    for (var gz = 0; gz <= segs; gz++) {
-      for (var gx = 0; gx <= segs; gx++) {
-        var u = gx / segs;
-        var v = gz / segs;
+    const size = Math.max(1, this.water.size ?? this.chunkSize * 16);
+    const segs = 32;
+    const positions = [], normals = [], uv = [], colors = [], indices = [];
+  
+    for (let gz = 0; gz <= segs; gz++) {
+      for (let gx = 0; gx <= segs; gx++) {
+        const u = gx / segs;
+        const v = gz / segs;
         positions.push((u - 0.5) * size, 0, (v - 0.5) * size);
         normals.push(0, 1, 0);
         uv.push(u, v);
         colors.push(rgba[0], rgba[1], rgba[2], rgba[3]);
       }
     }
-    var row = segs + 1;
-    for (var gz = 0; gz < segs; gz++) {
-      for (var gx = 0; gx < segs; gx++) {
-        var i = gz * row + gx;
+  
+    const row = segs + 1;
+    for (let gz = 0; gz < segs; gz++) {
+      for (let gx = 0; gx < segs; gx++) {
+        const i = gz * row + gx;
         indices.push(i, i + row, i + 1, i + 1, i + row, i + row + 1);
       }
     }
   
-    var geometry = { positions, normals, uv, colors, indices };
-    var mesh = new Mesh(gameLib, scene, geometry, waterMaterial);
+    const mesh = new Mesh(gameLib, scene, { positions, normals, uv, colors, indices }, waterMaterial);
     mesh.frustumCulled = false;
     if (mesh.boundingSphere) {
       mesh.boundingSphere.center = { x: 0, y: 0, z: 0 };
       mesh.boundingSphere.radius = 1e7;
     }
+    mesh._spawnedBeforeTerrain = !hasTerrainNow;
     mesh.transform.position.y = this.getWaterLevel();
+  
     mesh.update = camera => {
       if (camera?.transform?.position) {
-        var snap = this.chunkSize;
+        const snap = this.chunkSize;
         mesh.transform.position.x = Math.round(camera.transform.position.x / snap) * snap;
         mesh.transform.position.z = Math.round(camera.transform.position.z / snap) * snap;
       }
     };
-    mesh.onDispose = () => { if (this.waterMeshes.get(gameLib) === mesh) this.waterMeshes.delete(gameLib); };
+    mesh.onDispose = () => {
+      if (this.waterMeshes.get(gameLib) === mesh) this.waterMeshes.delete(gameLib);
+    };
+  
     gameLib.addObject(mesh);
     this.waterMeshes.set(gameLib, mesh);
     return mesh;
@@ -959,55 +1173,56 @@ class ProceduralTerrain {
     if (!this.multiBiome) {
       return [{ name: this.landscape, config: this.biomeRegistry.get(this.landscape) || {}, weight: 1 }];
     }
-    const climate = this.sampleClimate(x, z);
-    const margin = Math.max(0.08, this.biomeBlend);
-    const entries = [];
-    let totalWeight = 0;
-    let closestFallback = null;
-    let closestDist = Infinity;
   
-    for (const [name, config] of this.biomeRegistry.entries()) {
-      if (this.activeBiomes && !this.activeBiomes.includes(name)) continue;
-      if (!config || config.enabled === false) continue;
-      const cond = config.conditions;
-      if (!cond && !this.activeBiomes) continue;
+    // When biomes define minSize/maxSize, resolve via scaled cellular regions
+    if (this._hasBiomeSizeConstraints()) {
+      const globalScale = this.getEffectiveBiomeScale();
+      const baseCellSize = Math.max(48, (0.45 / Math.max(0.0001, this.biomeScale)) * globalScale);
+      const cx = Math.floor(x / baseCellSize);
+      const cz = Math.floor(z / baseCellSize);
   
-      let score = config.weight ?? 1;
-      if (cond) {
-        if (cond.temperature) score *= this._conditionScore(climate.temperature, cond.temperature, cond.blendMargin ?? margin);
-        if (cond.moisture) score *= this._conditionScore(climate.moisture, cond.moisture, cond.blendMargin ?? margin);
-        if (cond.continentalness) score *= this._conditionScore(climate.continentalness, cond.continentalness, cond.blendMargin ?? margin);
-        if (typeof cond.where === "function") {
-          const custom = cond.where(x, z, climate, this.noise);
-          if (custom === false || custom <= 0) score = 0;
-          else if (typeof custom === "number") score *= custom;
-        }
+      const accum = new Map();
+      let totalWeight = 0;
   
-        const dTemp = cond.temperature ? (climate.temperature < cond.temperature[0] ? cond.temperature[0] - climate.temperature : Math.max(0, climate.temperature - cond.temperature[1])) : 0;
-        const dMoist = cond.moisture ? (climate.moisture < cond.moisture[0] ? cond.moisture[0] - climate.moisture : Math.max(0, climate.moisture - cond.moisture[1])) : 0;
-        const dCont = cond.continentalness ? (climate.continentalness < cond.continentalness[0] ? cond.continentalness[0] - climate.continentalness : Math.max(0, climate.continentalness - cond.continentalness[1])) : 0;
-        const dist = dTemp + dMoist + dCont;
-        if (dist < closestDist) {
-          closestDist = dist;
-          closestFallback = { name, config, weight: 1 };
+      for (let dz = -2; dz <= 2; dz++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          const cell = this._resolveBiomeCell(cx + dx, cz + dz, baseCellSize);
+          const dist = Math.hypot(x - cell.seedX, z - cell.seedZ);
+          const blendSpan = Math.max(16, cell.radius * Math.max(0.15, this.biomeBlend * 2));
+          const outerLimit = cell.radius + blendSpan;
+  
+          if (dist >= outerLimit) continue;
+  
+          const w = dist <= cell.radius
+            ? 1
+            : 1 - this._smoothstep(cell.radius, outerLimit, dist);
+  
+          if (w > 0.0001) {
+            const prev = accum.get(cell.name);
+            if (prev) prev.weight += w;
+            else accum.set(cell.name, { name: cell.name, config: cell.config, weight: w });
+            totalWeight += w;
+          }
         }
       }
   
-      if (score > 0.0001) {
-        entries.push({ name, config, weight: score });
-        totalWeight += score;
+      if (totalWeight > 0) {
+        const results = Array.from(accum.values());
+        for (const entry of results) entry.weight /= totalWeight;
+        results.sort((a, b) => b.weight - a.weight);
+        return results;
       }
     }
   
-    if (entries.length === 0 || totalWeight <= 0) {
-      if (closestFallback) return [closestFallback];
+    // Default climate-blended fallback when no size constraints are configured
+    const candidates = this._scoreBiomesAtPoint(x, z);
+    if (candidates.length === 0) {
       const fallback = this.biomeRegistry.get(this.landscape) || { heightShape: "terrain" };
       return [{ name: this.landscape, config: fallback, weight: 1 }];
     }
-  
-    for (const entry of entries) entry.weight /= totalWeight;
-    entries.sort((a, b) => b.weight - a.weight);
-    return entries;
+    let total = 0;
+    for (const c of candidates) total += c.score;
+    return candidates.map(c => ({ name: c.name, config: c.config, weight: c.score / total }));
   }
   getDominantBiome(x, z) {
     return this.getBiomeWeights(x, z)[0];
