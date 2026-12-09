@@ -170,7 +170,9 @@ function updateChunksInWorker(terrain, centerX, centerZ, radius=1) {
   return runWorker(options, chunks)
     .then(generated => {
       for (const chunk of generated) {
-        terrain.chunks.get(chunk.key)?.mesh?.dispose();
+        const prev = terrain.chunks.get(chunk.key);
+        chunk.mesh = prev?.mesh || null;
+        chunk._needsMeshSwap = true;
         terrain.chunks.set(chunk.key, chunk);
         terrain.streamedChunks.set(chunk.key, chunk);
       }
