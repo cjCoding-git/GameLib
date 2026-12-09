@@ -668,7 +668,7 @@ class ProceduralTerrain {
     var row = segments + 1;
     for (var z = 0; z < segments; z++) for (var x = 0; x < segments; x++) {
       var i = z * row + x;
-      indices.push(i, i + 1, i + row, i + 1, i + row + 1, i + row);
+      indices.push(i, i + row, i + 1, i + 1, i + row, i + row + 1);
     }
     var features = [];
     var customRules = this._customSpawnRules();

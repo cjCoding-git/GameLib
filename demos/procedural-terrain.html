@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>GameLib Procedural Terrain Lab</title>
-  <script src="../dist/GameLib.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/cjCoding-git/GameLib@3c30dfa/dist/GameLib.js"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -13,47 +13,68 @@
       --line: #303846;
       --muted: #9da9b8;
       --accent: #73d5b2;
+      --accent-soft: #1d3d3a;
+      --surface: #1b222d;
+      --surface-raised: #222b38;
     }
     * { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; overflow: hidden; }
-    body { margin: 0; background: #0c1016; color: #edf2f7; }
+    body { margin: 0; background: radial-gradient(ellipse at 85% -20%, #1f3b42 0, #101720 44%, #0c1016 78%); color: #edf2f7; }
     main { width: 100%; height: 100%; }
-    aside { width: 100%; height: 100%; padding: 24px clamp(16px, 4vw, 64px); overflow-y: auto; background: var(--panel); }
-    .editor-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; max-width: 1440px; margin: auto; }
-    .editor-header > button { width: auto; flex: 0 0 auto; padding: 9px 24px; }
-    .editor-content { max-width: 1440px; margin: auto; }
-    h1 { margin: 0 0 4px; font-size: 21px; }
-    h2 { margin: 22px 0 10px; font-size: 15px; }
+    aside { width: 100%; height: 100%; padding: 30px clamp(16px, 5vw, 76px) 48px; overflow-y: auto; background: linear-gradient(130deg, #151c26ee, #10151dee); }
+    .editor-header { position: sticky; top: -30px; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 20px; max-width: 1440px; margin: -30px auto 28px; padding: 24px 0 18px; border-bottom: 1px solid #ffffff16; background: #121923f2; backdrop-filter: blur(14px); }
+    .editor-header > button { width: auto; min-width: 156px; flex: 0 0 auto; padding: 11px 24px; box-shadow: 0 8px 24px #43c79b26; }
+    .editor-content { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; max-width: 1440px; margin: auto; align-items: start; }
+    h1 { margin: 0 0 5px; font-size: clamp(24px, 3vw, 34px); letter-spacing: -0.035em; }
+    h2 { margin: 0 0 12px; font-size: 17px; }
     p, .hint { color: var(--muted); }
     p { margin: 4px 0 14px; }
     .hint { font-size: 12px; }
-    fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 10px 0; padding: 14px; border: 1px solid var(--line); border-radius: 8px; }
-    legend { padding: 0 5px; color: var(--accent); font-weight: 650; }
-    label { display: grid; gap: 4px; min-width: 0; color: #c8d1dc; font-size: 12px; }
+    fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 10px 0 0; padding: 12px; border: 1px solid #ffffff12; border-radius: 9px; background: #0d131b6e; }
+    legend { padding: 0 6px; color: var(--accent); font-weight: 700; }
+    label { display: grid; gap: 5px; min-width: 0; color: #c8d1dc; font-size: 12px; }
     label.wide { grid-column: 1 / -1; }
     textarea { min-height: 130px; resize: vertical; font: 12px/1.5 ui-monospace, monospace; }
-    input, select, button { width: 100%; min-height: 34px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: #0d1219; color: inherit; font: inherit; }
+    input, select, button, textarea { width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid #394454; border-radius: 7px; background: #0d1219; color: inherit; font: inherit; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #73d5b255; border-color: var(--accent); }
     input[type="checkbox"] { width: auto; min-height: unset; accent-color: var(--accent); }
     input[type="color"] { padding: 2px; }
     .check { display: flex; align-items: center; gap: 8px; }
-    button { cursor: pointer; border-color: #3b7468; background: #1b5148; font-weight: 650; }
-    button:hover { background: #24685d; }
-    button.secondary { background: #252d38; border-color: var(--line); }
+    button { cursor: pointer; border-color: #3b7468; background: linear-gradient(140deg, #23695b, #174a43); font-weight: 700; transition: filter .15s, transform .15s; }
+    button:hover { filter: brightness(1.16); transform: translateY(-1px); }
+    button.secondary { background: var(--surface-raised); border-color: var(--line); }
     button.danger { width: auto; padding: 4px 9px; background: #4a282b; border-color: #704044; }
-    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
-    #biomeList { display: grid; gap: 8px; }
-    .biome-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 7px; background: #10151c; }
+    .panel { min-width: 0; padding: 20px; border: 1px solid #ffffff13; border-radius: 13px; background: linear-gradient(145deg, #1a222d, #141a23); box-shadow: 0 16px 38px #00000020; }
+    .panel.world-panel { grid-column: 1 / -1; }
+    .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+    .step { display: inline-grid; place-items: center; width: 25px; height: 25px; border: 1px solid #73d5b244; border-radius: 50%; color: var(--accent); background: var(--accent-soft); font-size: 12px; }
+    .actions { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0; }
+    #biomeList { display: grid; gap: 8px; margin-top: 12px; }
+    .biome-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: #10151c; }
     .biome-card strong { display: block; }
     .biome-card small { color: var(--muted); }
+    .biome-card-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .biome-card-actions button { width: auto; min-height: 30px; padding: 4px 9px; font-size: 12px; }
+    .preset-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; max-width: 1440px; margin: 0 auto 18px; padding: 14px 16px; border: 1px solid #73d5b233; border-radius: 10px; background: linear-gradient(100deg, #1d3d3a99, #15222b); }
+    .preset-row p { margin: 3px 0 0; font-size: 12px; }
+    .preset-row button { width: auto; min-width: 140px; }
+    .form-section { margin-top: 15px; padding-top: 13px; border-top: 1px solid #ffffff12; }
+    .form-section h3 { margin: 0 0 5px; font-size: 13px; color: #e2eaf1; }
+    .form-section:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
+    .biome-form-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
+    summary { cursor: pointer; color: #d3e2e6; font-weight: 650; }
+    details { margin-top: 12px; padding: 11px 13px; border: 1px solid #ffffff12; border-radius: 8px; background: #0c121a80; }
+    details[open] > summary { margin-bottom: 10px; color: var(--accent); }
     #stage { display: none; position: fixed; inset: 0; z-index: 5; overflow: hidden; background: #8bb9cf; }
     body.testing #editor { display: none; }
     body.testing #stage { display: block; }
     #renderCanvas { display: block; width: 100vw; height: 100vh; background: #8bb9cf; outline: none; }
-    #overlay { position: absolute; top: 16px; left: 16px; max-width: min(520px, calc(100% - 32px)); padding: 10px 12px; border: 1px solid #ffffff30; border-radius: 7px; background: #0c1016dd; }
+    #overlay { position: absolute; top: 16px; left: 16px; width: min(420px, calc(100% - 32px)); padding: 14px; border: 1px solid #ffffff30; border-radius: 10px; background: #0c1016eF; box-shadow: 0 12px 40px #0008; }
     #overlay button { width: auto; margin: 0 0 8px; padding: 5px 12px; }
     #status { color: var(--accent); }
     #error { color: #ff9a9a; white-space: pre-wrap; }
-    @media (max-width: 640px) { .editor-header { align-items: center; } .editor-header p { max-width: 60vw; } }
+    @media (max-width: 900px) { .editor-content { grid-template-columns: 1fr; } .panel.world-panel { grid-column: auto; } }
+    @media (max-width: 640px) { .editor-header { align-items: flex-start; } .editor-header p { max-width: 60vw; } .editor-header > button { min-width: 120px; padding: 9px 12px; } .panel { padding: 15px; } }
   </style>
 </head>
 <body>
@@ -62,15 +83,28 @@
     <header class="editor-header">
       <div>
         <h1>Procedural Terrain Lab</h1>
-        <p>Configure your world and biomes here. The 3D view starts only when you click Test.</p>
+        <p>Build a world, tune biomes, then explore your changes in first person.</p>
       </div>
       <button id="testWorld" type="button">Test world</button>
     </header>
+    <div class="preset-row">
+      <label>Start with a world preset
+        <select id="worldPreset">
+          <option value="temperate">Temperate starter</option>
+          <option value="highlands">Highland adventure</option>
+          <option value="islands">Island chain</option>
+          <option value="desert">Desert frontier</option>
+        </select>
+        <p id="presetDescription">A ready-to-explore world with woodlands, highlands, and drylands.</p>
+      </label>
+      <button id="loadPreset" type="button" class="secondary">Load preset</button>
+    </div>
     <div class="editor-content">
 
-    <h2>World settings</h2>
+    <section class="panel world-panel">
+    <div class="panel-heading"><h2>World settings</h2><span class="step">01</span></div>
     <fieldset>
-      <legend>Generation</legend>
+      <legend>World scale and shape</legend>
       <label>Seed<input id="seed" type="number" value="17" step="1"></label>
       <label>Base landscape
         <select id="landscape">
@@ -88,22 +122,26 @@
       <label>Octaves<input id="octaves" type="number" value="5" min="1" max="10" step="1"></label>
       <label>Chunk size<input id="chunkSize" type="number" value="32" min="8" max="256" step="8"></label>
       <label>Mesh segments<input id="segments" type="number" value="32" min="4" max="128" step="4"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Streaming and LOD</legend>
       <label>Stream radius (chunks)<input id="radius" type="number" value="2" min="1" max="6" step="1"></label>
-      <label>Biome scale<input id="biomeScale" type="number" value="0.0022" min="0.0001" step="0.0005"></label>
-      <label>Biome blend<input id="biomeBlend" type="number" value="0.14" min="0.01" max="0.5" step="0.01"></label>
-      <label>Water level<input id="waterLevel" type="number" value="-1.5" step="0.5"></label>
-      <label>Water plane size<input id="waterSize" type="number" value="8192" min="1" step="128"></label>
       <label>LOD segments (JSON)<input id="lodSegments" type="text" value="[64,32,16,8]"></label>
       <label>LOD distances (JSON)<input id="lodDistances" type="text" value="[48,96,192]"></label>
       <label>Terrain prop scale<input id="spawnScale" type="number" value="1" min="0.01" step="0.1"></label>
       <label>Tree density<input id="treeDensity" type="number" value="1" min="0" max="1" step="0.05"></label>
-      <label class="wide">Noise mode
-        <select id="noiseMode"><option value="fbm">FBM</option><option value="ridged">Ridged</option><option value="terraced">Terraced</option></select>
-      </label>
+    </fieldset>
+    <fieldset>
+      <legend>Biome distribution</legend>
+      <label>Biome scale<input id="biomeScale" type="number" value="0.0022" min="0.0001" step="0.0005"></label>
+      <label>Biome blend<input id="biomeBlend" type="number" value="0.14" min="0.01" max="0.5" step="0.01"></label>
       <label class="check"><input id="multiBiome" type="checkbox" checked> Blend registered biomes</label>
-      <label class="check"><input id="terracing" type="checkbox"> Enable terracing</label>
-      <label>Terrace step (height units)<input id="terraceStep" type="number" value="1" min="0.001" step="0.25"></label>
-      <label>Terrace strength<input id="terraceStrength" type="number" value="0.75" min="0" max="1" step="0.05"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Terrain shaping</legend>
+      <label class="wide">Noise mode
+        <select id="noiseMode"><option value="fbm">FBM</option><option value="ridged">Ridged</option></select>
+      </label>
       <label class="check"><input id="smoothing" type="checkbox" checked> Smooth terrain</label>
       <label class="check"><input id="flatAreaRemoval" type="checkbox" checked> Add subtle surface detail</label>
       <label class="check"><input id="domainWarp" type="checkbox"> Enable domain warp</label>
@@ -112,8 +150,15 @@
       <label>Warp frequency<input id="warpFrequency" type="number" value="0.5" min="0.001" step="0.05"></label>
       <label>Basin threshold<input id="basinThreshold" type="number" value="0.42" min="0" max="1" step="0.01"></label>
       <label>Basin falloff<input id="basinFalloff" type="number" value="0.2" min="0.001" max="1" step="0.01"></label>
+    </fieldset>
+    <fieldset>
+      <legend>Water and surface palette</legend>
+      <label>Water level<input id="waterLevel" type="number" value="-1.5" step="0.5"></label>
+      <label>Water plane size<input id="waterSize" type="number" value="8192" min="1" step="128"></label>
       <label class="check"><input id="waterEnabled" type="checkbox" checked> Show water plane</label>
       <label>Water color<input id="waterColor" type="color" value="#14426b"></label>
+      <label>Deep water color<input id="waterDepthColor" type="color" value="#061f35"></label>
+      <label>Depth color range<input id="waterDepthRange" type="number" value="2" min="0.001" step="0.25"></label>
       <label>Water threshold<input id="thresholdWater" type="number" value="-1.5" step="0.5"></label>
       <label>Sand threshold<input id="thresholdSand" type="number" value="0" step="0.5"></label>
       <label>Rock threshold<input id="thresholdRock" type="number" value="3.36" step="0.5"></label>
@@ -122,18 +167,28 @@
       <label>Base sand color<input id="baseSandColor" type="color" value="#b89e66"></label>
       <label>Base rock color<input id="baseRockColor" type="color" value="#615c57"></label>
       <label>Base snow color<input id="baseSnowColor" type="color" value="#e0e8ef"></label>
+      <label>Slope rock start (degrees)<input id="slopeRockStart" type="number" value="35" min="0" max="89" step="1"></label>
+      <label>Slope rock end (degrees)<input id="slopeRockEnd" type="number" value="55" min="1" max="90" step="1"></label>
     </fieldset>
 
     <details>
-      <summary>Advanced world options (JSON)</summary>
-      <p class="hint">Overrides or supply any supported ProceduralTerrain constructor property, including biomes, LOD settings, water, palettes, thresholds, spawn rules, featureGeneratorSource, heightFnSource, domainWarp, terrace and macroBasin. Function source strings must contain a JavaScript function expression. JSON is validated before testing.</p>
+      <summary>Advanced: all terrain generator options</summary>
+      <p class="hint">Use the generator's constructor option names as JSON. This exposes advanced values such as activeBiomes, water depth color/range, detailed macro basins, custom materials, spawn rules/locations, and function sources. Values here override the visible controls. Function source values must be valid JavaScript function expressions.</p>
       <label class="wide">World options<textarea id="worldOptions" spellcheck="false">{}</textarea></label>
     </details>
+    <fieldset>
+      <legend>Selected base biome: <span id="baseBiomeLabel">terrain</span></legend>
+      <label class="check"><input id="baseTerracing" type="checkbox"> Enable terracing for base biome</label>
+      <label>Terrace step<input id="baseTerraceStep" type="number" value="1" min="0.001" step="0.25"></label>
+      <label>Terrace strength<input id="baseTerraceStrength" type="number" value="0.75" min="0" max="1" step="0.05"></label>
+    </fieldset>
+    </section>
 
-    <h2>Add biome</h2>
+    <section class="panel">
+    <div class="panel-heading"><div><h2>Biome editor</h2><p class="hint">Add climate regions, then edit each region from the list.</p></div><span class="step">02</span></div>
     <fieldset>
       <legend>Biome definition</legend>
-      <label>Biome name<input id="biomeName" type="text" value="alpine" maxlength="24"></label>
+      <label>Biome name<input id="biomeName" type="text" value="alpine" maxlength="24" placeholder="e.g. alpine"></label>
       <label>Height shape
         <select id="biomeShape">
           <option value="terrain">Terrain</option>
@@ -148,26 +203,45 @@
       <label>Biome octaves<input id="biomeOctaves" type="number" value="5" min="1" max="10" step="1"></label>
       <label>Biome weight<input id="biomeWeight" type="number" value="1" min="0.01" step="0.1"></label>
       <label>Biome water level<input id="biomeWater" type="number" value="-1.5" step="0.5"></label>
+      <label>Biome blend margin<input id="biomeBlendMargin" type="number" value="0.14" min="0.01" max="1" step="0.01"></label>
+      <label>Slope-to-rock threshold<input id="biomeSlopeRock" type="number" value="35" min="0" max="89" step="1"></label>
       <label>Prop density<input id="propDensity" type="number" value="0.45" min="0" max="1" step="0.05"></label>
+      <label>Prop style / prototype type<input id="propStyle" type="text" value="tree"></label>
+      <label class="check"><input id="biomeTerracing" type="checkbox"> Enable biome terracing</label>
+      <label>Terrace step<input id="biomeTerraceStep" type="number" value="1" min="0.001" step="0.25"></label>
+      <label>Terrace strength<input id="biomeTerraceStrength" type="number" value="0.75" min="0" max="1" step="0.05"></label>
       <label>Temperature min<input id="tempMin" type="number" value="0" min="0" max="1" step="0.05"></label>
       <label>Temperature max<input id="tempMax" type="number" value="0.55" min="0" max="1" step="0.05"></label>
       <label>Moisture min<input id="moistureMin" type="number" value="0.2" min="0" max="1" step="0.05"></label>
       <label>Moisture max<input id="moistureMax" type="number" value="0.85" min="0" max="1" step="0.05"></label>
       <label>Continentalness min<input id="continentMin" type="number" value="0.15" min="0" max="1" step="0.05"></label>
       <label>Continentalness max<input id="continentMax" type="number" value="1" min="0" max="1" step="0.05"></label>
+      <label>Biome water tint<input id="biomeWaterColor" type="color" value="#14426b"></label>
+      <label>Biome sand tint<input id="biomeSandColor" type="color" value="#b89e66"></label>
       <label>Grass tint<input id="grassColor" type="color" value="#719b4d"></label>
       <label>Rock tint<input id="rockColor" type="color" value="#8c8173"></label>
+      <label>Biome snow tint<input id="biomeSnowColor" type="color" value="#e0e8ef"></label>
+      <label>Biome water threshold<input id="biomeThresholdWater" type="number" value="-1.5" step="0.5"></label>
+      <label>Biome sand threshold<input id="biomeThresholdSand" type="number" value="0" step="0.5"></label>
+      <label>Biome rock threshold<input id="biomeThresholdRock" type="number" value="3.36" step="0.5"></label>
+      <label>Biome snow threshold<input id="biomeThresholdSnow" type="number" value="5.2" step="0.5"></label>
       <label class="check"><input id="props" type="checkbox"> Place scattered trees</label>
       <label class="wide">Biome notes <span class="hint">Climate ranges are 0–1; use overlapping ranges to blend borders.</span></label>
     </fieldset>
     <details>
-      <summary>Advanced biome options (JSON)</summary>
+      <summary>Advanced: all per-biome options</summary>
       <p class="hint">These properties are merged with the form. Use this for any registerBiome option, such as per-biome thresholds, water color/level, slope rules, terracing, domain warp, spawns, heightFnSource and conditions.whereSource. Function source strings must contain a JavaScript function expression.</p>
       <label class="wide">Biome options<textarea id="biomeOptions" spellcheck="false">{}</textarea></label>
     </details>
-    <button id="addBiome" type="button">Add biome to world</button>
+    <div class="biome-form-actions">
+      <button id="saveBiome" type="button">Add biome</button>
+      <button id="cancelBiomeEdit" type="button" class="secondary" hidden>Cancel edit</button>
+    </div>
     <div id="biomeList" aria-live="polite"></div>
+    </section>
 
+    <section class="panel">
+    <div class="panel-heading"><h2>First-person controller</h2><span class="step">03</span></div>
     <details>
       <summary>First-person controller settings</summary>
       <p class="hint">Controller options JSON can override any supported FirstPersonCameraControl option.</p>
@@ -186,15 +260,24 @@
     </details>
     <div id="status" role="status">Initializing…</div>
     <div id="error" role="alert"></div>
+    </section>
     </div>
   </aside>
   <section id="stage">
     <canvas id="renderCanvas" tabindex="0"></canvas>
     <div id="overlay">
       <button id="editWorld" type="button" class="secondary">Back to editor</button>
-      <div>WASD to move · mouse to look · Shift sprint · Space/Ctrl fly</div>
-      <span id="position">position pending</span><br>
-      <span id="chunkStatus">Waiting for terrain…</span>
+      <details>
+        <summary>Find a biome and teleport</summary>
+        <label>Destination biome<select id="teleportBiome"></select></label>
+        <label>Search radius<input id="teleportRadius" type="number" value="2400" min="96" step="500"></label>
+        <label>Search step<input id="teleportStep" type="number" value="96" min="16" step="16"></label>
+        <button id="teleportBiomeButton" type="button">Find and teleport</button>
+        <p id="teleportStatus" class="hint">Searches outward from your current location.</p>
+      </details>
+      <div class="hint">WASD move · mouse look · Shift sprint · Space/Ctrl fly</div>
+      <div><span id="position">position pending</span></div>
+      <div id="chunkStatus" class="hint">Waiting for terrain…</div>
     </div>
   </section>
 </main>
@@ -206,6 +289,46 @@
   const scene = "init";
   const inputKeys = GameLibCore.InputManager.KEYS;
   const addedBiomes = [];
+  const builtInBiomes = ["terrain", "mountains", "hills", "plains", "desert", "archipelago"];
+  const presets = {
+    temperate: {
+      description: "A balanced starter with woodlands, highlands, and warm drylands.",
+      fields: { seed: 17, landscape: "terrain", terrainScale: 1, scale: 0.05, heightScale: 8, octaves: 5, chunkSize: 32, segments: 32, radius: 2, biomeScale: 0.0022, biomeBlend: 0.14, waterLevel: -1.5, waterSize: 8192, lodSegments: "[64,32,16,8]", lodDistances: "[48,96,192]", spawnScale: 1, treeDensity: 0.65, noiseMode: "fbm", terraceStep: 1, terraceStrength: 0.75, warpAmplitude: 1, warpFrequency: 0.5, basinThreshold: 0.42, basinFalloff: 0.2, thresholdWater: -1.5, thresholdSand: 0, thresholdRock: 3.36, thresholdSnow: 5.2 },
+      checks: { multiBiome: true, smoothing: true, flatAreaRemoval: true, domainWarp: false, macroBasin: false, waterEnabled: true, baseTerracing: false },
+      biomes: [
+        { name: "woodlands", config: { heightShape: "hills", heightScale: 7, scale: 0.045, octaves: 5, weight: 1, waterLevel: -1.5, conditions: { temperature: [0.2, 0.8], moisture: [0.42, 1], continentalness: [0.12, 1] }, palette: { grass: [0.31, 0.51, 0.22, 1], rock: [0.38, 0.37, 0.31, 1] }, propDensity: 0.65, propStyle: "tree", terrace: false } },
+        { name: "highlands", config: { heightShape: "mountains", heightScale: 13, scale: 0.04, octaves: 6, weight: 1, waterLevel: -1.5, conditions: { temperature: [0, 0.52], moisture: [0.18, 0.95], continentalness: [0.25, 1] }, palette: { grass: [0.42, 0.48, 0.32, 1], rock: [0.55, 0.51, 0.46, 1], snow: [0.9, 0.92, 0.95, 1] }, propDensity: 0.08, propStyle: "tree", terrace: { step: 2.5, strength: 0.55 } } },
+        { name: "drylands", config: { heightShape: "desert", heightScale: 6, scale: 0.035, octaves: 4, weight: 1, waterLevel: -1.5, conditions: { temperature: [0.5, 1], moisture: [0, 0.48], continentalness: [0.08, 1] }, palette: { grass: [0.66, 0.51, 0.29, 1], sand: [0.78, 0.66, 0.45, 1], rock: [0.48, 0.4, 0.34, 1] }, propDensity: 0, propStyle: "cactus", terrace: false } }
+      ]
+    },
+    highlands: {
+      description: "Tall ridges, crisp peaks, and gently terraced alpine shelves.",
+      fields: { seed: 42, landscape: "mountains", terrainScale: 1.6, scale: 0.035, heightScale: 13, octaves: 6, chunkSize: 40, segments: 40, radius: 2, biomeScale: 0.0018, biomeBlend: 0.1, waterLevel: -2, waterSize: 8192, lodSegments: "[80,40,20,10]", lodDistances: "[60,120,240]", spawnScale: 0.8, treeDensity: 0.25, noiseMode: "ridged", terraceStep: 2, terraceStrength: 0.6, warpAmplitude: 1.2, warpFrequency: 0.35, basinThreshold: 0.42, basinFalloff: 0.2, thresholdWater: -2, thresholdSand: 0, thresholdRock: 8, thresholdSnow: 13 },
+      checks: { multiBiome: true, smoothing: true, flatAreaRemoval: true, domainWarp: true, macroBasin: false, waterEnabled: true, baseTerracing: true },
+      biomes: [
+        { name: "alpine", config: { heightShape: "mountains", heightScale: 15, scale: 0.034, octaves: 6, weight: 1.2, conditions: { temperature: [0, 0.48], moisture: [0.2, 1], continentalness: [0.2, 1] }, palette: { grass: [0.39, 0.49, 0.36, 1], rock: [0.58, 0.57, 0.55, 1], snow: [0.91, 0.94, 0.97, 1] }, propDensity: 0.05, propStyle: "pine", terrace: { step: 2, strength: 0.65 } } },
+        { name: "foothills", config: { heightShape: "hills", heightScale: 8, scale: 0.05, octaves: 5, conditions: { temperature: [0.25, 0.85], moisture: [0.3, 1], continentalness: [0.05, 0.85] }, palette: { grass: [0.34, 0.52, 0.25, 1] }, propDensity: 0.5, propStyle: "tree", terrace: false } }
+      ]
+    },
+    islands: {
+      description: "An ocean-dominant archipelago with varied shores and scattered islands.",
+      fields: { seed: 121, landscape: "archipelago", terrainScale: 1.25, scale: 0.045, heightScale: 8, octaves: 5, chunkSize: 32, segments: 32, radius: 2, biomeScale: 0.0028, biomeBlend: 0.18, waterLevel: 0, waterSize: 8192, lodSegments: "[64,32,16,8]", lodDistances: "[48,96,192]", spawnScale: 1, treeDensity: 0.35, noiseMode: "fbm", terraceStep: 1.5, terraceStrength: 0.6, warpAmplitude: 1, warpFrequency: 0.5, basinThreshold: 0.4, basinFalloff: 0.18, thresholdWater: 0, thresholdSand: 0.8, thresholdRock: 4, thresholdSnow: 8 },
+      checks: { multiBiome: true, smoothing: true, flatAreaRemoval: true, domainWarp: false, macroBasin: true, waterEnabled: true, baseTerracing: false },
+      biomes: [
+        { name: "coast", config: { heightShape: "plains", heightScale: 4, scale: 0.055, conditions: { temperature: [0.25, 0.85], moisture: [0.5, 1], continentalness: [0, 0.72] }, waterLevel: 0, palette: { grass: [0.35, 0.61, 0.4, 1], sand: [0.83, 0.76, 0.55, 1] }, terrace: { step: 0.8, strength: 0.3 } } },
+        { name: "volcanic-isles", config: { heightShape: "mountains", heightScale: 11, scale: 0.05, conditions: { temperature: [0.38, 1], moisture: [0, 0.65], continentalness: [0.32, 1] }, palette: { grass: [0.29, 0.34, 0.27, 1], rock: [0.3, 0.28, 0.27, 1] }, terrace: false } }
+      ]
+    },
+    desert: {
+      description: "Broad warm dunes, sparse growth, and rocky desert mesas.",
+      fields: { seed: 303, landscape: "desert", terrainScale: 1.35, scale: 0.025, heightScale: 8, octaves: 5, chunkSize: 36, segments: 36, radius: 2, biomeScale: 0.002, biomeBlend: 0.12, waterLevel: -3, waterSize: 8192, lodSegments: "[72,36,18,9]", lodDistances: "[54,108,216]", spawnScale: 0.8, treeDensity: 0.05, noiseMode: "fbm", terraceStep: 1.5, terraceStrength: 0.65, warpAmplitude: 1.4, warpFrequency: 0.3, basinThreshold: 0.42, basinFalloff: 0.2, thresholdWater: -3, thresholdSand: 0, thresholdRock: 4.2, thresholdSnow: 12 },
+      checks: { multiBiome: true, smoothing: true, flatAreaRemoval: true, domainWarp: true, macroBasin: false, waterEnabled: true, baseTerracing: false },
+      biomes: [
+        { name: "dunes", config: { heightShape: "desert", heightScale: 7, scale: 0.024, conditions: { temperature: [0.52, 1], moisture: [0, 0.42], continentalness: [0.12, 1] }, palette: { grass: [0.69, 0.54, 0.34, 1], sand: [0.82, 0.7, 0.48, 1] }, propDensity: 0, terrace: false } },
+        { name: "mesa", config: { heightShape: "mountains", heightScale: 10, scale: 0.04, conditions: { temperature: [0.45, 1], moisture: [0, 0.7], continentalness: [0.55, 1] }, palette: { grass: [0.48, 0.34, 0.25, 1], rock: [0.57, 0.39, 0.29, 1] }, terrace: { step: 2.5, strength: 0.85 } } }
+      ]
+    }
+  };
   let engine;
   let terrain;
   let camera;
@@ -216,6 +339,7 @@
   let requestedCenter = "";
   let streamGeneration = 0;
   let followFrame = 0;
+  let editingBiomeName = null;
 
   function initializeRuntime() {
     if (engine) return;
@@ -259,6 +383,154 @@
     const raw = value.replace("#", "");
     return [0, 2, 4].map(offset => parseInt(raw.slice(offset, offset + 2), 16) / 255).concat(1);
   }
+  function colorHex(value) {
+    if (!Array.isArray(value) || value.length < 3) return "#719b4d";
+    return `#${value.slice(0, 3).map(channel => Math.round(Math.max(0, Math.min(1, channel)) * 255).toString(16).padStart(2, "0")).join("")}`;
+  }
+  function setFormValues(values) {
+    for (const [id, value] of Object.entries(values)) {
+      const element = $(id);
+      if (element) element.value = value;
+    }
+  }
+  function setCheckValues(values) {
+    for (const [id, checked] of Object.entries(values)) {
+      const element = $(id);
+      if (element) element.checked = Boolean(checked);
+    }
+  }
+  function loadPreset(name = $("worldPreset").value) {
+    const preset = presets[name];
+    if (!preset) throw new Error(`Unknown world preset "${name}".`);
+    setFormValues({
+      waterDepthColor: "#061f35",
+      waterDepthRange: 2,
+      baseGrassColor: "#3d7a33",
+      baseSandColor: "#b89e66",
+      baseRockColor: "#615c57",
+      baseSnowColor: "#e0e8ef",
+      baseTerraceStep: 1,
+      baseTerraceStrength: 0.75
+    });
+    setFormValues(preset.fields);
+    setCheckValues(preset.checks);
+    $("worldOptions").value = "{}";
+    $("biomeOptions").value = "{}";
+    addedBiomes.splice(0, addedBiomes.length, ...preset.biomes.map(biome => ({
+      name: biome.name,
+      config: JSON.parse(JSON.stringify(biome.config))
+    })));
+    editingBiomeName = null;
+    resetBiomeForm();
+    $("presetDescription").textContent = preset.description;
+    $("baseBiomeLabel").textContent = $("landscape").value;
+    renderBiomes();
+    $("error").textContent = "";
+    $("status").textContent = `Loaded ${$("worldPreset").selectedOptions[0].textContent}. Review settings or test the world.`;
+  }
+  function biomeAdvancedOptions(config) {
+    const advanced = { ...config };
+    for (const key of ["heightShape", "heightScale", "scale", "octaves", "weight", "waterLevel", "terrace", "palette", "elevationThresholds", "slopeRockThreshold", "propDensity", "propStyle", "conditions"]) {
+      delete advanced[key];
+    }
+    if (config.conditions) {
+      const otherConditions = { ...config.conditions };
+      delete otherConditions.temperature;
+      delete otherConditions.moisture;
+      delete otherConditions.continentalness;
+      delete otherConditions.blendMargin;
+      if (typeof otherConditions.where === "function") {
+        otherConditions.whereSource = otherConditions.where.toString();
+        delete otherConditions.where;
+      }
+      if (Object.keys(otherConditions).length) advanced.conditions = otherConditions;
+    }
+    return advanced;
+  }
+  function resetBiomeForm() {
+    editingBiomeName = null;
+    $("biomeName").disabled = false;
+    $("biomeName").value = "";
+    $("biomeShape").value = "terrain";
+    $("biomeHeight").value = "8";
+    $("biomeNoiseScale").value = $("scale").value;
+    $("biomeOctaves").value = $("octaves").value;
+    $("biomeWeight").value = "1";
+    $("biomeWater").value = $("waterLevel").value;
+    $("biomeBlendMargin").value = $("biomeBlend").value;
+    $("biomeSlopeRock").value = "35";
+    $("propDensity").value = "0.45";
+    $("propStyle").value = "tree";
+    $("biomeTerracing").checked = false;
+    $("biomeTerraceStep").value = "1";
+    $("biomeTerraceStrength").value = "0.75";
+    $("tempMin").value = "0";
+    $("tempMax").value = "1";
+    $("moistureMin").value = "0";
+    $("moistureMax").value = "1";
+    $("continentMin").value = "0";
+    $("continentMax").value = "1";
+    $("grassColor").value = "#719b4d";
+    $("rockColor").value = "#8c8173";
+    $("biomeWaterColor").value = $("waterColor").value;
+    $("biomeSandColor").value = $("baseSandColor").value;
+    $("biomeSnowColor").value = $("baseSnowColor").value;
+    $("biomeThresholdWater").value = $("thresholdWater").value;
+    $("biomeThresholdSand").value = $("thresholdSand").value;
+    $("biomeThresholdRock").value = $("thresholdRock").value;
+    $("biomeThresholdSnow").value = $("thresholdSnow").value;
+    $("props").checked = false;
+    $("biomeOptions").value = "{}";
+    $("saveBiome").textContent = "Add biome";
+    $("cancelBiomeEdit").hidden = true;
+  }
+  function editBiome(name) {
+    const biome = addedBiomes.find(item => item.name === name);
+    if (!biome) return;
+    const config = biome.config;
+    const conditions = config.conditions || {};
+    const palette = config.palette || {};
+    editingBiomeName = name;
+    $("biomeName").disabled = true;
+    setFormValues({
+      biomeName: name,
+      biomeShape: config.heightShape || "terrain",
+      biomeHeight: config.heightScale ?? number("heightScale"),
+      biomeNoiseScale: config.scale ?? number("scale"),
+      biomeOctaves: config.octaves ?? number("octaves"),
+      biomeWeight: config.weight ?? 1,
+      biomeWater: config.waterLevel ?? number("waterLevel"),
+      biomeBlendMargin: conditions.blendMargin ?? number("biomeBlend"),
+      biomeSlopeRock: config.slopeRockThreshold ?? 35,
+      propDensity: config.propDensity ?? 0,
+      propStyle: config.propStyle || "tree",
+      tempMin: conditions.temperature?.[0] ?? 0,
+      tempMax: conditions.temperature?.[1] ?? 1,
+      moistureMin: conditions.moisture?.[0] ?? 0,
+      moistureMax: conditions.moisture?.[1] ?? 1,
+      continentMin: conditions.continentalness?.[0] ?? 0,
+      continentMax: conditions.continentalness?.[1] ?? 1,
+      grassColor: colorHex(palette.grass),
+      rockColor: colorHex(palette.rock),
+      biomeWaterColor: colorHex(palette.water),
+      biomeSandColor: colorHex(palette.sand),
+      biomeSnowColor: colorHex(palette.snow),
+      biomeThresholdWater: config.elevationThresholds?.water ?? number("thresholdWater"),
+      biomeThresholdSand: config.elevationThresholds?.sand ?? number("thresholdSand"),
+      biomeThresholdRock: config.elevationThresholds?.rock ?? number("thresholdRock"),
+      biomeThresholdSnow: config.elevationThresholds?.snow ?? number("thresholdSnow")
+    });
+    const terrace = config.terrace;
+    $("biomeTerracing").checked = Boolean(terrace);
+    $("biomeTerraceStep").value = typeof terrace === "object" ? terrace.step ?? 1 : 1;
+    $("biomeTerraceStrength").value = typeof terrace === "object" ? terrace.strength ?? 1 : 0.75;
+    $("props").checked = Number(config.propDensity) > 0;
+    $("biomeOptions").value = JSON.stringify(biomeAdvancedOptions(config), null, 2);
+    $("saveBiome").textContent = "Save biome";
+    $("cancelBiomeEdit").hidden = false;
+    $("biomeName").focus();
+    $("status").textContent = `Editing "${name}". Save your changes, then test the world to apply them.`;
+  }
   function readJSON(id, label) {
     let value;
     try { value = JSON.parse($(id).value); }
@@ -285,9 +557,10 @@
   }
   function readWorldOptions() {
     const scale = number("terrainScale");
+    const landscape = $("landscape").value;
     const terrainSettings = {
       seed: number("seed"),
-      landscape: $("landscape").value,
+      landscape,
       terrainScale: scale,
       scale: number("scale"),
       heightScale: number("heightScale"),
@@ -297,12 +570,23 @@
       biomeScale: number("biomeScale") / scale,
       biomeBlend: number("biomeBlend"),
       waterLevel: number("waterLevel"),
-      water: { enabled: $("waterEnabled").checked, level: number("waterLevel"), size: number("waterSize"), color: hexColor($("waterColor").value) },
+      water: {
+        enabled: $("waterEnabled").checked,
+        level: number("waterLevel"),
+        size: number("waterSize"),
+        color: hexColor($("waterColor").value),
+        depthColor: hexColor($("waterDepthColor").value),
+        depthRange: number("waterDepthRange")
+      },
       noiseMode: $("noiseMode").value,
       multiBiome: $("multiBiome").checked,
-      terrace: $("terracing").checked || $("noiseMode").value === "terraced"
-        ? { step: number("terraceStep"), strength: number("terraceStrength") }
-        : false,
+      biomes: {
+        [landscape]: {
+          terrace: $("baseTerracing").checked
+            ? { step: number("baseTerraceStep"), strength: number("baseTerraceStrength") }
+            : false
+        }
+      },
       smoothing: $("smoothing").checked,
       flatAreaRemoval: $("flatAreaRemoval").checked,
       domainWarp: $("domainWarp").checked ? { amplitude: number("warpAmplitude"), frequency: number("warpFrequency") } : false,
@@ -321,7 +605,9 @@
         grass: hexColor($("baseGrassColor").value),
         sand: hexColor($("baseSandColor").value),
         rock: hexColor($("baseRockColor").value),
-        snow: hexColor($("baseSnowColor").value)
+        snow: hexColor($("baseSnowColor").value),
+        slopeRockStart: number("slopeRockStart"),
+        slopeRockEnd: number("slopeRockEnd")
       },
       lodSegments: readJSON("lodSegments", "LOD segments"),
       lodDistances: readJSON("lodDistances", "LOD distances")
@@ -330,7 +616,17 @@
     if (!advanced || Array.isArray(advanced) || typeof advanced !== "object") {
       throw new Error("Advanced world options must be a JSON object.");
     }
-    const options = { ...terrainSettings, ...advanced };
+    if (Object.hasOwn(advanced, "terrace")) {
+      throw new Error("Terracing is configured per biome. Use biomes.<name>.terrace in Advanced world options.");
+    }
+    if (advanced.noiseMode === "terraced" || advanced.terrainMode === "terraced") {
+      throw new Error("Terracing is configured per biome; use biomes.<name>.terrace instead of a terraced noise mode.");
+    }
+    const options = {
+      ...terrainSettings,
+      ...advanced,
+      biomes: { ...terrainSettings.biomes, ...(advanced.biomes || {}) }
+    };
     if (!Array.isArray(options.lodSegments) || !options.lodSegments.length ||
         options.lodSegments.some(value => !Number.isInteger(value) || value < 1)) {
       throw new Error("LOD segments must be a JSON array of positive integers.");
@@ -388,23 +684,27 @@
       terrain.registerBiome(biome.name, config);
     }
     if (options.multiBiome && options.activeBiomes == null) {
-      terrain.activeBiomes = [options.landscape, ...addedBiomes.map(biome => biome.name)];
+      terrain.activeBiomes = [...new Set([options.landscape, ...Object.keys(options.biomes || {}), ...addedBiomes.map(biome => biome.name)])];
     }
+    refreshTeleportOptions();
     controls.configure(readControllerOptions());
     controls.setTerrain(terrain);
     const position = camera.transform.position;
-    position.y = terrain.getHeight(position.x, position.z) + 10;
-    $("status").textContent = "Terrain configured. Generating nearby chunks in a web worker…";
+    const groundHeight = terrain.getHeight(position.x, position.z);
+    const waterHeight = terrain.water?.enabled ? terrain.getWaterLevel() + 0.4 : -Infinity;
+    position.y = Math.max(groundHeight, waterHeight) + controls.eyeHeight;
+    controls.setPitch(-0.28);
+    $("status").textContent = `Terrain ready at ${position.x.toFixed(0)}, ${position.z.toFixed(0)}. Generating nearby chunks in a web worker…`;
     $("error").textContent = "";
     updateStream(true);
   }
   function addBiome() {
-    const name = $("biomeName").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
+    const name = editingBiomeName || $("biomeName").value.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "-");
     if (!name) throw new Error("Enter a biome name.");
-    if (["terrain", "mountains", "hills", "plains", "desert", "archipelago"].includes(name)) {
+    if (builtInBiomes.includes(name)) {
       throw new Error("Choose a custom name; built-in biome names are reserved.");
     }
-    if (addedBiomes.some(biome => biome.name === name)) throw new Error(`Biome "${name}" already exists.`);
+    if (!editingBiomeName && addedBiomes.some(biome => biome.name === name)) throw new Error(`Biome "${name}" already exists.`);
     const config = {
       heightShape: $("biomeShape").value,
       heightScale: number("biomeHeight"),
@@ -412,34 +712,52 @@
       octaves: number("biomeOctaves"),
       weight: number("biomeWeight"),
       waterLevel: number("biomeWater"),
+      terrace: $("biomeTerracing").checked
+        ? { step: number("biomeTerraceStep"), strength: number("biomeTerraceStrength") }
+        : false,
       conditions: {
         temperature: [number("tempMin"), number("tempMax")],
         moisture: [number("moistureMin"), number("moistureMax")],
-        continentalness: [number("continentMin"), number("continentMax")]
+        continentalness: [number("continentMin"), number("continentMax")],
+        blendMargin: number("biomeBlendMargin")
       },
       palette: {
+        water: hexColor($("biomeWaterColor").value),
+        sand: hexColor($("biomeSandColor").value),
         grass: hexColor($("grassColor").value),
-        rock: hexColor($("rockColor").value)
+        rock: hexColor($("rockColor").value),
+        snow: hexColor($("biomeSnowColor").value)
       },
+      elevationThresholds: {
+        water: number("biomeThresholdWater"),
+        sand: number("biomeThresholdSand"),
+        rock: number("biomeThresholdRock"),
+        snow: number("biomeThresholdSnow")
+      },
+      slopeRockThreshold: number("biomeSlopeRock"),
       propDensity: $("props").checked ? number("propDensity") : 0,
-      propStyle: "tree"
+      propStyle: $("propStyle").value.trim() || "tree"
     };
     const advanced = readJSON("biomeOptions", "Advanced biome options");
     if (!advanced || Array.isArray(advanced) || typeof advanced !== "object") {
       throw new Error("Advanced biome options must be a JSON object.");
     }
     Object.assign(config, advanced);
+    if (advanced.conditions) config.conditions = { ...config.conditions, ...advanced.conditions };
     for (const [minimum, maximum] of [["tempMin", "tempMax"], ["moistureMin", "moistureMax"], ["continentMin", "continentMax"]]) {
       if (number(minimum) > number(maximum)) throw new Error(`${minimum} must not exceed ${maximum}.`);
     }
-    addedBiomes.push({ name, config });
+    const existingIndex = addedBiomes.findIndex(biome => biome.name === name);
+    if (existingIndex >= 0) addedBiomes[existingIndex] = { name, config };
+    else addedBiomes.push({ name, config });
     renderBiomes();
-    $("biomeName").value = "";
-    $("status").textContent = `Added "${name}". It will be registered when you test the world.`;
+    resetBiomeForm();
+    $("status").textContent = `${existingIndex >= 0 ? "Saved" : "Added"} "${name}". Test the world to apply it.`;
   }
   function renderBiomes() {
     const list = $("biomeList");
     list.replaceChildren();
+    refreshTeleportOptions();
     if (!addedBiomes.length) {
       const empty = document.createElement("p");
       empty.className = "hint";
@@ -458,6 +776,14 @@
       detail.textContent = `${biome.config.heightShape || "terrain"}${temperature ? ` · temp ${temperature.join("–")}` : ""}`;
       text.append(name, detail);
       const remove = document.createElement("button");
+      const actions = document.createElement("div");
+      actions.className = "biome-card-actions";
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "secondary";
+      edit.textContent = "Edit";
+      edit.setAttribute("aria-label", `Edit ${biome.name}`);
+      edit.addEventListener("click", () => editBiome(biome.name));
       remove.type = "button";
       remove.className = "danger";
       remove.textContent = "Remove";
@@ -465,11 +791,88 @@
       remove.addEventListener("click", () => {
         const index = addedBiomes.findIndex(item => item.name === biome.name);
         if (index >= 0) addedBiomes.splice(index, 1);
+        if (editingBiomeName === biome.name) resetBiomeForm();
         renderBiomes();
       });
-      card.append(text, remove);
+      actions.append(edit, remove);
+      card.append(text, actions);
       list.append(card);
     }
+  }
+  function refreshTeleportOptions() {
+    const select = $("teleportBiome");
+    if (!select) return;
+    const previous = select.value;
+    const activeBiomes = terrain?.activeBiomes;
+    const names = [...new Set(activeBiomes?.length
+      ? activeBiomes
+      : [$("landscape").value, ...($("multiBiome").checked ? addedBiomes.map(biome => biome.name) : [])])];
+    select.replaceChildren();
+    for (const name of names) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      select.append(option);
+    }
+    if (names.includes(previous)) select.value = previous;
+    $("teleportBiomeButton").disabled = !names.length;
+  }
+  function teleportToBiome() {
+    if (!terrain || !camera) {
+      $("teleportStatus").textContent = "Start the test world before searching for a biome.";
+      return;
+    }
+    const biomeName = $("teleportBiome").value;
+    const radius = number("teleportRadius");
+    const step = number("teleportStep");
+    if (!biomeName || !Number.isFinite(radius) || !Number.isInteger(step) || step < 1 || radius < step) {
+      throw new Error("Choose a biome and enter a search radius at least as large as the positive whole-number step.");
+    }
+    $("teleportBiomeButton").disabled = true;
+    $("teleportStatus").textContent = `Searching up to ${radius.toLocaleString()} units for ${biomeName}…`;
+    $("error").textContent = "";
+    setTimeout(() => {
+      try {
+        const position = camera.transform.position;
+        const destination = findNearestBiome(biomeName, position.x, position.z, radius, step);
+        if (!destination) {
+          $("teleportStatus").textContent = `No ${biomeName} region found within ${radius.toLocaleString()} units. Increase the radius or try another biome.`;
+          return;
+        }
+        position.x = destination.x;
+        position.z = destination.z;
+        position.y = terrain.getHeight(destination.x, destination.z) + Math.max(controls.eyeHeight, controls.minClearance);
+        $("teleportStatus").textContent = `Teleported to ${biomeName} at x ${destination.x.toFixed(0)}, z ${destination.z.toFixed(0)} (match ${(destination.weight * 100).toFixed(0)}%).`;
+        lastStreamCenter = "";
+        updateStream(true);
+      } catch (error) {
+        $("teleportStatus").textContent = "Biome search failed.";
+        $("error").textContent = error.message;
+      } finally {
+        $("teleportBiomeButton").disabled = false;
+      }
+    }, 30);
+  }
+  function findNearestBiome(biomeName, startX, startZ, maxRadius, step) {
+    const sample = (x, z) => {
+      const match = terrain.getBiomeWeights(x, z).find(entry => entry.name === biomeName);
+      return match && match.weight > 0.25
+        ? { x, z, y: terrain.getHeight(x, z), weight: match.weight, biome: biomeName }
+        : null;
+    };
+    const atOrigin = sample(startX, startZ);
+    if (atOrigin) return atOrigin;
+    for (let radius = step; radius <= maxRadius; radius += step) {
+      const sampleCount = Math.max(12, Math.ceil(2 * Math.PI * radius / step));
+      let nearest = null;
+      for (let index = 0; index < sampleCount; index++) {
+        const angle = index * Math.PI * 2 / sampleCount;
+        const candidate = sample(startX + Math.cos(angle) * radius, startZ + Math.sin(angle) * radius);
+        if (candidate && (!nearest || candidate.weight > nearest.weight)) nearest = candidate;
+      }
+      if (nearest) return nearest;
+    }
+    return null;
   }
   function updateStream(force = false) {
     if (!terrain || !document.body.classList.contains("testing")) return;
@@ -495,6 +898,7 @@
             jobTerrain._disposeWaterMeshes?.();
             return;
           }
+
           lastStreamCenter = key;
           $("chunkStatus").textContent = `${jobTerrain.streamedChunks.size} chunks loaded · worker generation active`;
           $("status").textContent = `Streaming around chunk ${key}.`;
@@ -556,17 +960,33 @@
     $("chunkStatus").textContent = "Test stopped.";
     $("status").textContent = "Editor ready. Changes only render when you test the world.";
   }
-  $("addBiome").addEventListener("click", () => {
+  $("saveBiome").addEventListener("click", () => {
     try { addBiome(); }
+    catch (error) { $("error").textContent = error.message; }
+  });
+  $("cancelBiomeEdit").addEventListener("click", resetBiomeForm);
+  $("loadPreset").addEventListener("click", () => {
+    try { loadPreset(); }
+    catch (error) { $("error").textContent = error.message; }
+  });
+  $("worldPreset").addEventListener("change", () => {
+    $("presetDescription").textContent = presets[$("worldPreset").value]?.description || "";
+  });
+  $("teleportBiomeButton").addEventListener("click", () => {
+    try { teleportToBiome(); }
     catch (error) { $("error").textContent = error.message; }
   });
   $("testWorld").addEventListener("click", startTest);
   $("editWorld").addEventListener("click", returnToEditor);
+  $("landscape").addEventListener("change", () => {
+    $("baseBiomeLabel").textContent = $("landscape").value;
+    refreshTeleportOptions();
+  });
+  $("multiBiome").addEventListener("change", refreshTeleportOptions);
   canvas.addEventListener("click", () => {
     if (terrain && controls.enabled) engine.fullscreenManager.setPointerLocked(true);
   });
-  renderBiomes();
-  $("status").textContent = "Editor ready. Configure the world, then click Test world to render.";
+  loadPreset("temperate");
 })();
 </script>
 </body>
