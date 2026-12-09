@@ -4,7 +4,7 @@ class TerrainFunctions {
   constructor() {
     throw new GameLibError("Class TerrainFunctions may not be constructed!");
   }
-  static parse(script) {}
+  static parse(terrain, script) {}
 }
 export {
   TerrainFunctions
