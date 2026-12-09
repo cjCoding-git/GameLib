@@ -6,7 +6,7 @@
 
 # Class: EmitterOptions
 
-Defined in: [src/2D/Particles/EmitterOptions.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L2)
+Defined in: [src/2D/Particles/EmitterOptions.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:2](https://github.com/cjCoding-g
 
 > **new EmitterOptions**(): `EmitterOptions`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L3)
+Defined in: [src/2D/Particles/EmitterOptions.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L3)
 
 #### Returns
 
@@ -26,7 +26,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:3](https://github.com/cjCoding-g
 
 > **active**: `boolean`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:32](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L32)
+Defined in: [src/2D/Particles/EmitterOptions.js:32](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L32)
 
 ***
 
@@ -34,7 +34,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:32](https://github.com/cjCoding-
 
 > **burstCount**: `number`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:11](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L11)
+Defined in: [src/2D/Particles/EmitterOptions.js:11](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L11)
 
 ***
 
@@ -42,7 +42,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:11](https://github.com/cjCoding-
 
 > **bursts**: `any`[]
 
-Defined in: [src/2D/Particles/EmitterOptions.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L12)
+Defined in: [src/2D/Particles/EmitterOptions.js:12](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L12)
 
 ***
 
@@ -50,7 +50,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:12](https://github.com/cjCoding-
 
 > **direction**: `number`[]
 
-Defined in: [src/2D/Particles/EmitterOptions.js:23](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L23)
+Defined in: [src/2D/Particles/EmitterOptions.js:23](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L23)
 
 ***
 
@@ -58,7 +58,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:23](https://github.com/cjCoding-
 
 > **directionVariance**: `number`[]
 
-Defined in: [src/2D/Particles/EmitterOptions.js:24](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L24)
+Defined in: [src/2D/Particles/EmitterOptions.js:24](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L24)
 
 ***
 
@@ -66,7 +66,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:24](https://github.com/cjCoding-
 
 > **duration**: `number`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L9)
+Defined in: [src/2D/Particles/EmitterOptions.js:9](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L9)
 
 ***
 
@@ -74,7 +74,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:9](https://github.com/cjCoding-g
 
 > **emissionRate**: `number`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L10)
+Defined in: [src/2D/Particles/EmitterOptions.js:10](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L10)
 
 ***
 
@@ -82,7 +82,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:10](https://github.com/cjCoding-
 
 > **emitDelay**: `number`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L5)
+Defined in: [src/2D/Particles/EmitterOptions.js:5](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L5)
 
 ***
 
@@ -90,7 +90,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:5](https://github.com/cjCoding-g
 
 > **loop**: `boolean`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L8)
+Defined in: [src/2D/Particles/EmitterOptions.js:8](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L8)
 
 ***
 
@@ -98,7 +98,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:8](https://github.com/cjCoding-g
 
 > **maxParticles**: `number`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L6)
+Defined in: [src/2D/Particles/EmitterOptions.js:6](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L6)
 
 ***
 
@@ -106,7 +106,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:6](https://github.com/cjCoding-g
 
 > **particleOptions**: [`ParticleOptions`](../../ParticleOptions/classes/ParticleOptions.md)
 
-Defined in: [src/2D/Particles/EmitterOptions.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L4)
+Defined in: [src/2D/Particles/EmitterOptions.js:4](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L4)
 
 ***
 
@@ -114,7 +114,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:4](https://github.com/cjCoding-g
 
 > **playOnAwake**: `boolean`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L7)
+Defined in: [src/2D/Particles/EmitterOptions.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L7)
 
 ***
 
@@ -122,7 +122,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:7](https://github.com/cjCoding-g
 
 > **positionOffset**: `number`[]
 
-Defined in: [src/2D/Particles/EmitterOptions.js:21](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L21)
+Defined in: [src/2D/Particles/EmitterOptions.js:21](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L21)
 
 ***
 
@@ -130,7 +130,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:21](https://github.com/cjCoding-
 
 > **positionVariance**: `number`[]
 
-Defined in: [src/2D/Particles/EmitterOptions.js:22](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L22)
+Defined in: [src/2D/Particles/EmitterOptions.js:22](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L22)
 
 ***
 
@@ -138,7 +138,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:22](https://github.com/cjCoding-
 
 > **prewarm**: `boolean`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:13](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L13)
+Defined in: [src/2D/Particles/EmitterOptions.js:13](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L13)
 
 ***
 
@@ -146,7 +146,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:13](https://github.com/cjCoding-
 
 > **randomSeed**: `any`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:31](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L31)
+Defined in: [src/2D/Particles/EmitterOptions.js:31](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L31)
 
 ***
 
@@ -154,7 +154,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:31](https://github.com/cjCoding-
 
 > **shape**: `string`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:15](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L15)
+Defined in: [src/2D/Particles/EmitterOptions.js:15](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L15)
 
 ***
 
@@ -162,7 +162,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:15](https://github.com/cjCoding-
 
 > **shapeOptions**: `object`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:16](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L16)
+Defined in: [src/2D/Particles/EmitterOptions.js:16](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L16)
 
 #### radius
 
@@ -182,7 +182,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:16](https://github.com/cjCoding-
 
 > **simulationSpace**: `string`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:30](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L30)
+Defined in: [src/2D/Particles/EmitterOptions.js:30](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L30)
 
 ***
 
@@ -190,7 +190,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:30](https://github.com/cjCoding-
 
 > **speed**: `object`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:25](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L25)
+Defined in: [src/2D/Particles/EmitterOptions.js:25](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L25)
 
 #### min
 
@@ -206,7 +206,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:25](https://github.com/cjCoding-
 
 > **timeScale**: `number`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:14](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L14)
+Defined in: [src/2D/Particles/EmitterOptions.js:14](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L14)
 
 ***
 
@@ -214,7 +214,7 @@ Defined in: [src/2D/Particles/EmitterOptions.js:14](https://github.com/cjCoding-
 
 > **updateOptions**: `any`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:33](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L33)
+Defined in: [src/2D/Particles/EmitterOptions.js:33](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L33)
 
 ***
 
@@ -222,4 +222,4 @@ Defined in: [src/2D/Particles/EmitterOptions.js:33](https://github.com/cjCoding-
 
 > **velocityInheritance**: `number`
 
-Defined in: [src/2D/Particles/EmitterOptions.js:29](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Particles/EmitterOptions.js#L29)
+Defined in: [src/2D/Particles/EmitterOptions.js:29](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Particles/EmitterOptions.js#L29)

@@ -6,7 +6,7 @@
 
 # Class: PhysicsMaterial
 
-Defined in: [src/3D/Physics/PhysicsMaterial.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/PhysicsMaterial.js#L3)
+Defined in: [src/3D/Physics/PhysicsMaterial.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/PhysicsMaterial.js#L3)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Physics/PhysicsMaterial.js:3](https://github.com/cjCoding-gi
 
 > **new PhysicsMaterial**(`options?`): `PhysicsMaterial`
 
-Defined in: [src/3D/Physics/PhysicsMaterial.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/PhysicsMaterial.js#L4)
+Defined in: [src/3D/Physics/PhysicsMaterial.js:4](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/PhysicsMaterial.js#L4)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ Defined in: [src/3D/Physics/PhysicsMaterial.js:4](https://github.com/cjCoding-gi
 
 > **get** **friction**(): `any`
 
-Defined in: [src/3D/Physics/PhysicsMaterial.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/PhysicsMaterial.js#L7)
+Defined in: [src/3D/Physics/PhysicsMaterial.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/PhysicsMaterial.js#L7)
 
 ##### Returns
 
@@ -44,7 +44,7 @@ Defined in: [src/3D/Physics/PhysicsMaterial.js:7](https://github.com/cjCoding-gi
 
 > **set** **friction**(`value`): `void`
 
-Defined in: [src/3D/Physics/PhysicsMaterial.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/PhysicsMaterial.js#L8)
+Defined in: [src/3D/Physics/PhysicsMaterial.js:8](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/PhysicsMaterial.js#L8)
 
 ##### Parameters
 

@@ -6,7 +6,7 @@
 
 # Class: Multiplayer
 
-Defined in: [src/Core/Multiplayer.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L2)
+Defined in: [src/Core/Multiplayer.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/Multiplayer.js:2](https://github.com/cjCoding-git/GameLib/
 
 > **new Multiplayer**(`options?`): `Multiplayer`
 
-Defined in: [src/Core/Multiplayer.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L3)
+Defined in: [src/Core/Multiplayer.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L3)
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Defined in: [src/Core/Multiplayer.js:3](https://github.com/cjCoding-git/GameLib/
 
 > **network**: [`PeerNetwork`](../../Network/PeerNetwork/classes/PeerNetwork.md)
 
-Defined in: [src/Core/Multiplayer.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L4)
+Defined in: [src/Core/Multiplayer.js:4](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L4)
 
 ## Methods
 
@@ -40,7 +40,7 @@ Defined in: [src/Core/Multiplayer.js:4](https://github.com/cjCoding-git/GameLib/
 
 > **bindDataCallback**(`callback`): `Multiplayer`
 
-Defined in: [src/Core/Multiplayer.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L12)
+Defined in: [src/Core/Multiplayer.js:12](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L12)
 
 #### Parameters
 
@@ -58,7 +58,7 @@ Defined in: [src/Core/Multiplayer.js:12](https://github.com/cjCoding-git/GameLib
 
 > **closePeer**(`peerId`): [`PeerNetwork`](../../Network/PeerNetwork/classes/PeerNetwork.md)
 
-Defined in: [src/Core/Multiplayer.js:44](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L44)
+Defined in: [src/Core/Multiplayer.js:44](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L44)
 
 #### Parameters
 
@@ -76,7 +76,7 @@ Defined in: [src/Core/Multiplayer.js:44](https://github.com/cjCoding-git/GameLib
 
 > **connectPeer**(`peerId`, `peerOptions?`): `Promise`\<`any`\>
 
-Defined in: [src/Core/Multiplayer.js:34](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L34)
+Defined in: [src/Core/Multiplayer.js:34](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L34)
 
 #### Parameters
 
@@ -98,7 +98,7 @@ Defined in: [src/Core/Multiplayer.js:34](https://github.com/cjCoding-git/GameLib
 
 > **createPeer**(`peerOptions?`): `Promise`\<`any`\>
 
-Defined in: [src/Core/Multiplayer.js:30](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L30)
+Defined in: [src/Core/Multiplayer.js:30](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L30)
 
 #### Parameters
 
@@ -116,7 +116,7 @@ Defined in: [src/Core/Multiplayer.js:30](https://github.com/cjCoding-git/GameLib
 
 > **destroy**(): [`PeerNetwork`](../../Network/PeerNetwork/classes/PeerNetwork.md)
 
-Defined in: [src/Core/Multiplayer.js:50](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L50)
+Defined in: [src/Core/Multiplayer.js:50](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L50)
 
 #### Returns
 
@@ -128,7 +128,7 @@ Defined in: [src/Core/Multiplayer.js:50](https://github.com/cjCoding-git/GameLib
 
 > **getConnectedIds**(): `any`[]
 
-Defined in: [src/Core/Multiplayer.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L9)
+Defined in: [src/Core/Multiplayer.js:9](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L9)
 
 #### Returns
 
@@ -140,7 +140,7 @@ Defined in: [src/Core/Multiplayer.js:9](https://github.com/cjCoding-git/GameLib/
 
 > **getPeerId**(): `any`
 
-Defined in: [src/Core/Multiplayer.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L6)
+Defined in: [src/Core/Multiplayer.js:6](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L6)
 
 #### Returns
 
@@ -152,7 +152,7 @@ Defined in: [src/Core/Multiplayer.js:6](https://github.com/cjCoding-git/GameLib/
 
 > **isPeerDisconnected**(): `boolean`
 
-Defined in: [src/Core/Multiplayer.js:47](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L47)
+Defined in: [src/Core/Multiplayer.js:47](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L47)
 
 #### Returns
 
@@ -164,7 +164,7 @@ Defined in: [src/Core/Multiplayer.js:47](https://github.com/cjCoding-git/GameLib
 
 > **sendToAll**(`data`): `number`
 
-Defined in: [src/Core/Multiplayer.js:38](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L38)
+Defined in: [src/Core/Multiplayer.js:38](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L38)
 
 #### Parameters
 
@@ -182,7 +182,7 @@ Defined in: [src/Core/Multiplayer.js:38](https://github.com/cjCoding-git/GameLib
 
 > **sendToPeer**(`data`, `peerId`): `number` \| `boolean`
 
-Defined in: [src/Core/Multiplayer.js:41](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L41)
+Defined in: [src/Core/Multiplayer.js:41](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L41)
 
 #### Parameters
 
@@ -204,7 +204,7 @@ Defined in: [src/Core/Multiplayer.js:41](https://github.com/cjCoding-git/GameLib
 
 > **setConnectPeerCallback**(`callback`): `Multiplayer`
 
-Defined in: [src/Core/Multiplayer.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L18)
+Defined in: [src/Core/Multiplayer.js:18](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L18)
 
 #### Parameters
 
@@ -222,7 +222,7 @@ Defined in: [src/Core/Multiplayer.js:18](https://github.com/cjCoding-git/GameLib
 
 > **setPeerCloseCallback**(`callback`): `Multiplayer`
 
-Defined in: [src/Core/Multiplayer.js:24](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Multiplayer.js#L24)
+Defined in: [src/Core/Multiplayer.js:24](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Multiplayer.js#L24)
 
 #### Parameters
 

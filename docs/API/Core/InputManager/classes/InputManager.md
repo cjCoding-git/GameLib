@@ -6,7 +6,7 @@
 
 # Class: InputManager
 
-Defined in: [src/Core/InputManager.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L2)
+Defined in: [src/Core/InputManager.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/InputManager.js:2](https://github.com/cjCoding-git/GameLib
 
 > **new InputManager**(): `InputManager`
 
-Defined in: [src/Core/InputManager.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L3)
+Defined in: [src/Core/InputManager.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L3)
 
 #### Returns
 
@@ -26,7 +26,7 @@ Defined in: [src/Core/InputManager.js:3](https://github.com/cjCoding-git/GameLib
 
 > `static` **KEYS**: `object`
 
-Defined in: [src/Core/InputManager.js:19](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L19)
+Defined in: [src/Core/InputManager.js:19](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L19)
 
 #### ESCAPE
 
@@ -260,7 +260,7 @@ Defined in: [src/Core/InputManager.js:19](https://github.com/cjCoding-git/GameLi
 
 > **get** **keys**(): `any`[] \| `undefined`
 
-Defined in: [src/Core/InputManager.js:77](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L77)
+Defined in: [src/Core/InputManager.js:77](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L77)
 
 ##### Returns
 
@@ -272,7 +272,7 @@ Defined in: [src/Core/InputManager.js:77](https://github.com/cjCoding-git/GameLi
 
 > **addMouseListener**(`type`, `callback`): `void`
 
-Defined in: [src/Core/InputManager.js:178](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L178)
+Defined in: [src/Core/InputManager.js:178](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L178)
 
 #### Parameters
 
@@ -294,7 +294,7 @@ Defined in: [src/Core/InputManager.js:178](https://github.com/cjCoding-git/GameL
 
 > **bindEvents**(): `void`
 
-Defined in: [src/Core/InputManager.js:184](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L184)
+Defined in: [src/Core/InputManager.js:184](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L184)
 
 #### Returns
 
@@ -306,7 +306,7 @@ Defined in: [src/Core/InputManager.js:184](https://github.com/cjCoding-git/GameL
 
 > **bindKey**(`key`, `type`, `name`): `void`
 
-Defined in: [src/Core/InputManager.js:160](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L160)
+Defined in: [src/Core/InputManager.js:160](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L160)
 
 #### Parameters
 
@@ -332,7 +332,7 @@ Defined in: [src/Core/InputManager.js:160](https://github.com/cjCoding-git/GameL
 
 > **clearKeys**(): `void`
 
-Defined in: [src/Core/InputManager.js:83](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L83)
+Defined in: [src/Core/InputManager.js:83](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L83)
 
 #### Returns
 
@@ -344,7 +344,7 @@ Defined in: [src/Core/InputManager.js:83](https://github.com/cjCoding-git/GameLi
 
 > **click**(`evt`): `void`
 
-Defined in: [src/Core/InputManager.js:127](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L127)
+Defined in: [src/Core/InputManager.js:127](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L127)
 
 #### Parameters
 
@@ -362,7 +362,7 @@ Defined in: [src/Core/InputManager.js:127](https://github.com/cjCoding-git/GameL
 
 > **getCanvasMousePos**(`canvas`): `number`[]
 
-Defined in: [src/Core/InputManager.js:135](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L135)
+Defined in: [src/Core/InputManager.js:135](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L135)
 
 #### Parameters
 
@@ -380,7 +380,7 @@ Defined in: [src/Core/InputManager.js:135](https://github.com/cjCoding-git/GameL
 
 > **getMousePos**(): (`number` \| `undefined`)[]
 
-Defined in: [src/Core/InputManager.js:132](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L132)
+Defined in: [src/Core/InputManager.js:132](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L132)
 
 #### Returns
 
@@ -392,7 +392,7 @@ Defined in: [src/Core/InputManager.js:132](https://github.com/cjCoding-git/GameL
 
 > **isKeyDown**(`key`): `boolean`
 
-Defined in: [src/Core/InputManager.js:157](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L157)
+Defined in: [src/Core/InputManager.js:157](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L157)
 
 #### Parameters
 
@@ -410,7 +410,7 @@ Defined in: [src/Core/InputManager.js:157](https://github.com/cjCoding-git/GameL
 
 > **keyDown**(`evt`): `void`
 
-Defined in: [src/Core/InputManager.js:93](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L93)
+Defined in: [src/Core/InputManager.js:93](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L93)
 
 #### Parameters
 
@@ -428,7 +428,7 @@ Defined in: [src/Core/InputManager.js:93](https://github.com/cjCoding-git/GameLi
 
 > **keyUp**(`evt`): `void`
 
-Defined in: [src/Core/InputManager.js:86](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L86)
+Defined in: [src/Core/InputManager.js:86](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L86)
 
 #### Parameters
 
@@ -446,7 +446,7 @@ Defined in: [src/Core/InputManager.js:86](https://github.com/cjCoding-git/GameLi
 
 > **mouseDown**(`evt`): `void`
 
-Defined in: [src/Core/InputManager.js:117](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L117)
+Defined in: [src/Core/InputManager.js:117](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L117)
 
 #### Parameters
 
@@ -464,7 +464,7 @@ Defined in: [src/Core/InputManager.js:117](https://github.com/cjCoding-git/GameL
 
 > **mouseMove**(`evt`): `void`
 
-Defined in: [src/Core/InputManager.js:112](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L112)
+Defined in: [src/Core/InputManager.js:112](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L112)
 
 #### Parameters
 
@@ -482,7 +482,7 @@ Defined in: [src/Core/InputManager.js:112](https://github.com/cjCoding-git/GameL
 
 > **mouseUp**(`evt`): `void`
 
-Defined in: [src/Core/InputManager.js:122](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L122)
+Defined in: [src/Core/InputManager.js:122](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L122)
 
 #### Parameters
 
@@ -500,7 +500,7 @@ Defined in: [src/Core/InputManager.js:122](https://github.com/cjCoding-git/GameL
 
 > **registerKeyBindCallback**(`name`, `callback`): `void`
 
-Defined in: [src/Core/InputManager.js:167](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L167)
+Defined in: [src/Core/InputManager.js:167](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L167)
 
 #### Parameters
 
@@ -522,7 +522,7 @@ Defined in: [src/Core/InputManager.js:167](https://github.com/cjCoding-git/GameL
 
 > **setActive**(`active`): `void`
 
-Defined in: [src/Core/InputManager.js:80](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L80)
+Defined in: [src/Core/InputManager.js:80](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L80)
 
 #### Parameters
 
@@ -540,7 +540,7 @@ Defined in: [src/Core/InputManager.js:80](https://github.com/cjCoding-git/GameLi
 
 > `static` **isKeyDown**(`key`): `boolean`
 
-Defined in: [src/Core/InputManager.js:171](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/InputManager.js#L171)
+Defined in: [src/Core/InputManager.js:171](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/InputManager.js#L171)
 
 #### Parameters
 

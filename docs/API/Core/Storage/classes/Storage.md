@@ -6,7 +6,7 @@
 
 # Class: Storage
 
-Defined in: [src/Core/Storage.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Storage.js#L1)
+Defined in: [src/Core/Storage.js:1](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Storage.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/Storage.js:1](https://github.com/cjCoding-git/GameLib/blob
 
 > **new Storage**(`name`, ...`stores`): `Storage`
 
-Defined in: [src/Core/Storage.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Storage.js#L2)
+Defined in: [src/Core/Storage.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Storage.js#L2)
 
 #### Parameters
 
@@ -36,7 +36,7 @@ Defined in: [src/Core/Storage.js:2](https://github.com/cjCoding-git/GameLib/blob
 
 > **onload**: `any`
 
-Defined in: [src/Core/Storage.js:11](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Storage.js#L11)
+Defined in: [src/Core/Storage.js:11](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Storage.js#L11)
 
 ## Methods
 
@@ -44,7 +44,7 @@ Defined in: [src/Core/Storage.js:11](https://github.com/cjCoding-git/GameLib/blo
 
 > **delete**(): `void`
 
-Defined in: [src/Core/Storage.js:36](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Storage.js#L36)
+Defined in: [src/Core/Storage.js:36](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Storage.js#L36)
 
 #### Returns
 
@@ -56,7 +56,7 @@ Defined in: [src/Core/Storage.js:36](https://github.com/cjCoding-git/GameLib/blo
 
 > **getStore**(`storeName`): `any`
 
-Defined in: [src/Core/Storage.js:39](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Storage.js#L39)
+Defined in: [src/Core/Storage.js:39](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Storage.js#L39)
 
 #### Parameters
 

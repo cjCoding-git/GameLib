@@ -6,7 +6,7 @@
 
 # Class: Size
 
-Defined in: [src/2D/Size.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Size.js#L1)
+Defined in: [src/2D/Size.js:1](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Size.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/2D/Size.js:1](https://github.com/cjCoding-git/GameLib/blob/e68f
 
 > **new Size**(`width`, `height`): `Size`
 
-Defined in: [src/2D/Size.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Size.js#L2)
+Defined in: [src/2D/Size.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Size.js#L2)
 
 #### Parameters
 
@@ -36,7 +36,7 @@ Defined in: [src/2D/Size.js:2](https://github.com/cjCoding-git/GameLib/blob/e68f
 
 > **height**: `any`
 
-Defined in: [src/2D/Size.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Size.js#L4)
+Defined in: [src/2D/Size.js:4](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Size.js#L4)
 
 ***
 
@@ -44,7 +44,7 @@ Defined in: [src/2D/Size.js:4](https://github.com/cjCoding-git/GameLib/blob/e68f
 
 > **width**: `any`
 
-Defined in: [src/2D/Size.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Size.js#L3)
+Defined in: [src/2D/Size.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Size.js#L3)
 
 ## Methods
 
@@ -52,7 +52,7 @@ Defined in: [src/2D/Size.js:3](https://github.com/cjCoding-git/GameLib/blob/e68f
 
 > **mod**(`dw`, `dh`): `void`
 
-Defined in: [src/2D/Size.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Size.js#L6)
+Defined in: [src/2D/Size.js:6](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Size.js#L6)
 
 #### Parameters
 
@@ -74,7 +74,7 @@ Defined in: [src/2D/Size.js:6](https://github.com/cjCoding-git/GameLib/blob/e68f
 
 > **modTo**(`w`, `h`): `void`
 
-Defined in: [src/2D/Size.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Size.js#L10)
+Defined in: [src/2D/Size.js:10](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Size.js#L10)
 
 #### Parameters
 

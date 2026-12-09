@@ -6,7 +6,7 @@
 
 # Class: FullscreenManager
 
-Defined in: [src/Core/FullscreenManager.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/FullscreenManager.js#L1)
+Defined in: [src/Core/FullscreenManager.js:1](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/FullscreenManager.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/FullscreenManager.js:1](https://github.com/cjCoding-git/Ga
 
 > **new FullscreenManager**(): `FullscreenManager`
 
-Defined in: [src/Core/FullscreenManager.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/FullscreenManager.js#L2)
+Defined in: [src/Core/FullscreenManager.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/FullscreenManager.js#L2)
 
 #### Returns
 
@@ -26,7 +26,7 @@ Defined in: [src/Core/FullscreenManager.js:2](https://github.com/cjCoding-git/Ga
 
 > **bindEvents**(): `void`
 
-Defined in: [src/Core/FullscreenManager.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/FullscreenManager.js#L7)
+Defined in: [src/Core/FullscreenManager.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/FullscreenManager.js#L7)
 
 #### Returns
 
@@ -38,7 +38,7 @@ Defined in: [src/Core/FullscreenManager.js:7](https://github.com/cjCoding-git/Ga
 
 > **fullscreen**(): `Promise`\<`void`\>
 
-Defined in: [src/Core/FullscreenManager.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/FullscreenManager.js#L10)
+Defined in: [src/Core/FullscreenManager.js:10](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/FullscreenManager.js#L10)
 
 #### Returns
 
@@ -46,11 +46,23 @@ Defined in: [src/Core/FullscreenManager.js:10](https://github.com/cjCoding-git/G
 
 ***
 
+### hasPointerLock()
+
+> **hasPointerLock**(): `boolean`
+
+Defined in: [src/Core/FullscreenManager.js:46](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/FullscreenManager.js#L46)
+
+#### Returns
+
+`boolean`
+
+***
+
 ### setFullscreen()
 
 > **setFullscreen**(`isFullscreen`, `locked?`): `void`
 
-Defined in: [src/Core/FullscreenManager.js:23](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/FullscreenManager.js#L23)
+Defined in: [src/Core/FullscreenManager.js:23](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/FullscreenManager.js#L23)
 
 #### Parameters
 
@@ -72,7 +84,7 @@ Defined in: [src/Core/FullscreenManager.js:23](https://github.com/cjCoding-git/G
 
 > **setPointerLocked**(`isLocked`): `void`
 
-Defined in: [src/Core/FullscreenManager.js:37](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/FullscreenManager.js#L37)
+Defined in: [src/Core/FullscreenManager.js:37](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/FullscreenManager.js#L37)
 
 #### Parameters
 

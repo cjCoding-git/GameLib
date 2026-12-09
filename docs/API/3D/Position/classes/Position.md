@@ -6,7 +6,7 @@
 
 # Class: Position
 
-Defined in: [src/3D/Position.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Position.js#L1)
+Defined in: [src/3D/Position.js:1](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Position.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Position.js:1](https://github.com/cjCoding-git/GameLib/blob/
 
 > **new Position**(`x?`, `y?`, `z?`): `Position`
 
-Defined in: [src/3D/Position.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Position.js#L2)
+Defined in: [src/3D/Position.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Position.js#L2)
 
 #### Parameters
 
@@ -40,7 +40,7 @@ Defined in: [src/3D/Position.js:2](https://github.com/cjCoding-git/GameLib/blob/
 
 > **x**: `number`
 
-Defined in: [src/3D/Position.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Position.js#L3)
+Defined in: [src/3D/Position.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Position.js#L3)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/3D/Position.js:3](https://github.com/cjCoding-git/GameLib/blob/
 
 > **y**: `number`
 
-Defined in: [src/3D/Position.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Position.js#L4)
+Defined in: [src/3D/Position.js:4](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Position.js#L4)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [src/3D/Position.js:4](https://github.com/cjCoding-git/GameLib/blob/
 
 > **z**: `number`
 
-Defined in: [src/3D/Position.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Position.js#L5)
+Defined in: [src/3D/Position.js:5](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Position.js#L5)
 
 ## Methods
 
@@ -64,7 +64,7 @@ Defined in: [src/3D/Position.js:5](https://github.com/cjCoding-git/GameLib/blob/
 
 > **translate**(`dx`, `dy`, `dz`): `void`
 
-Defined in: [src/3D/Position.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Position.js#L7)
+Defined in: [src/3D/Position.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Position.js#L7)
 
 #### Parameters
 

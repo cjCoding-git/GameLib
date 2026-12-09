@@ -6,7 +6,7 @@
 
 # Class: GameLibBase
 
-Defined in: [src/Core/GameLibBase.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/GameLibBase.js#L1)
+Defined in: [src/Core/GameLibBase.js:1](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/GameLibBase.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/GameLibBase.js:1](https://github.com/cjCoding-git/GameLib/
 
 > **new GameLibBase**(): `GameLibBase`
 
-Defined in: [src/Core/GameLibBase.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/GameLibBase.js#L2)
+Defined in: [src/Core/GameLibBase.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/GameLibBase.js#L2)
 
 #### Returns
 
@@ -26,7 +26,7 @@ Defined in: [src/Core/GameLibBase.js:2](https://github.com/cjCoding-git/GameLib/
 
 > **addHook**(`event`, `hook`): `void`
 
-Defined in: [src/Core/GameLibBase.js:13](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/GameLibBase.js#L13)
+Defined in: [src/Core/GameLibBase.js:13](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/GameLibBase.js#L13)
 
 #### Parameters
 
@@ -48,7 +48,7 @@ Defined in: [src/Core/GameLibBase.js:13](https://github.com/cjCoding-git/GameLib
 
 > **callHook**(`type`): `void`
 
-Defined in: [src/Core/GameLibBase.js:19](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/GameLibBase.js#L19)
+Defined in: [src/Core/GameLibBase.js:19](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/GameLibBase.js#L19)
 
 #### Parameters
 
@@ -66,7 +66,7 @@ Defined in: [src/Core/GameLibBase.js:19](https://github.com/cjCoding-git/GameLib
 
 > **setActive**(`active`): `void`
 
-Defined in: [src/Core/GameLibBase.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/GameLibBase.js#L7)
+Defined in: [src/Core/GameLibBase.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/GameLibBase.js#L7)
 
 #### Parameters
 
@@ -84,7 +84,7 @@ Defined in: [src/Core/GameLibBase.js:7](https://github.com/cjCoding-git/GameLib/
 
 > **setRendering**(`rendering`): `void`
 
-Defined in: [src/Core/GameLibBase.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/GameLibBase.js#L10)
+Defined in: [src/Core/GameLibBase.js:10](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/GameLibBase.js#L10)
 
 #### Parameters
 

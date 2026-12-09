@@ -6,7 +6,7 @@
 
 # Class: Loading
 
-Defined in: [src/Core/Loading.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Loading.js#L2)
+Defined in: [src/Core/Loading.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Loading.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/Loading.js:2](https://github.com/cjCoding-git/GameLib/blob
 
 > **new Loading**(): `Loading`
 
-Defined in: [src/Core/Loading.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Loading.js#L3)
+Defined in: [src/Core/Loading.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Loading.js#L3)
 
 #### Returns
 
@@ -26,7 +26,7 @@ Defined in: [src/Core/Loading.js:3](https://github.com/cjCoding-git/GameLib/blob
 
 > `static` **DEFAULT\_CONFIG**: `object`
 
-Defined in: [src/Core/Loading.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Loading.js#L6)
+Defined in: [src/Core/Loading.js:6](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Loading.js#L6)
 
 #### background
 
@@ -102,7 +102,7 @@ Defined in: [src/Core/Loading.js:6](https://github.com/cjCoding-git/GameLib/blob
 
 > `static` **render**(`canvas`, `ctx`, `config?`): `void`
 
-Defined in: [src/Core/Loading.js:25](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Loading.js#L25)
+Defined in: [src/Core/Loading.js:25](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Loading.js#L25)
 
 #### Parameters
 

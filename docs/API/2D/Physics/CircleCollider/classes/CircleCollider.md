@@ -6,7 +6,7 @@
 
 # Class: CircleCollider
 
-Defined in: [src/2D/Physics/CircleCollider.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/CircleCollider.js#L4)
+Defined in: [src/2D/Physics/CircleCollider.js:4](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/CircleCollider.js#L4)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/2D/Physics/CircleCollider.js:4](https://github.com/cjCoding-git
 
 > **new CircleCollider**(`target?`, `options?`): `CircleCollider`
 
-Defined in: [src/2D/Physics/CircleCollider.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/CircleCollider.js#L5)
+Defined in: [src/2D/Physics/CircleCollider.js:5](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/CircleCollider.js#L5)
 
 #### Parameters
 
@@ -44,7 +44,7 @@ Defined in: [src/2D/Physics/CircleCollider.js:5](https://github.com/cjCoding-git
 
 > **isTrigger**: `boolean`
 
-Defined in: [src/2D/Physics/Collider.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L8)
+Defined in: [src/2D/Physics/Collider.js:8](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L8)
 
 #### Inherited from
 
@@ -56,7 +56,7 @@ Defined in: [src/2D/Physics/Collider.js:8](https://github.com/cjCoding-git/GameL
 
 > **offsetX**: `any`
 
-Defined in: [src/2D/Physics/Collider.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L6)
+Defined in: [src/2D/Physics/Collider.js:6](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L6)
 
 #### Inherited from
 
@@ -68,7 +68,7 @@ Defined in: [src/2D/Physics/Collider.js:6](https://github.com/cjCoding-git/GameL
 
 > **offsetY**: `any`
 
-Defined in: [src/2D/Physics/Collider.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L7)
+Defined in: [src/2D/Physics/Collider.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L7)
 
 #### Inherited from
 
@@ -80,7 +80,7 @@ Defined in: [src/2D/Physics/Collider.js:7](https://github.com/cjCoding-git/GameL
 
 > **radius**: `any`
 
-Defined in: [src/2D/Physics/CircleCollider.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/CircleCollider.js#L7)
+Defined in: [src/2D/Physics/CircleCollider.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/CircleCollider.js#L7)
 
 ***
 
@@ -88,7 +88,7 @@ Defined in: [src/2D/Physics/CircleCollider.js:7](https://github.com/cjCoding-git
 
 > **target**: `any`
 
-Defined in: [src/2D/Physics/Collider.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L5)
+Defined in: [src/2D/Physics/Collider.js:5](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L5)
 
 #### Inherited from
 
@@ -100,7 +100,7 @@ Defined in: [src/2D/Physics/Collider.js:5](https://github.com/cjCoding-git/GameL
 
 > **contains**(`x`, `y`): `boolean`
 
-Defined in: [src/2D/Physics/CircleCollider.js:17](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/CircleCollider.js#L17)
+Defined in: [src/2D/Physics/CircleCollider.js:17](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/CircleCollider.js#L17)
 
 #### Parameters
 
@@ -126,7 +126,7 @@ Defined in: [src/2D/Physics/CircleCollider.js:17](https://github.com/cjCoding-gi
 
 > **getBounds**(): `object`
 
-Defined in: [src/2D/Physics/CircleCollider.js:13](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/CircleCollider.js#L13)
+Defined in: [src/2D/Physics/CircleCollider.js:13](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/CircleCollider.js#L13)
 
 #### Returns
 
@@ -158,7 +158,7 @@ Defined in: [src/2D/Physics/CircleCollider.js:13](https://github.com/cjCoding-gi
 
 > **getCenter**(): `object`
 
-Defined in: [src/2D/Physics/CircleCollider.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/CircleCollider.js#L9)
+Defined in: [src/2D/Physics/CircleCollider.js:9](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/CircleCollider.js#L9)
 
 #### Returns
 
@@ -178,7 +178,7 @@ Defined in: [src/2D/Physics/CircleCollider.js:9](https://github.com/cjCoding-git
 
 > **getPosition**(): `object`
 
-Defined in: [src/2D/Physics/Collider.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L10)
+Defined in: [src/2D/Physics/Collider.js:10](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L10)
 
 #### Returns
 

@@ -6,7 +6,7 @@
 
 # Class: SphereCollider
 
-Defined in: [src/3D/Physics/SphereCollider.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/SphereCollider.js#L4)
+Defined in: [src/3D/Physics/SphereCollider.js:4](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/SphereCollider.js#L4)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/3D/Physics/SphereCollider.js:4](https://github.com/cjCoding-git
 
 > **new SphereCollider**(`target?`, `options?`): `SphereCollider`
 
-Defined in: [src/3D/Physics/SphereCollider.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/SphereCollider.js#L5)
+Defined in: [src/3D/Physics/SphereCollider.js:5](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/SphereCollider.js#L5)
 
 #### Parameters
 
@@ -44,7 +44,7 @@ Defined in: [src/3D/Physics/SphereCollider.js:5](https://github.com/cjCoding-git
 
 > **isTrigger**: `boolean`
 
-Defined in: [src/3D/Physics/Collider.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/Collider.js#L10)
+Defined in: [src/3D/Physics/Collider.js:10](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/Collider.js#L10)
 
 #### Inherited from
 
@@ -56,7 +56,7 @@ Defined in: [src/3D/Physics/Collider.js:10](https://github.com/cjCoding-git/Game
 
 > **offset**: `any`
 
-Defined in: [src/3D/Physics/Collider.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/Collider.js#L6)
+Defined in: [src/3D/Physics/Collider.js:6](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/Collider.js#L6)
 
 #### Inherited from
 
@@ -68,7 +68,7 @@ Defined in: [src/3D/Physics/Collider.js:6](https://github.com/cjCoding-git/GameL
 
 > **offsetX**: `any`
 
-Defined in: [src/3D/Physics/Collider.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/Collider.js#L7)
+Defined in: [src/3D/Physics/Collider.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/Collider.js#L7)
 
 #### Inherited from
 
@@ -80,7 +80,7 @@ Defined in: [src/3D/Physics/Collider.js:7](https://github.com/cjCoding-git/GameL
 
 > **offsetY**: `any`
 
-Defined in: [src/3D/Physics/Collider.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/Collider.js#L8)
+Defined in: [src/3D/Physics/Collider.js:8](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/Collider.js#L8)
 
 #### Inherited from
 
@@ -92,7 +92,7 @@ Defined in: [src/3D/Physics/Collider.js:8](https://github.com/cjCoding-git/GameL
 
 > **offsetZ**: `any`
 
-Defined in: [src/3D/Physics/Collider.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/Collider.js#L9)
+Defined in: [src/3D/Physics/Collider.js:9](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/Collider.js#L9)
 
 #### Inherited from
 
@@ -104,7 +104,7 @@ Defined in: [src/3D/Physics/Collider.js:9](https://github.com/cjCoding-git/GameL
 
 > **radius**: `any`
 
-Defined in: [src/3D/Physics/SphereCollider.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/SphereCollider.js#L7)
+Defined in: [src/3D/Physics/SphereCollider.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/SphereCollider.js#L7)
 
 ***
 
@@ -112,7 +112,7 @@ Defined in: [src/3D/Physics/SphereCollider.js:7](https://github.com/cjCoding-git
 
 > **target**: `any`
 
-Defined in: [src/3D/Physics/Collider.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/Collider.js#L5)
+Defined in: [src/3D/Physics/Collider.js:5](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/Collider.js#L5)
 
 #### Inherited from
 
@@ -124,7 +124,7 @@ Defined in: [src/3D/Physics/Collider.js:5](https://github.com/cjCoding-git/GameL
 
 > **contains**(`x`, `y`, `z`): `boolean`
 
-Defined in: [src/3D/Physics/SphereCollider.js:23](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/SphereCollider.js#L23)
+Defined in: [src/3D/Physics/SphereCollider.js:23](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/SphereCollider.js#L23)
 
 #### Parameters
 
@@ -154,7 +154,7 @@ Defined in: [src/3D/Physics/SphereCollider.js:23](https://github.com/cjCoding-gi
 
 > **getBounds**(): `object`
 
-Defined in: [src/3D/Physics/SphereCollider.js:15](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/SphereCollider.js#L15)
+Defined in: [src/3D/Physics/SphereCollider.js:15](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/SphereCollider.js#L15)
 
 #### Returns
 
@@ -202,7 +202,7 @@ Defined in: [src/3D/Physics/SphereCollider.js:15](https://github.com/cjCoding-gi
 
 > **getCenter**(): `object`
 
-Defined in: [src/3D/Physics/Collider.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/Collider.js#L12)
+Defined in: [src/3D/Physics/Collider.js:12](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/Collider.js#L12)
 
 #### Returns
 
@@ -230,7 +230,7 @@ Defined in: [src/3D/Physics/Collider.js:12](https://github.com/cjCoding-git/Game
 
 > **getRadius**(): `any`
 
-Defined in: [src/3D/Physics/SphereCollider.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/SphereCollider.js#L9)
+Defined in: [src/3D/Physics/SphereCollider.js:9](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/SphereCollider.js#L9)
 
 #### Returns
 

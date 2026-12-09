@@ -6,7 +6,7 @@
 
 # Class: CustomCollector
 
-Defined in: [src/Core/Analytics/CustomCollector.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/CustomCollector.js#L1)
+Defined in: [src/Core/Analytics/CustomCollector.js:1](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/CustomCollector.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/Analytics/CustomCollector.js:1](https://github.com/cjCodin
 
 > **new CustomCollector**(`config`, `sessionId`): `CustomCollector`
 
-Defined in: [src/Core/Analytics/CustomCollector.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/CustomCollector.js#L2)
+Defined in: [src/Core/Analytics/CustomCollector.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/CustomCollector.js#L2)
 
 #### Parameters
 
@@ -36,7 +36,7 @@ Defined in: [src/Core/Analytics/CustomCollector.js:2](https://github.com/cjCodin
 
 > **close**(): `void`
 
-Defined in: [src/Core/Analytics/CustomCollector.js:29](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/CustomCollector.js#L29)
+Defined in: [src/Core/Analytics/CustomCollector.js:44](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/CustomCollector.js#L44)
 
 #### Returns
 
@@ -48,7 +48,7 @@ Defined in: [src/Core/Analytics/CustomCollector.js:29](https://github.com/cjCodi
 
 > **send**(`event`): `boolean`
 
-Defined in: [src/Core/Analytics/CustomCollector.js:21](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/CustomCollector.js#L21)
+Defined in: [src/Core/Analytics/CustomCollector.js:36](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/CustomCollector.js#L36)
 
 #### Parameters
 

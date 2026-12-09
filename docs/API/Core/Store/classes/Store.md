@@ -6,7 +6,7 @@
 
 # Class: Store
 
-Defined in: [src/Core/Store.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Store.js#L2)
+Defined in: [src/Core/Store.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Store.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/Store.js:2](https://github.com/cjCoding-git/GameLib/blob/e
 
 > **new Store**(`name`, ...`indexes`): `Store`
 
-Defined in: [src/Core/Store.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Store.js#L3)
+Defined in: [src/Core/Store.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Store.js#L3)
 
 #### Parameters
 
@@ -38,7 +38,7 @@ Defined in: [src/Core/Store.js:3](https://github.com/cjCoding-git/GameLib/blob/e
 
 > **get** **indexes**(): `any`[]
 
-Defined in: [src/Core/Store.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Store.js#L12)
+Defined in: [src/Core/Store.js:12](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Store.js#L12)
 
 ##### Returns
 
@@ -52,7 +52,7 @@ Defined in: [src/Core/Store.js:12](https://github.com/cjCoding-git/GameLib/blob/
 
 > **get** **name**(): `any`
 
-Defined in: [src/Core/Store.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Store.js#L9)
+Defined in: [src/Core/Store.js:9](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Store.js#L9)
 
 ##### Returns
 
@@ -64,7 +64,7 @@ Defined in: [src/Core/Store.js:9](https://github.com/cjCoding-git/GameLib/blob/e
 
 > **add**(`json`): `void`
 
-Defined in: [src/Core/Store.js:27](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Store.js#L27)
+Defined in: [src/Core/Store.js:27](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Store.js#L27)
 
 #### Parameters
 
@@ -82,7 +82,7 @@ Defined in: [src/Core/Store.js:27](https://github.com/cjCoding-git/GameLib/blob/
 
 > **delete**(`key`): `void`
 
-Defined in: [src/Core/Store.js:24](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Store.js#L24)
+Defined in: [src/Core/Store.js:24](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Store.js#L24)
 
 #### Parameters
 
@@ -100,7 +100,7 @@ Defined in: [src/Core/Store.js:24](https://github.com/cjCoding-git/GameLib/blob/
 
 > **get**(`key`): `Promise`\<`any`\>
 
-Defined in: [src/Core/Store.js:30](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Store.js#L30)
+Defined in: [src/Core/Store.js:30](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Store.js#L30)
 
 #### Parameters
 
@@ -118,7 +118,7 @@ Defined in: [src/Core/Store.js:30](https://github.com/cjCoding-git/GameLib/blob/
 
 > **set**(`json`): `void`
 
-Defined in: [src/Core/Store.js:21](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Store.js#L21)
+Defined in: [src/Core/Store.js:21](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Store.js#L21)
 
 #### Parameters
 
@@ -136,7 +136,7 @@ Defined in: [src/Core/Store.js:21](https://github.com/cjCoding-git/GameLib/blob/
 
 > **setGet**(`func`): `void`
 
-Defined in: [src/Core/Store.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Store.js#L18)
+Defined in: [src/Core/Store.js:18](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Store.js#L18)
 
 #### Parameters
 
@@ -154,7 +154,7 @@ Defined in: [src/Core/Store.js:18](https://github.com/cjCoding-git/GameLib/blob/
 
 > **setStorage**(`storage`): `void`
 
-Defined in: [src/Core/Store.js:15](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Store.js#L15)
+Defined in: [src/Core/Store.js:15](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Store.js#L15)
 
 #### Parameters
 

@@ -6,7 +6,7 @@
 
 # Class: Event
 
-Defined in: [src/Core/Analytics/Event.js:30](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L30)
+Defined in: [src/Core/Analytics/Event.js:30](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L30)
 
 ## Extended by
 
@@ -25,7 +25,7 @@ Defined in: [src/Core/Analytics/Event.js:30](https://github.com/cjCoding-git/Gam
 
 > **new Event**(`name`, `properties?`): `Event`
 
-Defined in: [src/Core/Analytics/Event.js:31](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L31)
+Defined in: [src/Core/Analytics/Event.js:31](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L31)
 
 #### Parameters
 
@@ -47,7 +47,7 @@ Defined in: [src/Core/Analytics/Event.js:31](https://github.com/cjCoding-git/Gam
 
 > **id**: `` `${string}-${string}-${string}-${string}-${string}` ``
 
-Defined in: [src/Core/Analytics/Event.js:33](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L33)
+Defined in: [src/Core/Analytics/Event.js:33](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L33)
 
 ***
 
@@ -55,7 +55,7 @@ Defined in: [src/Core/Analytics/Event.js:33](https://github.com/cjCoding-git/Gam
 
 > **name**: `any`
 
-Defined in: [src/Core/Analytics/Event.js:34](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L34)
+Defined in: [src/Core/Analytics/Event.js:34](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L34)
 
 ***
 
@@ -63,7 +63,7 @@ Defined in: [src/Core/Analytics/Event.js:34](https://github.com/cjCoding-git/Gam
 
 > **runtime**: `object`
 
-Defined in: [src/Core/Analytics/Event.js:37](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L37)
+Defined in: [src/Core/Analytics/Event.js:37](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L37)
 
 #### gameLibVersion
 
@@ -115,7 +115,7 @@ Defined in: [src/Core/Analytics/Event.js:37](https://github.com/cjCoding-git/Gam
 
 > **sessionId**: `any`
 
-Defined in: [src/Core/Analytics/Event.js:32](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L32)
+Defined in: [src/Core/Analytics/Event.js:32](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L32)
 
 ***
 
@@ -123,4 +123,4 @@ Defined in: [src/Core/Analytics/Event.js:32](https://github.com/cjCoding-git/Gam
 
 > **timestamp**: `number`
 
-Defined in: [src/Core/Analytics/Event.js:35](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L35)
+Defined in: [src/Core/Analytics/Event.js:35](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L35)

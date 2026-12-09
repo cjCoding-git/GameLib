@@ -6,7 +6,7 @@
 
 # Class: PeerNetwork
 
-Defined in: [src/Core/Network/PeerNetwork.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L4)
+Defined in: [src/Core/Network/PeerNetwork.js:4](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L4)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:4](https://github.com/cjCoding-git/
 
 > **new PeerNetwork**(`options?`): `PeerNetwork`
 
-Defined in: [src/Core/Network/PeerNetwork.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L5)
+Defined in: [src/Core/Network/PeerNetwork.js:5](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L5)
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:5](https://github.com/cjCoding-git/
 
 > **candidates**: `Map`\<`any`, `any`\>
 
-Defined in: [src/Core/Network/PeerNetwork.js:13](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L13)
+Defined in: [src/Core/Network/PeerNetwork.js:13](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L13)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:13](https://github.com/cjCoding-git
 
 > **id**: `any`
 
-Defined in: [src/Core/Network/PeerNetwork.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L7)
+Defined in: [src/Core/Network/PeerNetwork.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L7)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:7](https://github.com/cjCoding-git/
 
 > **links**: `Map`\<`any`, `any`\>
 
-Defined in: [src/Core/Network/PeerNetwork.js:11](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L11)
+Defined in: [src/Core/Network/PeerNetwork.js:11](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L11)
 
 ***
 
@@ -56,7 +56,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:11](https://github.com/cjCoding-git
 
 > **listeners**: `Map`\<`any`, `any`\>
 
-Defined in: [src/Core/Network/PeerNetwork.js:12](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L12)
+Defined in: [src/Core/Network/PeerNetwork.js:12](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L12)
 
 ***
 
@@ -64,7 +64,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:12](https://github.com/cjCoding-git
 
 > **options**: `object`
 
-Defined in: [src/Core/Network/PeerNetwork.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L6)
+Defined in: [src/Core/Network/PeerNetwork.js:6](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L6)
 
 ***
 
@@ -72,7 +72,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:6](https://github.com/cjCoding-git/
 
 > **peers**: `Map`\<`any`, `any`\>
 
-Defined in: [src/Core/Network/PeerNetwork.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L10)
+Defined in: [src/Core/Network/PeerNetwork.js:10](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L10)
 
 ***
 
@@ -80,7 +80,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:10](https://github.com/cjCoding-git
 
 > **socket**: `any`
 
-Defined in: [src/Core/Network/PeerNetwork.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L9)
+Defined in: [src/Core/Network/PeerNetwork.js:9](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L9)
 
 ***
 
@@ -88,7 +88,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:9](https://github.com/cjCoding-git/
 
 > **state**: `string`
 
-Defined in: [src/Core/Network/PeerNetwork.js:14](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L14)
+Defined in: [src/Core/Network/PeerNetwork.js:14](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L14)
 
 ***
 
@@ -96,7 +96,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:14](https://github.com/cjCoding-git
 
 > **token**: `any`
 
-Defined in: [src/Core/Network/PeerNetwork.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L8)
+Defined in: [src/Core/Network/PeerNetwork.js:8](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L8)
 
 ## Methods
 
@@ -104,7 +104,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:8](https://github.com/cjCoding-git/
 
 > **broadcast**(`data`): `number`
 
-Defined in: [src/Core/Network/PeerNetwork.js:154](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L154)
+Defined in: [src/Core/Network/PeerNetwork.js:154](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L154)
 
 #### Parameters
 
@@ -122,7 +122,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:154](https://github.com/cjCoding-gi
 
 > **close**(`peerId`): `PeerNetwork`
 
-Defined in: [src/Core/Network/PeerNetwork.js:164](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L164)
+Defined in: [src/Core/Network/PeerNetwork.js:164](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L164)
 
 #### Parameters
 
@@ -140,7 +140,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:164](https://github.com/cjCoding-gi
 
 > **connect**(`peerId`, `options?`): `Promise`\<`any`\>
 
-Defined in: [src/Core/Network/PeerNetwork.js:107](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L107)
+Defined in: [src/Core/Network/PeerNetwork.js:107](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L107)
 
 #### Parameters
 
@@ -162,7 +162,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:107](https://github.com/cjCoding-gi
 
 > **destroy**(): `PeerNetwork`
 
-Defined in: [src/Core/Network/PeerNetwork.js:174](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L174)
+Defined in: [src/Core/Network/PeerNetwork.js:174](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L174)
 
 #### Returns
 
@@ -174,7 +174,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:174](https://github.com/cjCoding-gi
 
 > **getConnectedIds**(): `any`[]
 
-Defined in: [src/Core/Network/PeerNetwork.js:145](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L145)
+Defined in: [src/Core/Network/PeerNetwork.js:145](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L145)
 
 #### Returns
 
@@ -186,7 +186,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:145](https://github.com/cjCoding-gi
 
 > **off**(`event`, `listener`): `PeerNetwork`
 
-Defined in: [src/Core/Network/PeerNetwork.js:26](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L26)
+Defined in: [src/Core/Network/PeerNetwork.js:26](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L26)
 
 #### Parameters
 
@@ -208,7 +208,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:26](https://github.com/cjCoding-git
 
 > **on**(`event`, `listener`): `PeerNetwork`
 
-Defined in: [src/Core/Network/PeerNetwork.js:20](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L20)
+Defined in: [src/Core/Network/PeerNetwork.js:20](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L20)
 
 #### Parameters
 
@@ -230,7 +230,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:20](https://github.com/cjCoding-git
 
 > **send**(`peerId`, `data`): `boolean`
 
-Defined in: [src/Core/Network/PeerNetwork.js:148](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L148)
+Defined in: [src/Core/Network/PeerNetwork.js:148](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L148)
 
 #### Parameters
 
@@ -252,7 +252,7 @@ Defined in: [src/Core/Network/PeerNetwork.js:148](https://github.com/cjCoding-gi
 
 > **start**(): `Promise`\<`any`\>
 
-Defined in: [src/Core/Network/PeerNetwork.js:30](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Network/PeerNetwork.js#L30)
+Defined in: [src/Core/Network/PeerNetwork.js:30](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Network/PeerNetwork.js#L30)
 
 #### Returns
 

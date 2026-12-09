@@ -6,7 +6,7 @@
 
 # Class: CreateEngine
 
-Defined in: [src/Core/Analytics/EventTypes/CreateEngine.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/EventTypes/CreateEngine.js#L2)
+Defined in: [src/Core/Analytics/EventTypes/CreateEngine.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/EventTypes/CreateEngine.js#L2)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/Core/Analytics/EventTypes/CreateEngine.js:2](https://github.com
 
 > **new CreateEngine**(): `CreateEngine`
 
-Defined in: [src/Core/Analytics/EventTypes/CreateEngine.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/EventTypes/CreateEngine.js#L3)
+Defined in: [src/Core/Analytics/EventTypes/CreateEngine.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/EventTypes/CreateEngine.js#L3)
 
 #### Returns
 
@@ -34,7 +34,7 @@ Defined in: [src/Core/Analytics/EventTypes/CreateEngine.js:3](https://github.com
 
 > **id**: `` `${string}-${string}-${string}-${string}-${string}` ``
 
-Defined in: [src/Core/Analytics/Event.js:33](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L33)
+Defined in: [src/Core/Analytics/Event.js:33](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L33)
 
 #### Inherited from
 
@@ -46,7 +46,7 @@ Defined in: [src/Core/Analytics/Event.js:33](https://github.com/cjCoding-git/Gam
 
 > **name**: `any`
 
-Defined in: [src/Core/Analytics/Event.js:34](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L34)
+Defined in: [src/Core/Analytics/Event.js:34](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L34)
 
 #### Inherited from
 
@@ -58,7 +58,7 @@ Defined in: [src/Core/Analytics/Event.js:34](https://github.com/cjCoding-git/Gam
 
 > **runtime**: `object`
 
-Defined in: [src/Core/Analytics/Event.js:37](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L37)
+Defined in: [src/Core/Analytics/Event.js:37](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L37)
 
 #### gameLibVersion
 
@@ -114,7 +114,7 @@ Defined in: [src/Core/Analytics/Event.js:37](https://github.com/cjCoding-git/Gam
 
 > **sessionId**: `any`
 
-Defined in: [src/Core/Analytics/Event.js:32](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L32)
+Defined in: [src/Core/Analytics/Event.js:32](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L32)
 
 #### Inherited from
 
@@ -126,7 +126,7 @@ Defined in: [src/Core/Analytics/Event.js:32](https://github.com/cjCoding-git/Gam
 
 > **timestamp**: `number`
 
-Defined in: [src/Core/Analytics/Event.js:35](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Event.js#L35)
+Defined in: [src/Core/Analytics/Event.js:35](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Event.js#L35)
 
 #### Inherited from
 

@@ -6,7 +6,7 @@
 
 # Class: GlobalCollector
 
-Defined in: [src/Core/Analytics/GlobalCollector.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/GlobalCollector.js#L3)
+Defined in: [src/Core/Analytics/GlobalCollector.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/GlobalCollector.js#L3)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/Analytics/GlobalCollector.js:3](https://github.com/cjCodin
 
 > **new GlobalCollector**(`sessionId`): `GlobalCollector`
 
-Defined in: [src/Core/Analytics/GlobalCollector.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/GlobalCollector.js#L4)
+Defined in: [src/Core/Analytics/GlobalCollector.js:4](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/GlobalCollector.js#L4)
 
 #### Parameters
 
@@ -34,7 +34,7 @@ Defined in: [src/Core/Analytics/GlobalCollector.js:4](https://github.com/cjCodin
 
 > **get** **sessionId**(): `any`
 
-Defined in: [src/Core/Analytics/GlobalCollector.js:11](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/GlobalCollector.js#L11)
+Defined in: [src/Core/Analytics/GlobalCollector.js:11](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/GlobalCollector.js#L11)
 
 ##### Returns
 
@@ -46,7 +46,7 @@ Defined in: [src/Core/Analytics/GlobalCollector.js:11](https://github.com/cjCodi
 
 > **close**(): `void`
 
-Defined in: [src/Core/Analytics/GlobalCollector.js:64](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/GlobalCollector.js#L64)
+Defined in: [src/Core/Analytics/GlobalCollector.js:70](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/GlobalCollector.js#L70)
 
 #### Returns
 
@@ -58,7 +58,7 @@ Defined in: [src/Core/Analytics/GlobalCollector.js:64](https://github.com/cjCodi
 
 > **send**(`event`): `void`
 
-Defined in: [src/Core/Analytics/GlobalCollector.js:49](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/GlobalCollector.js#L49)
+Defined in: [src/Core/Analytics/GlobalCollector.js:55](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/GlobalCollector.js#L55)
 
 #### Parameters
 

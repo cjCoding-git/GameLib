@@ -6,7 +6,7 @@
 
 # Class: World
 
-Defined in: [src/2D/Physics/World.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L5)
+Defined in: [src/2D/Physics/World.js:5](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L5)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/2D/Physics/World.js:5](https://github.com/cjCoding-git/GameLib/
 
 > **new World**(`options?`): `World`
 
-Defined in: [src/2D/Physics/World.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L6)
+Defined in: [src/2D/Physics/World.js:6](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L6)
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Defined in: [src/2D/Physics/World.js:6](https://github.com/cjCoding-git/GameLib/
 
 > **bodies**: `any`[]
 
-Defined in: [src/2D/Physics/World.js:15](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L15)
+Defined in: [src/2D/Physics/World.js:15](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L15)
 
 ***
 
@@ -40,7 +40,7 @@ Defined in: [src/2D/Physics/World.js:15](https://github.com/cjCoding-git/GameLib
 
 > **collisions**: `any`[]
 
-Defined in: [src/2D/Physics/World.js:16](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L16)
+Defined in: [src/2D/Physics/World.js:16](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L16)
 
 ***
 
@@ -48,7 +48,7 @@ Defined in: [src/2D/Physics/World.js:16](https://github.com/cjCoding-git/GameLib
 
 > **gravity**: `object`
 
-Defined in: [src/2D/Physics/World.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L8)
+Defined in: [src/2D/Physics/World.js:8](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L8)
 
 #### x
 
@@ -64,7 +64,7 @@ Defined in: [src/2D/Physics/World.js:8](https://github.com/cjCoding-git/GameLib/
 
 > **listeners**: `object`
 
-Defined in: [src/2D/Physics/World.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L18)
+Defined in: [src/2D/Physics/World.js:18](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L18)
 
 #### collision
 
@@ -90,7 +90,7 @@ Defined in: [src/2D/Physics/World.js:18](https://github.com/cjCoding-git/GameLib
 
 > **get** **mode**(): `string`
 
-Defined in: [src/2D/Physics/World.js:20](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L20)
+Defined in: [src/2D/Physics/World.js:20](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L20)
 
 ##### Returns
 
@@ -100,7 +100,7 @@ Defined in: [src/2D/Physics/World.js:20](https://github.com/cjCoding-git/GameLib
 
 > **set** **mode**(`value`): `void`
 
-Defined in: [src/2D/Physics/World.js:21](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L21)
+Defined in: [src/2D/Physics/World.js:21](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L21)
 
 ##### Parameters
 
@@ -118,7 +118,7 @@ Defined in: [src/2D/Physics/World.js:21](https://github.com/cjCoding-git/GameLib
 
 > **add**(`body`): `any`
 
-Defined in: [src/2D/Physics/World.js:40](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L40)
+Defined in: [src/2D/Physics/World.js:40](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L40)
 
 #### Parameters
 
@@ -136,7 +136,7 @@ Defined in: [src/2D/Physics/World.js:40](https://github.com/cjCoding-git/GameLib
 
 > **addBody**(`body`): `any`
 
-Defined in: [src/2D/Physics/World.js:31](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L31)
+Defined in: [src/2D/Physics/World.js:31](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L31)
 
 #### Parameters
 
@@ -154,7 +154,7 @@ Defined in: [src/2D/Physics/World.js:31](https://github.com/cjCoding-git/GameLib
 
 > **checkCollision**(`a`, `b`): `boolean`
 
-Defined in: [src/2D/Physics/World.js:184](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L184)
+Defined in: [src/2D/Physics/World.js:184](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L184)
 
 #### Parameters
 
@@ -176,7 +176,7 @@ Defined in: [src/2D/Physics/World.js:184](https://github.com/cjCoding-git/GameLi
 
 > **on**(`type`, `callback`): `World`
 
-Defined in: [src/2D/Physics/World.js:42](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L42)
+Defined in: [src/2D/Physics/World.js:42](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L42)
 
 #### Parameters
 
@@ -198,7 +198,7 @@ Defined in: [src/2D/Physics/World.js:42](https://github.com/cjCoding-git/GameLib
 
 > **onCollision**(`callback`): `World`
 
-Defined in: [src/2D/Physics/World.js:47](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L47)
+Defined in: [src/2D/Physics/World.js:47](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L47)
 
 #### Parameters
 
@@ -216,7 +216,7 @@ Defined in: [src/2D/Physics/World.js:47](https://github.com/cjCoding-git/GameLib
 
 > **onCollisionEnter**(`callback`): `World`
 
-Defined in: [src/2D/Physics/World.js:48](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L48)
+Defined in: [src/2D/Physics/World.js:48](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L48)
 
 #### Parameters
 
@@ -234,7 +234,7 @@ Defined in: [src/2D/Physics/World.js:48](https://github.com/cjCoding-git/GameLib
 
 > **onCollisionExit**(`callback`): `World`
 
-Defined in: [src/2D/Physics/World.js:50](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L50)
+Defined in: [src/2D/Physics/World.js:50](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L50)
 
 #### Parameters
 
@@ -252,7 +252,7 @@ Defined in: [src/2D/Physics/World.js:50](https://github.com/cjCoding-git/GameLib
 
 > **onCollisionStay**(`callback`): `World`
 
-Defined in: [src/2D/Physics/World.js:49](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L49)
+Defined in: [src/2D/Physics/World.js:49](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L49)
 
 #### Parameters
 
@@ -270,7 +270,7 @@ Defined in: [src/2D/Physics/World.js:49](https://github.com/cjCoding-git/GameLib
 
 > **overlap**(`colliderOrPoint`, `y`): `any`[]
 
-Defined in: [src/2D/Physics/World.js:177](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L177)
+Defined in: [src/2D/Physics/World.js:177](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L177)
 
 #### Parameters
 
@@ -292,7 +292,7 @@ Defined in: [src/2D/Physics/World.js:177](https://github.com/cjCoding-git/GameLi
 
 > **queryPoint**(`x`, `y`): `any`[]
 
-Defined in: [src/2D/Physics/World.js:183](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L183)
+Defined in: [src/2D/Physics/World.js:183](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L183)
 
 #### Parameters
 
@@ -314,7 +314,7 @@ Defined in: [src/2D/Physics/World.js:183](https://github.com/cjCoding-git/GameLi
 
 > **raycast**(`startX`, `startY`, `endX`, `endY`): \{ `body`: `any`; `collider`: `any`; `distance`: `number`; `point`: \{ `x`: `any`; `y`: `any`; \}; \} \| `null`
 
-Defined in: [src/2D/Physics/World.js:189](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L189)
+Defined in: [src/2D/Physics/World.js:189](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L189)
 
 #### Parameters
 
@@ -344,7 +344,7 @@ Defined in: [src/2D/Physics/World.js:189](https://github.com/cjCoding-git/GameLi
 
 > **remove**(`body`): `void`
 
-Defined in: [src/2D/Physics/World.js:41](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L41)
+Defined in: [src/2D/Physics/World.js:41](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L41)
 
 #### Parameters
 
@@ -362,7 +362,7 @@ Defined in: [src/2D/Physics/World.js:41](https://github.com/cjCoding-git/GameLib
 
 > **removeBody**(`body`): `void`
 
-Defined in: [src/2D/Physics/World.js:39](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L39)
+Defined in: [src/2D/Physics/World.js:39](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L39)
 
 #### Parameters
 
@@ -380,7 +380,7 @@ Defined in: [src/2D/Physics/World.js:39](https://github.com/cjCoding-git/GameLib
 
 > **step**(`deltaTime`): `object`[]
 
-Defined in: [src/2D/Physics/World.js:55](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/World.js#L55)
+Defined in: [src/2D/Physics/World.js:55](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/World.js#L55)
 
 #### Parameters
 

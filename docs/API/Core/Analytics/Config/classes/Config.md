@@ -6,7 +6,7 @@
 
 # Class: Config
 
-Defined in: [src/Core/Analytics/Config.js:1](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Config.js#L1)
+Defined in: [src/Core/Analytics/Config.js:1](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Config.js#L1)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/Core/Analytics/Config.js:1](https://github.com/cjCoding-git/Gam
 
 > **new Config**(`options?`): `Config`
 
-Defined in: [src/Core/Analytics/Config.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Config.js#L2)
+Defined in: [src/Core/Analytics/Config.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Config.js#L2)
 
 #### Parameters
 
@@ -32,7 +32,7 @@ Defined in: [src/Core/Analytics/Config.js:2](https://github.com/cjCoding-git/Gam
 
 > **customServer**: `string`
 
-Defined in: [src/Core/Analytics/Config.js:17](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Config.js#L17)
+Defined in: [src/Core/Analytics/Config.js:17](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Config.js#L17)
 
 ***
 
@@ -40,4 +40,4 @@ Defined in: [src/Core/Analytics/Config.js:17](https://github.com/cjCoding-git/Ga
 
 > **gameName**: `any`
 
-Defined in: [src/Core/Analytics/Config.js:16](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/Analytics/Config.js#L16)
+Defined in: [src/Core/Analytics/Config.js:16](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/Analytics/Config.js#L16)

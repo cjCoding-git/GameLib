@@ -6,7 +6,7 @@
 
 # Class: GameLib
 
-Defined in: [src/3D/GameLib.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L8)
+Defined in: [src/3D/GameLib.js:8](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L8)
 
 ## Extends
 
@@ -18,7 +18,7 @@ Defined in: [src/3D/GameLib.js:8](https://github.com/cjCoding-git/GameLib/blob/e
 
 > **new GameLib**(`renderCanvas`, `renderCtx`, `options`): `GameLib`
 
-Defined in: [src/3D/GameLib.js:9](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L9)
+Defined in: [src/3D/GameLib.js:9](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L9)
 
 #### Parameters
 
@@ -48,7 +48,7 @@ Defined in: [src/3D/GameLib.js:9](https://github.com/cjCoding-git/GameLib/blob/e
 
 > **analytics**: `Analytics` \| `undefined`
 
-Defined in: [src/3D/GameLib.js:36](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L36)
+Defined in: [src/3D/GameLib.js:37](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L37)
 
 ***
 
@@ -56,7 +56,23 @@ Defined in: [src/3D/GameLib.js:36](https://github.com/cjCoding-git/GameLib/blob/
 
 > **fps**: `number` \| `undefined`
 
-Defined in: [src/3D/GameLib.js:33](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L33)
+Defined in: [src/3D/GameLib.js:34](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L34)
+
+***
+
+### fullscreenManager
+
+> **fullscreenManager**: [`FullscreenManager`](../../../Core/FullscreenManager/classes/FullscreenManager.md) \| `undefined`
+
+Defined in: [src/3D/GameLib.js:39](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L39)
+
+***
+
+### inputManager
+
+> **inputManager**: [`InputManager`](../../../Core/InputManager/classes/InputManager.md) \| `undefined`
+
+Defined in: [src/3D/GameLib.js:38](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L38)
 
 ***
 
@@ -64,7 +80,7 @@ Defined in: [src/3D/GameLib.js:33](https://github.com/cjCoding-git/GameLib/blob/
 
 > **physics**: [`World`](../../Physics/World/classes/World.md) \| `undefined`
 
-Defined in: [src/3D/GameLib.js:34](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L34)
+Defined in: [src/3D/GameLib.js:35](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L35)
 
 ***
 
@@ -72,7 +88,7 @@ Defined in: [src/3D/GameLib.js:34](https://github.com/cjCoding-git/GameLib/blob/
 
 > **physicsWorld**: [`World`](../../Physics/World/classes/World.md) \| `undefined`
 
-Defined in: [src/3D/GameLib.js:35](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L35)
+Defined in: [src/3D/GameLib.js:36](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L36)
 
 ## Accessors
 
@@ -82,7 +98,7 @@ Defined in: [src/3D/GameLib.js:35](https://github.com/cjCoding-git/GameLib/blob/
 
 > **get** **options**(): `any`
 
-Defined in: [src/3D/GameLib.js:75](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L75)
+Defined in: [src/3D/GameLib.js:102](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L102)
 
 ##### Returns
 
@@ -96,7 +112,7 @@ Defined in: [src/3D/GameLib.js:75](https://github.com/cjCoding-git/GameLib/blob/
 
 > **get** **webgl**(): `any`
 
-Defined in: [src/3D/GameLib.js:72](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L72)
+Defined in: [src/3D/GameLib.js:99](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L99)
 
 ##### Returns
 
@@ -108,7 +124,7 @@ Defined in: [src/3D/GameLib.js:72](https://github.com/cjCoding-git/GameLib/blob/
 
 > **addHook**(`event`, `hook`): `void`
 
-Defined in: [src/Core/GameLibBase.js:13](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/GameLibBase.js#L13)
+Defined in: [src/Core/GameLibBase.js:13](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/GameLibBase.js#L13)
 
 #### Parameters
 
@@ -134,7 +150,7 @@ Defined in: [src/Core/GameLibBase.js:13](https://github.com/cjCoding-git/GameLib
 
 > **addObject**(`object`): `any`
 
-Defined in: [src/3D/GameLib.js:146](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L146)
+Defined in: [src/3D/GameLib.js:174](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L174)
 
 #### Parameters
 
@@ -152,7 +168,7 @@ Defined in: [src/3D/GameLib.js:146](https://github.com/cjCoding-git/GameLib/blob
 
 > **addUIObject**(`object`): `any`
 
-Defined in: [src/3D/GameLib.js:199](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L199)
+Defined in: [src/3D/GameLib.js:245](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L245)
 
 #### Parameters
 
@@ -170,7 +186,7 @@ Defined in: [src/3D/GameLib.js:199](https://github.com/cjCoding-git/GameLib/blob
 
 > **callHook**(`type`): `void`
 
-Defined in: [src/Core/GameLibBase.js:19](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/GameLibBase.js#L19)
+Defined in: [src/Core/GameLibBase.js:19](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/GameLibBase.js#L19)
 
 #### Parameters
 
@@ -192,7 +208,7 @@ Defined in: [src/Core/GameLibBase.js:19](https://github.com/cjCoding-git/GameLib
 
 > **clearCanvas**(): `void`
 
-Defined in: [src/3D/GameLib.js:174](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L174)
+Defined in: [src/3D/GameLib.js:215](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L215)
 
 #### Returns
 
@@ -204,7 +220,7 @@ Defined in: [src/3D/GameLib.js:174](https://github.com/cjCoding-git/GameLib/blob
 
 > **compileShader**(`type`, `source`): `any`
 
-Defined in: [src/3D/GameLib.js:88](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L88)
+Defined in: [src/3D/GameLib.js:115](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L115)
 
 #### Parameters
 
@@ -226,7 +242,7 @@ Defined in: [src/3D/GameLib.js:88](https://github.com/cjCoding-git/GameLib/blob/
 
 > **createProgram**(...`shaders`): `any`
 
-Defined in: [src/3D/GameLib.js:107](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L107)
+Defined in: [src/3D/GameLib.js:134](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L134)
 
 #### Parameters
 
@@ -240,11 +256,23 @@ Defined in: [src/3D/GameLib.js:107](https://github.com/cjCoding-git/GameLib/blob
 
 ***
 
+### disableFog()
+
+> **disableFog**(): `GameLib`
+
+Defined in: [src/3D/GameLib.js:81](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L81)
+
+#### Returns
+
+`GameLib`
+
+***
+
 ### draw()
 
 > **draw**(): `void`
 
-Defined in: [src/3D/GameLib.js:183](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L183)
+Defined in: [src/3D/GameLib.js:224](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L224)
 
 #### Returns
 
@@ -252,11 +280,33 @@ Defined in: [src/3D/GameLib.js:183](https://github.com/cjCoding-git/GameLib/blob
 
 ***
 
+### enableFog()
+
+> **enableFog**(`fogOrMode`, `options?`): `any`
+
+Defined in: [src/3D/GameLib.js:76](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L76)
+
+#### Parameters
+
+##### fogOrMode
+
+`any`
+
+##### options?
+
+\{ \}
+
+#### Returns
+
+`any`
+
+***
+
 ### fillWindow()
 
 > **fillWindow**(): `void`
 
-Defined in: [src/3D/GameLib.js:247](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L247)
+Defined in: [src/3D/GameLib.js:293](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L293)
 
 #### Returns
 
@@ -268,7 +318,7 @@ Defined in: [src/3D/GameLib.js:247](https://github.com/cjCoding-git/GameLib/blob
 
 > **getAttributeLocation**(`program`, `name`, `forceMode?`): `any`
 
-Defined in: [src/3D/GameLib.js:126](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L126)
+Defined in: [src/3D/GameLib.js:154](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L154)
 
 #### Parameters
 
@@ -294,7 +344,7 @@ Defined in: [src/3D/GameLib.js:126](https://github.com/cjCoding-git/GameLib/blob
 
 > **getClearColor**(): `number`[] \| `undefined`
 
-Defined in: [src/3D/GameLib.js:81](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L81)
+Defined in: [src/3D/GameLib.js:108](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L108)
 
 #### Returns
 
@@ -302,11 +352,23 @@ Defined in: [src/3D/GameLib.js:81](https://github.com/cjCoding-git/GameLib/blob/
 
 ***
 
+### getFog()
+
+> **getFog**(): `any`
+
+Defined in: [src/3D/GameLib.js:73](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L73)
+
+#### Returns
+
+`any`
+
+***
+
 ### getLights()
 
 > **getLights**(`scene`): `any`[]
 
-Defined in: [src/3D/GameLib.js:251](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L251)
+Defined in: [src/3D/GameLib.js:297](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L297)
 
 #### Parameters
 
@@ -324,7 +386,7 @@ Defined in: [src/3D/GameLib.js:251](https://github.com/cjCoding-git/GameLib/blob
 
 > **getObjects**(): `any`[] \| `undefined`
 
-Defined in: [src/3D/GameLib.js:156](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L156)
+Defined in: [src/3D/GameLib.js:184](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L184)
 
 #### Returns
 
@@ -336,7 +398,7 @@ Defined in: [src/3D/GameLib.js:156](https://github.com/cjCoding-git/GameLib/blob
 
 > **getOpaqueClearColor**(): `number`[]
 
-Defined in: [src/3D/GameLib.js:84](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L84)
+Defined in: [src/3D/GameLib.js:111](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L111)
 
 #### Returns
 
@@ -348,7 +410,7 @@ Defined in: [src/3D/GameLib.js:84](https://github.com/cjCoding-git/GameLib/blob/
 
 > **getSkybox**(): `any`
 
-Defined in: [src/3D/GameLib.js:58](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L58)
+Defined in: [src/3D/GameLib.js:85](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L85)
 
 #### Returns
 
@@ -360,7 +422,7 @@ Defined in: [src/3D/GameLib.js:58](https://github.com/cjCoding-git/GameLib/blob/
 
 > **getUIObjects**(): `any`[]
 
-Defined in: [src/3D/GameLib.js:202](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L202)
+Defined in: [src/3D/GameLib.js:248](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L248)
 
 #### Returns
 
@@ -372,7 +434,7 @@ Defined in: [src/3D/GameLib.js:202](https://github.com/cjCoding-git/GameLib/blob
 
 > **listen**(`type`, `callback`): `void`
 
-Defined in: [src/3D/GameLib.js:225](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L225)
+Defined in: [src/3D/GameLib.js:271](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L271)
 
 #### Parameters
 
@@ -394,7 +456,7 @@ Defined in: [src/3D/GameLib.js:225](https://github.com/cjCoding-git/GameLib/blob
 
 > **mainloop**(): `void`
 
-Defined in: [src/3D/GameLib.js:208](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L208)
+Defined in: [src/3D/GameLib.js:254](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L254)
 
 #### Returns
 
@@ -406,7 +468,7 @@ Defined in: [src/3D/GameLib.js:208](https://github.com/cjCoding-git/GameLib/blob
 
 > **normalizeSpeed**(`speed`, `expectedFramerate?`): `number`
 
-Defined in: [src/3D/GameLib.js:51](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L51)
+Defined in: [src/3D/GameLib.js:54](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L54)
 
 #### Parameters
 
@@ -428,7 +490,7 @@ Defined in: [src/3D/GameLib.js:51](https://github.com/cjCoding-git/GameLib/blob/
 
 > **registerMainloop**(): `void`
 
-Defined in: [src/3D/GameLib.js:214](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L214)
+Defined in: [src/3D/GameLib.js:260](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L260)
 
 #### Returns
 
@@ -438,13 +500,13 @@ Defined in: [src/3D/GameLib.js:214](https://github.com/cjCoding-git/GameLib/blob
 
 ### removeObject()
 
-> **removeObject**(`id`): `void`
+> **removeObject**(`data`): `void`
 
-Defined in: [src/3D/GameLib.js:159](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L159)
+Defined in: [src/3D/GameLib.js:187](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L187)
 
 #### Parameters
 
-##### id
+##### data
 
 `any`
 
@@ -458,7 +520,7 @@ Defined in: [src/3D/GameLib.js:159](https://github.com/cjCoding-git/GameLib/blob
 
 > **removeUIObject**(`id`): `void`
 
-Defined in: [src/3D/GameLib.js:205](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L205)
+Defined in: [src/3D/GameLib.js:251](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L251)
 
 #### Parameters
 
@@ -476,7 +538,7 @@ Defined in: [src/3D/GameLib.js:205](https://github.com/cjCoding-git/GameLib/blob
 
 > **resizeToWindow**(): `void`
 
-Defined in: [src/3D/GameLib.js:238](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L238)
+Defined in: [src/3D/GameLib.js:284](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L284)
 
 #### Returns
 
@@ -488,7 +550,7 @@ Defined in: [src/3D/GameLib.js:238](https://github.com/cjCoding-git/GameLib/blob
 
 > **setActive**(`active`): `void`
 
-Defined in: [src/Core/GameLibBase.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/GameLibBase.js#L7)
+Defined in: [src/Core/GameLibBase.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/GameLibBase.js#L7)
 
 #### Parameters
 
@@ -510,7 +572,7 @@ Defined in: [src/Core/GameLibBase.js:7](https://github.com/cjCoding-git/GameLib/
 
 > **setCamera**(`camera`): `void`
 
-Defined in: [src/3D/GameLib.js:123](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L123)
+Defined in: [src/3D/GameLib.js:150](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L150)
 
 #### Parameters
 
@@ -528,7 +590,7 @@ Defined in: [src/3D/GameLib.js:123](https://github.com/cjCoding-git/GameLib/blob
 
 > **setClearColor**(`color`): `void`
 
-Defined in: [src/3D/GameLib.js:78](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L78)
+Defined in: [src/3D/GameLib.js:105](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L105)
 
 #### Parameters
 
@@ -542,11 +604,33 @@ Defined in: [src/3D/GameLib.js:78](https://github.com/cjCoding-git/GameLib/blob/
 
 ***
 
+### setFog()
+
+> **setFog**(`fogOrMode`, `options?`): `any`
+
+Defined in: [src/3D/GameLib.js:61](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L61)
+
+#### Parameters
+
+##### fogOrMode
+
+`any`
+
+##### options?
+
+\{ \}
+
+#### Returns
+
+`any`
+
+***
+
 ### setLoadingConfig()
 
 > **setLoadingConfig**(`config`): `void`
 
-Defined in: [src/3D/GameLib.js:61](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L61)
+Defined in: [src/3D/GameLib.js:88](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L88)
 
 #### Parameters
 
@@ -564,7 +648,7 @@ Defined in: [src/3D/GameLib.js:61](https://github.com/cjCoding-git/GameLib/blob/
 
 > **setProgramAttribute**(`program`, `name`, `buffer`, `num`, `type`, `normalize?`, `stride?`, `offset?`, `forceMode?`): `void`
 
-Defined in: [src/3D/GameLib.js:136](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L136)
+Defined in: [src/3D/GameLib.js:164](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L164)
 
 #### Parameters
 
@@ -614,7 +698,7 @@ Defined in: [src/3D/GameLib.js:136](https://github.com/cjCoding-git/GameLib/blob
 
 > **setRendering**(`rendering`): `void`
 
-Defined in: [src/Core/GameLibBase.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/Core/GameLibBase.js#L10)
+Defined in: [src/Core/GameLibBase.js:10](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/Core/GameLibBase.js#L10)
 
 #### Parameters
 
@@ -636,7 +720,7 @@ Defined in: [src/Core/GameLibBase.js:10](https://github.com/cjCoding-git/GameLib
 
 > **setScene**(`scene`): `void`
 
-Defined in: [src/3D/GameLib.js:221](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L221)
+Defined in: [src/3D/GameLib.js:267](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L267)
 
 #### Parameters
 
@@ -654,7 +738,7 @@ Defined in: [src/3D/GameLib.js:221](https://github.com/cjCoding-git/GameLib/blob
 
 > **setSkybox**(`skybox`): `void`
 
-Defined in: [src/3D/GameLib.js:55](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L55)
+Defined in: [src/3D/GameLib.js:58](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L58)
 
 #### Parameters
 
@@ -672,7 +756,7 @@ Defined in: [src/3D/GameLib.js:55](https://github.com/cjCoding-git/GameLib/blob/
 
 > **stopLoading**(): `void`
 
-Defined in: [src/3D/GameLib.js:217](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L217)
+Defined in: [src/3D/GameLib.js:263](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L263)
 
 #### Returns
 
@@ -684,7 +768,7 @@ Defined in: [src/3D/GameLib.js:217](https://github.com/cjCoding-git/GameLib/blob
 
 > **update**(): `void`
 
-Defined in: [src/3D/GameLib.js:162](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L162)
+Defined in: [src/3D/GameLib.js:194](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L194)
 
 #### Returns
 
@@ -696,7 +780,7 @@ Defined in: [src/3D/GameLib.js:162](https://github.com/cjCoding-git/GameLib/blob
 
 > **updateFPS**(): `void`
 
-Defined in: [src/3D/GameLib.js:42](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L42)
+Defined in: [src/3D/GameLib.js:45](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L45)
 
 #### Returns
 
@@ -708,7 +792,7 @@ Defined in: [src/3D/GameLib.js:42](https://github.com/cjCoding-git/GameLib/blob/
 
 > **useProgram**(`program`): `void`
 
-Defined in: [src/3D/GameLib.js:119](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L119)
+Defined in: [src/3D/GameLib.js:146](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L146)
 
 #### Parameters
 
@@ -726,7 +810,7 @@ Defined in: [src/3D/GameLib.js:119](https://github.com/cjCoding-git/GameLib/blob
 
 > `static` **getContext**(`canvas`, `webgl2?`): `any`
 
-Defined in: [src/3D/GameLib.js:65](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/GameLib.js#L65)
+Defined in: [src/3D/GameLib.js:92](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/GameLib.js#L92)
 
 #### Parameters
 

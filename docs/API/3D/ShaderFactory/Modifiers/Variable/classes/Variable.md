@@ -6,7 +6,7 @@
 
 # Class: Variable
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:2](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L2)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:2](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L2)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:2](https://github.com/cj
 
 > **new Variable**(`__namedParameters?`): `Variable`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L3)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L3)
 
 #### Parameters
 
@@ -58,7 +58,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:3](https://github.com/cj
 
 > **text**: `string` \| `null`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:11](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L11)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:11](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L11)
 
 ## Accessors
 
@@ -68,7 +68,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:11](https://github.com/c
 
 > **get** **attribute**(): `boolean`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:54](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L54)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:54](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L54)
 
 ##### Returns
 
@@ -78,7 +78,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:54](https://github.com/c
 
 > **set** **attribute**(`value`): `void`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:57](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L57)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:57](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L57)
 
 ##### Parameters
 
@@ -98,7 +98,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:57](https://github.com/c
 
 > **get** **constant**(): `boolean`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:68](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L68)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:68](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L68)
 
 ##### Returns
 
@@ -108,7 +108,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:68](https://github.com/c
 
 > **set** **constant**(`value`): `void`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:71](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L71)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:71](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L71)
 
 ##### Parameters
 
@@ -128,7 +128,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:71](https://github.com/c
 
 > **get** **input**(): `boolean`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:33](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L33)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:33](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L33)
 
 ##### Returns
 
@@ -138,7 +138,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:33](https://github.com/c
 
 > **set** **input**(`value`): `void`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:36](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L36)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:36](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L36)
 
 ##### Parameters
 
@@ -158,7 +158,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:36](https://github.com/c
 
 > **get** **output**(): `boolean`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:40](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L40)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:40](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L40)
 
 ##### Returns
 
@@ -168,7 +168,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:40](https://github.com/c
 
 > **set** **output**(`value`): `void`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:43](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L43)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:43](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L43)
 
 ##### Parameters
 
@@ -188,7 +188,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:43](https://github.com/c
 
 > **get** **precision**(): `any`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:75](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L75)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:75](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L75)
 
 ##### Returns
 
@@ -198,7 +198,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:75](https://github.com/c
 
 > **set** **precision**(`value`): `void`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:78](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L78)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:78](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L78)
 
 ##### Parameters
 
@@ -218,7 +218,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:78](https://github.com/c
 
 > **get** **uniform**(): `boolean`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:47](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L47)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:47](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L47)
 
 ##### Returns
 
@@ -228,7 +228,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:47](https://github.com/c
 
 > **set** **uniform**(`value`): `void`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:50](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L50)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:50](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L50)
 
 ##### Parameters
 
@@ -248,7 +248,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:50](https://github.com/c
 
 > **get** **varying**(): `boolean`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:61](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L61)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:61](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L61)
 
 ##### Returns
 
@@ -258,7 +258,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:61](https://github.com/c
 
 > **set** **varying**(`value`): `void`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:64](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L64)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:64](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L64)
 
 ##### Parameters
 
@@ -276,7 +276,7 @@ Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:64](https://github.com/c
 
 > **update**(): `void`
 
-Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:14](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/ShaderFactory/Modifiers/Variable.js#L14)
+Defined in: [src/3D/ShaderFactory/Modifiers/Variable.js:14](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/ShaderFactory/Modifiers/Variable.js#L14)
 
 #### Returns
 

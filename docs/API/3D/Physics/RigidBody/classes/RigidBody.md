@@ -6,7 +6,7 @@
 
 # Class: RigidBody
 
-Defined in: [src/3D/Physics/RigidBody.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L6)
+Defined in: [src/3D/Physics/RigidBody.js:6](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L6)
 
 ## Constructors
 
@@ -14,7 +14,7 @@ Defined in: [src/3D/Physics/RigidBody.js:6](https://github.com/cjCoding-git/Game
 
 > **new RigidBody**(`targetOrOptions?`, `maybeOptions?`): `RigidBody`
 
-Defined in: [src/3D/Physics/RigidBody.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L7)
+Defined in: [src/3D/Physics/RigidBody.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L7)
 
 #### Parameters
 
@@ -36,7 +36,7 @@ Defined in: [src/3D/Physics/RigidBody.js:7](https://github.com/cjCoding-git/Game
 
 > **acceleration**: `object`
 
-Defined in: [src/3D/Physics/RigidBody.js:25](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L25)
+Defined in: [src/3D/Physics/RigidBody.js:25](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L25)
 
 #### x
 
@@ -56,7 +56,7 @@ Defined in: [src/3D/Physics/RigidBody.js:25](https://github.com/cjCoding-git/Gam
 
 > **angularVelocity**: `object`
 
-Defined in: [src/3D/Physics/RigidBody.js:42](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L42)
+Defined in: [src/3D/Physics/RigidBody.js:42](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L42)
 
 #### x
 
@@ -76,7 +76,7 @@ Defined in: [src/3D/Physics/RigidBody.js:42](https://github.com/cjCoding-git/Gam
 
 > **colliders**: `any`[]
 
-Defined in: [src/3D/Physics/RigidBody.js:47](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L47)
+Defined in: [src/3D/Physics/RigidBody.js:47](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L47)
 
 ***
 
@@ -84,7 +84,7 @@ Defined in: [src/3D/Physics/RigidBody.js:47](https://github.com/cjCoding-git/Gam
 
 > **inertia**: `object`
 
-Defined in: [src/3D/Physics/RigidBody.js:71](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L71)
+Defined in: [src/3D/Physics/RigidBody.js:71](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L71)
 
 #### x
 
@@ -104,7 +104,7 @@ Defined in: [src/3D/Physics/RigidBody.js:71](https://github.com/cjCoding-git/Gam
 
 > **inverseInertia**: `object`
 
-Defined in: [src/3D/Physics/RigidBody.js:76](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L76)
+Defined in: [src/3D/Physics/RigidBody.js:76](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L76)
 
 #### x
 
@@ -124,7 +124,7 @@ Defined in: [src/3D/Physics/RigidBody.js:76](https://github.com/cjCoding-git/Gam
 
 > **inverseMass**: `number`
 
-Defined in: [src/3D/Physics/RigidBody.js:30](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L30)
+Defined in: [src/3D/Physics/RigidBody.js:30](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L30)
 
 ***
 
@@ -132,7 +132,7 @@ Defined in: [src/3D/Physics/RigidBody.js:30](https://github.com/cjCoding-git/Gam
 
 > **isStatic**: `boolean`
 
-Defined in: [src/3D/Physics/RigidBody.js:28](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L28)
+Defined in: [src/3D/Physics/RigidBody.js:28](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L28)
 
 ***
 
@@ -140,7 +140,7 @@ Defined in: [src/3D/Physics/RigidBody.js:28](https://github.com/cjCoding-git/Gam
 
 > **isTrigger**: `boolean`
 
-Defined in: [src/3D/Physics/RigidBody.js:29](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L29)
+Defined in: [src/3D/Physics/RigidBody.js:29](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L29)
 
 ***
 
@@ -148,7 +148,7 @@ Defined in: [src/3D/Physics/RigidBody.js:29](https://github.com/cjCoding-git/Gam
 
 > **mass**: `any`
 
-Defined in: [src/3D/Physics/RigidBody.js:26](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L26)
+Defined in: [src/3D/Physics/RigidBody.js:26](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L26)
 
 ***
 
@@ -156,7 +156,7 @@ Defined in: [src/3D/Physics/RigidBody.js:26](https://github.com/cjCoding-git/Gam
 
 > **material**: `any`
 
-Defined in: [src/3D/Physics/RigidBody.js:32](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L32)
+Defined in: [src/3D/Physics/RigidBody.js:32](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L32)
 
 ***
 
@@ -164,7 +164,7 @@ Defined in: [src/3D/Physics/RigidBody.js:32](https://github.com/cjCoding-git/Gam
 
 > **onCollision**: `any`
 
-Defined in: [src/3D/Physics/RigidBody.js:48](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L48)
+Defined in: [src/3D/Physics/RigidBody.js:48](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L48)
 
 ***
 
@@ -172,7 +172,7 @@ Defined in: [src/3D/Physics/RigidBody.js:48](https://github.com/cjCoding-git/Gam
 
 > **position**: `object`
 
-Defined in: [src/3D/Physics/RigidBody.js:17](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L17)
+Defined in: [src/3D/Physics/RigidBody.js:17](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L17)
 
 #### x
 
@@ -192,7 +192,7 @@ Defined in: [src/3D/Physics/RigidBody.js:17](https://github.com/cjCoding-git/Gam
 
 > **restitution**: `number`
 
-Defined in: [src/3D/Physics/RigidBody.js:31](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L31)
+Defined in: [src/3D/Physics/RigidBody.js:31](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L31)
 
 ***
 
@@ -200,7 +200,7 @@ Defined in: [src/3D/Physics/RigidBody.js:31](https://github.com/cjCoding-git/Gam
 
 > **rotation**: `object`
 
-Defined in: [src/3D/Physics/RigidBody.js:36](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L36)
+Defined in: [src/3D/Physics/RigidBody.js:36](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L36)
 
 #### x
 
@@ -220,7 +220,7 @@ Defined in: [src/3D/Physics/RigidBody.js:36](https://github.com/cjCoding-git/Gam
 
 > **target**: `any`
 
-Defined in: [src/3D/Physics/RigidBody.js:13](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L13)
+Defined in: [src/3D/Physics/RigidBody.js:13](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L13)
 
 ***
 
@@ -228,7 +228,7 @@ Defined in: [src/3D/Physics/RigidBody.js:13](https://github.com/cjCoding-git/Gam
 
 > **velocity**: `object`
 
-Defined in: [src/3D/Physics/RigidBody.js:24](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L24)
+Defined in: [src/3D/Physics/RigidBody.js:24](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L24)
 
 #### x
 
@@ -250,7 +250,7 @@ Defined in: [src/3D/Physics/RigidBody.js:24](https://github.com/cjCoding-git/Gam
 
 > **get** **friction**(): `any`
 
-Defined in: [src/3D/Physics/RigidBody.js:111](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L111)
+Defined in: [src/3D/Physics/RigidBody.js:111](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L111)
 
 ##### Returns
 
@@ -260,7 +260,7 @@ Defined in: [src/3D/Physics/RigidBody.js:111](https://github.com/cjCoding-git/Ga
 
 > **set** **friction**(`value`): `void`
 
-Defined in: [src/3D/Physics/RigidBody.js:112](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L112)
+Defined in: [src/3D/Physics/RigidBody.js:112](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L112)
 
 ##### Parameters
 
@@ -278,7 +278,7 @@ Defined in: [src/3D/Physics/RigidBody.js:112](https://github.com/cjCoding-git/Ga
 
 > **addCollider**(`collider`): `any`
 
-Defined in: [src/3D/Physics/RigidBody.js:82](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L82)
+Defined in: [src/3D/Physics/RigidBody.js:82](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L82)
 
 #### Parameters
 
@@ -296,7 +296,7 @@ Defined in: [src/3D/Physics/RigidBody.js:82](https://github.com/cjCoding-git/Gam
 
 > **applyAngularImpulse**(`ix`, `iy`, `iz`): `void`
 
-Defined in: [src/3D/Physics/RigidBody.js:105](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L105)
+Defined in: [src/3D/Physics/RigidBody.js:105](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L105)
 
 #### Parameters
 
@@ -322,7 +322,7 @@ Defined in: [src/3D/Physics/RigidBody.js:105](https://github.com/cjCoding-git/Ga
 
 > **applyForce**(`fx`, `fy`, `fz`): `void`
 
-Defined in: [src/3D/Physics/RigidBody.js:93](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L93)
+Defined in: [src/3D/Physics/RigidBody.js:93](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L93)
 
 #### Parameters
 
@@ -348,7 +348,7 @@ Defined in: [src/3D/Physics/RigidBody.js:93](https://github.com/cjCoding-git/Gam
 
 > **applyImpulse**(`ix`, `iy`, `iz`): `void`
 
-Defined in: [src/3D/Physics/RigidBody.js:99](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L99)
+Defined in: [src/3D/Physics/RigidBody.js:99](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L99)
 
 #### Parameters
 
@@ -374,7 +374,7 @@ Defined in: [src/3D/Physics/RigidBody.js:99](https://github.com/cjCoding-git/Gam
 
 > **getCenter**(): `any`
 
-Defined in: [src/3D/Physics/RigidBody.js:113](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L113)
+Defined in: [src/3D/Physics/RigidBody.js:113](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L113)
 
 #### Returns
 
@@ -386,7 +386,7 @@ Defined in: [src/3D/Physics/RigidBody.js:113](https://github.com/cjCoding-git/Ga
 
 > **setPosition**(`x`, `y`, `z`): `void`
 
-Defined in: [src/3D/Physics/RigidBody.js:87](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L87)
+Defined in: [src/3D/Physics/RigidBody.js:87](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L87)
 
 #### Parameters
 
@@ -412,7 +412,7 @@ Defined in: [src/3D/Physics/RigidBody.js:87](https://github.com/cjCoding-git/Gam
 
 > **syncPositionFromTarget**(): `void`
 
-Defined in: [src/3D/Physics/RigidBody.js:136](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L136)
+Defined in: [src/3D/Physics/RigidBody.js:136](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L136)
 
 #### Returns
 
@@ -424,7 +424,7 @@ Defined in: [src/3D/Physics/RigidBody.js:136](https://github.com/cjCoding-git/Ga
 
 > **syncRotationFromTarget**(): `void`
 
-Defined in: [src/3D/Physics/RigidBody.js:144](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L144)
+Defined in: [src/3D/Physics/RigidBody.js:144](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L144)
 
 #### Returns
 
@@ -436,7 +436,7 @@ Defined in: [src/3D/Physics/RigidBody.js:144](https://github.com/cjCoding-git/Ga
 
 > **syncTarget**(): `void`
 
-Defined in: [src/3D/Physics/RigidBody.js:151](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/RigidBody.js#L151)
+Defined in: [src/3D/Physics/RigidBody.js:151](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/RigidBody.js#L151)
 
 #### Returns
 

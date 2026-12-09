@@ -6,7 +6,7 @@
 
 # Class: Collider
 
-Defined in: [src/2D/Physics/Collider.js:3](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L3)
+Defined in: [src/2D/Physics/Collider.js:3](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L3)
 
 ## Extended by
 
@@ -19,7 +19,7 @@ Defined in: [src/2D/Physics/Collider.js:3](https://github.com/cjCoding-git/GameL
 
 > **new Collider**(`target?`, `options?`): `Collider`
 
-Defined in: [src/2D/Physics/Collider.js:4](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L4)
+Defined in: [src/2D/Physics/Collider.js:4](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L4)
 
 #### Parameters
 
@@ -41,7 +41,7 @@ Defined in: [src/2D/Physics/Collider.js:4](https://github.com/cjCoding-git/GameL
 
 > **isTrigger**: `boolean`
 
-Defined in: [src/2D/Physics/Collider.js:8](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L8)
+Defined in: [src/2D/Physics/Collider.js:8](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L8)
 
 ***
 
@@ -49,7 +49,7 @@ Defined in: [src/2D/Physics/Collider.js:8](https://github.com/cjCoding-git/GameL
 
 > **offsetX**: `any`
 
-Defined in: [src/2D/Physics/Collider.js:6](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L6)
+Defined in: [src/2D/Physics/Collider.js:6](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L6)
 
 ***
 
@@ -57,7 +57,7 @@ Defined in: [src/2D/Physics/Collider.js:6](https://github.com/cjCoding-git/GameL
 
 > **offsetY**: `any`
 
-Defined in: [src/2D/Physics/Collider.js:7](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L7)
+Defined in: [src/2D/Physics/Collider.js:7](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L7)
 
 ***
 
@@ -65,7 +65,7 @@ Defined in: [src/2D/Physics/Collider.js:7](https://github.com/cjCoding-git/GameL
 
 > **target**: `any`
 
-Defined in: [src/2D/Physics/Collider.js:5](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L5)
+Defined in: [src/2D/Physics/Collider.js:5](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L5)
 
 ## Methods
 
@@ -73,7 +73,7 @@ Defined in: [src/2D/Physics/Collider.js:5](https://github.com/cjCoding-git/GameL
 
 > **contains**(`x`, `y`): `boolean`
 
-Defined in: [src/2D/Physics/Collider.js:18](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L18)
+Defined in: [src/2D/Physics/Collider.js:18](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L18)
 
 #### Parameters
 
@@ -95,7 +95,7 @@ Defined in: [src/2D/Physics/Collider.js:18](https://github.com/cjCoding-git/Game
 
 > **getBounds**(): `object`
 
-Defined in: [src/2D/Physics/Collider.js:14](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L14)
+Defined in: [src/2D/Physics/Collider.js:14](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L14)
 
 #### Returns
 
@@ -123,7 +123,7 @@ Defined in: [src/2D/Physics/Collider.js:14](https://github.com/cjCoding-git/Game
 
 > **getPosition**(): `object`
 
-Defined in: [src/2D/Physics/Collider.js:10](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collider.js#L10)
+Defined in: [src/2D/Physics/Collider.js:10](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collider.js#L10)
 
 #### Returns
 

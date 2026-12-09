@@ -8,7 +8,7 @@
 
 > **scaleOf**(`target`): `object`
 
-Defined in: [src/3D/Physics/utils.js:17](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/3D/Physics/utils.js#L17)
+Defined in: [src/3D/Physics/utils.js:17](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/3D/Physics/utils.js#L17)
 
 ## Parameters
 

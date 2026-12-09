@@ -8,7 +8,7 @@
 
 > **collidersCollide**(`a`, `b`): \{ `normal`: \{ `x`: `number`; `y`: `number`; \} \| `null`; `penetration`: `number`; `point`: \{ `x`: `number`; `y`: `number`; \}; \} \| \{ `normal`: \{ `x`: `number`; `y`: `number`; \}; `penetration`: `any`; `point`: \{ `x`: `any`; `y`: `any`; \}; \} \| \{ `normal`: \{ `x`: `number`; `y`: `number`; \}; `penetration`: `number`; \} \| `null`
 
-Defined in: [src/2D/Physics/Collision.js:129](https://github.com/cjCoding-git/GameLib/blob/e68fd40d24322a7576ff6237325ece10e7f8ed76/src/2D/Physics/Collision.js#L129)
+Defined in: [src/2D/Physics/Collision.js:129](https://github.com/cjCoding-git/GameLib/blob/45907121137fd33857d9e0fa4cdb50836eab5e2b/src/2D/Physics/Collision.js#L129)
 
 ## Parameters
 
