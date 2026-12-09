@@ -598,7 +598,6 @@ class ProceduralTerrain {
     var edgeSegments = neighborStitch.edgeSegments || {};
     var stitchSignature = JSON.stringify([stitchEdges, edgeSegments]);
     var cached = this.chunks.get(key);
-    if (cached && cached.lodLevel === level && cached.segments === segments && cached.stitchSignature === stitchSignature) return cached;
     if (cached?.mesh) cached.mesh.dispose();
     var positions = [], normals = [], uv = [], indices = [], colors = [];
     var originX = chunkX * this.chunkSize, originZ = chunkZ * this.chunkSize;
