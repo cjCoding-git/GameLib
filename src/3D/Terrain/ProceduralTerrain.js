@@ -1,5 +1,6 @@
 import { GameLibError } from "../../Core/Error.js"
 import { ProceduralNoise } from "../../Core/ProceduralNoise.js"
+import { TerrainFunctions } from "../../Core/TerrainFunctions.js"
 import { Mesh } from "../Mesh.js"
 import { Material } from "../Material.js"
 
@@ -107,7 +108,10 @@ class ProceduralTerrain {
       }
     }
   }
-  runTerrainScript(source) {}
+  runTerrainScript(source) {
+    debugger;
+    return TerrainFunctions.execute(this, source, []);
+  }
   get type() {
     return "3d";
   }
