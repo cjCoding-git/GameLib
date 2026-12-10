@@ -62,7 +62,7 @@ class TerrainFunctions {
       return ref._getValue(node["value_1"]) === ref._getValue(node["value_2"]);
     },
     "fbm": function(ref, node) {
-      return ref.terrain.noise.fbm(ref._getValue(node["value_1"]), ref._getValue(node["value_2"));
+      return ref.terrain.noise.fbm(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
     },
     "noise_hash": function(ref, node) {
       return ref.terrain.noise.hash(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
