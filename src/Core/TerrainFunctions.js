@@ -82,7 +82,23 @@ class TerrainFunctions {
     "height": function(ref, node) {
       return ref.terrain.getHeight(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
     },
-    "for": function(ref, node) {},
+    "for": function(ref, node) {
+      var varName = node["variable"];
+      var start = ref._getValue(node["start"]);
+      var end = ref._getValue(node["end"]);
+      var step = node["step"] !== undefined ? ref._getValue(node["step"]) : 1;
+      if (step > 0) {
+        for (var i=start;i<end;i+=step) {
+          ref.state.variables[varName] = i;
+          ref._runFunction(node["body"]);
+        }
+      } else if (step < 0) {
+        for (var i=start;i>end;i+=step) {
+          ref.state.variables[varName] = i;
+          ref._runFunction(node["body"]);
+        }
+      }
+    },
     "iterate": function(ref, node) {
       var list = ref.state.variables[node["list"]];
       var varName = node["variable"];
