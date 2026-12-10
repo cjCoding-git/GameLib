@@ -61,8 +61,12 @@ class TerrainFunctions {
     "equals": function(ref, node) {
       return ref._getValue(node["value_1"]) === ref._getValue(node["value_2"]);
     },
-    "fbm": function(ref, node) {},
-    "noise_hash": function(ref, node) {},
+    "fbm": function(ref, node) {
+      return ref.terrain.noise.fbm(ref._getValue(node["value_1"]), ref._getValue(node["value_2"));
+    },
+    "noise_hash": function(ref, node) {
+      return ref.terrain.noise.hash(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
+    },
     "and": function(ref, node) {
       return ref._getValue(node["value_1"]) && ref._getValue(node["value_2"]);
     },
@@ -72,8 +76,22 @@ class TerrainFunctions {
     "not": function(ref, node) {
       return !ref._getValue(node["value"]);
     },
-    "biome_weights": function(ref, node) {},
-    "height": function(ref, node) {}
+    "biome_weights": function(ref, node) {
+      return ref.terrain.getBiomeWeights(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
+    },
+    "height": function(ref, node) {
+      return ref.terrain.getHeight(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
+    },
+    "for": function(ref, node) {},
+    "iterate": function(ref, node) {
+      var list = ref.state.variables[node["list"]];
+      var varName = node["variable"];
+      for(var item of list) {
+        ref.state.variables[varName] = item;
+        ref._runFunction(node["body"]);
+      }
+    },
+    "while": function(ref, node) {}
   };
   _getValue(node) {
     if(typeof node === "object" && node?.type !== "undefined") {
