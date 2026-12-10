@@ -192,6 +192,24 @@ class TerrainFunctions {
     },
     "greater_equal": function(ref, node) {
       return ref._getValue(node["value_1"]) >= ref._getValue(node["value_2"]);
+    },
+    "prop": function(ref, node) {
+      var obj = ref._getValue(node["object"]);
+      return obj != null ? obj[node["name"]] : undefined;
+    },
+    "coalesce": function(ref, node) {
+      var val = ref._getValue(node["value_1"]);
+      return val !== null && val !== undefined ? val : ref._getValue(node["value_2"]);
+    },
+    "object": function(ref, node) {
+      var obj = {};
+      var source = node["props"] || node;
+      for (var key in source) {
+        if (node["props"] || (key !== "type" && key !== "props")) {
+          obj[key] = ref._getValue(source[key]);
+        }
+      }
+      return obj;
     }
   };
 
