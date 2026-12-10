@@ -109,8 +109,7 @@ class ProceduralTerrain {
     }
   }
   runTerrainScript(source) {
-    debugger;
-    return TerrainFunctions.execute(this, source, []);
+    return TerrainFunctions.execute(this, source, Array.from(arguments).slice(1) || []);
   }
   get type() {
     return "3d";
