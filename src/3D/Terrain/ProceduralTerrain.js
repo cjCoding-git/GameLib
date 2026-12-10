@@ -88,28 +88,52 @@ class ProceduralTerrain {
     this.biomeScale = options.biomeScale ?? (0.0022 / this.terrainScale);
     this.biomeBlend = options.biomeBlend ?? 0.14;
     this.activeBiomes = options.activeBiomes || null;
-    if (options.featureGeneratorSource != null) this.featureGeneratorSource = options.featureGeneratorSource;
-    if (options.featureGeneratorSource != null) this.featureGenerator = this.runTerrainScript.bind(this, options.featureGeneratorSource);
+
+    this.heightFnSource = this._normalizeScript(options.heightFnSource ?? options.heightFn);
+    this.spawnLocationsSource = this._normalizeScript(options.spawnLocationsSource ?? options.spawnLocations);
+    this.spawnRulesSource = this._normalizeScript(options.spawnRulesSource ?? options.spawnRules);
+
+    const fgAst = this._normalizeScript(options.featureGeneratorSource ?? options.featureGenerator);
+    if (fgAst) {
+      this.featureGeneratorSource = fgAst;
+      this.featureGenerator = this.runTerrainScript.bind(this, this.featureGeneratorSource);
+    }
 
     for (const [name, config] of this.biomeRegistry.entries()) {
-      if (typeof config.heightFnSource === "string" && typeof config.heightFn !== "function") {
-        try {
-          config.heightFn = this.runTerrainScript.bind(this, config.heightFnSource);
-        } catch (e) {
-          throw new GameLibError(`Failed to compile heightFn for biome "${name}": ${e.message}`);
-        }
+      const hAst = this._normalizeScript(config.heightFnSource ?? config.heightFn);
+      if (hAst) {
+        config.heightFnSource = hAst;
+        config.heightFn = null;
       }
-      if (config.conditions && typeof config.conditions.whereSource === "string" && typeof config.conditions.where !== "function") {
-        try {
-          config.conditions.where = this.runTerrainScript.bind(this, config.conditions.whereSource);
-        } catch (e) {
-          throw new GameLibError(`Failed to compile conditions.where for biome "${name}": ${e.message}`);
+      if (config.conditions) {
+        const wAst = this._normalizeScript(config.conditions.whereSource ?? config.conditions.where);
+        if (wAst) {
+          config.conditions.whereSource = wAst;
+          config.conditions.where = null;
         }
       }
     }
   }
-  runTerrainScript(source) {
-    return TerrainFunctions.execute(this, source, Array.from(arguments).slice(1) || []);
+  _normalizeScript(source) {
+    if (!source) return null;
+    if (typeof source === "string") {
+      try {
+        source = JSON.parse(source);
+      } catch (e) {
+        throw new GameLibError(`Invalid terrain script JSON: ${e.message}`);
+      }
+    }
+    if (typeof source === "object" && Array.isArray(source.params) && Array.isArray(source.body)) {
+      return source;
+    }
+    return null;
+  }
+  runTerrainScript(source, ...args) {
+    const script = this._normalizeScript(source);
+    if (!script) {
+      throw new GameLibError("Invalid terrain script AST: expected { params, body }.");
+    }
+    return TerrainFunctions.execute(this, script, args);
   }
   get type() {
     return "3d";
@@ -174,12 +198,43 @@ class ProceduralTerrain {
     if (options.biomeScale != null) this.biomeScale = Number(options.biomeScale);
     if (options.biomeBlend != null) this.biomeBlend = Number(options.biomeBlend);
     if (options.activeBiomes != null) this.activeBiomes = options.activeBiomes;
-    if (options.featureGeneratorSource != null) this.featureGeneratorSource = options.featureGeneratorSource;
-    if (options.featureGeneratorSource != null) this.featureGenerator = this.runTerrainScript.bind(options.featureGeneratorSource);
+    if (options.heightFnSource != null || options.heightFn != null) {
+      this.heightFnSource = this._normalizeScript(options.heightFnSource ?? options.heightFn);
+    }
+    if (options.spawnLocationsSource != null) {
+      this.spawnLocationsSource = this._normalizeScript(options.spawnLocationsSource);
+    }
+    if (options.spawnRulesSource != null) {
+      this.spawnRulesSource = this._normalizeScript(options.spawnRulesSource);
+    }
+    if (options.featureGeneratorSource != null) {
+      this.featureGeneratorSource = this._normalizeScript(options.featureGeneratorSource);
+      this.featureGenerator = this.featureGeneratorSource
+        ? this.runTerrainScript.bind(this, this.featureGeneratorSource)
+        : null;
+    } else if (options.featureGenerator != null) {
+      const fgAst = this._normalizeScript(options.featureGenerator);
+      this.featureGeneratorSource = fgAst;
+      this.featureGenerator = fgAst
+        ? this.runTerrainScript.bind(this, fgAst)
+        : options.featureGenerator;
+    }
     if (options.biomeSizeScale != null) this.biomeSizeScale = Math.max(0.01, Number(options.biomeSizeScale) || 1);
     this.clearChunks();
     if (this.landscape !== previousLandscape || options.water != null || options.waterLevel != null) this._disposeWaterMeshes();
     if (this.landscape !== previousLandscape) this._paletteCache = null;
+    return this;
+  }
+  setFeatureGenerator(generator) {
+    const fgAst = this._normalizeScript(generator);
+    if (fgAst) {
+      this.featureGeneratorSource = fgAst;
+      this.featureGenerator = this.runTerrainScript.bind(this, fgAst);
+    } else {
+      this.featureGeneratorSource = null;
+      this.featureGenerator = generator || null;
+    }
+    this.clearChunks();
     return this;
   }
   _removeEngineObject(gameLib, mesh) {
@@ -221,13 +276,25 @@ class ProceduralTerrain {
     const existing = this.biomeRegistry.get(name) || {};
     const rawMin = config.minSize ?? (Array.isArray(config.size) ? config.size[0] : config.size?.min) ?? existing.minSize ?? 0;
     const rawMax = config.maxSize ?? (Array.isArray(config.size) ? config.size[1] : config.size?.max) ?? existing.maxSize ?? Infinity;
+    const rawHeight = config.heightFnSource ?? config.heightFn ?? existing.heightFnSource ?? existing.heightFn ?? null;
+    const heightAst = this._normalizeScript(rawHeight);
+
+    const conditions = config.conditions || existing.conditions || null;
+    if (conditions) {
+      const whereAst = this._normalizeScript(conditions.whereSource ?? conditions.where);
+      if (whereAst) {
+        conditions.whereSource = whereAst;
+        conditions.where = null;
+      }
+    }
+
     const entry = {
       ...existing,
       ...config,
       name,
-      conditions: config.conditions || existing.conditions || null,
-      heightFn: config.heightFn || config.heightFnSource || existing.heightFnSource || null,
-      heightFnSource: config.heightFn || config.heightFnSource || existing.heightFnSource || null,
+      conditions,
+      heightFn: heightAst ? null : (typeof rawHeight === "function" ? rawHeight : null),
+      heightFnSource: heightAst,
       heightScale: Number.isFinite(config.heightScale) ? config.heightScale : (existing.heightScale ?? this.heightScale),
       octaves: Number.isFinite(config.octaves) ? config.octaves : (existing.octaves ?? this.octaves),
       scale: Number.isFinite(config.scale) ? config.scale : (existing.scale ?? this.scale),
@@ -260,7 +327,12 @@ class ProceduralTerrain {
         if (cond.temperature) score *= this._conditionScore(climate.temperature, cond.temperature, cond.blendMargin ?? margin);
         if (cond.moisture) score *= this._conditionScore(climate.moisture, cond.moisture, cond.blendMargin ?? margin);
         if (cond.continentalness) score *= this._conditionScore(climate.continentalness, cond.continentalness, cond.blendMargin ?? margin);
-        if (typeof cond.where === "function") {
+        const whereAst = this._normalizeScript(cond.whereSource ?? cond.where);
+        if (whereAst) {
+          const custom = this.runTerrainScript(whereAst, x, z, climate, this.noise);
+          if (custom === false || custom <= 0) score = 0;
+          else if (typeof custom === "number") score *= custom;
+        } else if (typeof cond.where === "function") {
           const custom = cond.where(x, z, climate, this.noise);
           if (custom === false || custom <= 0) score = 0;
           else if (typeof custom === "number") score *= custom;
@@ -293,8 +365,11 @@ class ProceduralTerrain {
       if (cond.temperature && this._conditionScore(climate.temperature, cond.temperature, margin) <= 0.15) ok = false;
       if (ok && cond.moisture && this._conditionScore(climate.moisture, cond.moisture, margin) <= 0.15) ok = false;
       if (ok && cond.continentalness && this._conditionScore(climate.continentalness, cond.continentalness, margin) <= 0.15) ok = false;
-      if (ok && typeof cond.where === "function" && cond.where(px, pz, climate, this.noise) === false) ok = false;
-  
+
+      const whereAst = this._normalizeScript(cond.whereSource ?? cond.where);
+      if (ok && whereAst && this.runTerrainScript(whereAst, px, pz, climate, this.noise) === false) ok = false;
+      else if (ok && typeof cond.where === "function" && cond.where(px, pz, climate, this.noise) === false) ok = false;
+      
       if (ok) validCount++;
     }
   
@@ -655,15 +730,18 @@ class ProceduralTerrain {
     const minH = (biomeConfig?.minHeight ?? this.minHeight) * this.terrainScale;
     const maxH = (biomeConfig?.maxHeight ?? this.maxHeight) * this.terrainScale;
     const clampHeight = v => Math.max(minH, Math.min(maxH, v));
-    // 1. Inside _evaluateBiomeHeight(biomeName, biomeConfig, x, z):
-    if (biomeConfig?.heightFn) {
-      const customHeight = this.runTerrainScript.bind(this, biomeConfig.heightFn)(
+    const heightAst = this._normalizeScript(biomeConfig?.heightFnSource ?? biomeConfig?.heightFn ?? this.heightFnSource);
+    if (heightAst || typeof biomeConfig?.heightFn === "function") {
+      const args = [
         x / this.terrainScale,
         z / this.terrainScale,
         this.noise,
         biomeConfig?.heightScale ?? this.heightScale,
         biomeConfig?.octaves ?? this.octaves
-      );
+      ];
+      const customHeight = heightAst
+        ? this.runTerrainScript(heightAst, ...args)
+        : biomeConfig.heightFn(...args);
       if (!Number.isFinite(customHeight)) {
         throw new GameLibError(`Biome "${biomeName}" heightFn must return a finite number.`);
       }
@@ -679,7 +757,7 @@ class ProceduralTerrain {
         const detailScale = Math.max(Math.abs(biomeConfig?.heightScale ?? this.heightScale) * this.terrainScale * 0.012, 0.01);
         height += (this._sampleFbm((x / this.terrainScale) * this.scale * 5.5 + 181.1, (z / this.terrainScale) * this.scale * 5.5 + 337.7, 3) - 0.5) * detailScale * 2;
       }
-      return height;
+      return clampHeight(height);
     }
 
     const scale = (biomeConfig?.scale ?? this.scale) / this.terrainScale;
