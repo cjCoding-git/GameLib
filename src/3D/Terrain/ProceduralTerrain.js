@@ -657,8 +657,8 @@ class ProceduralTerrain {
     const maxH = (biomeConfig?.maxHeight ?? this.maxHeight) * this.terrainScale;
     const clampHeight = v => Math.max(minH, Math.min(maxH, v));
     // 1. Inside _evaluateBiomeHeight(biomeName, biomeConfig, x, z):
-    if (typeof biomeConfig?.heightFn === "function") {
-      const customHeight = biomeConfig.heightFn(
+    if (biomeConfig?.heightFn) {
+      const customHeight = this.runTerrainScript.bind(this, biomeConfig.heightFn)(
         x / this.terrainScale,
         z / this.terrainScale,
         this.noise,
