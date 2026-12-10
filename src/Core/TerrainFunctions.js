@@ -94,16 +94,36 @@ class TerrainFunctions {
     "while": function(ref, node) {},
     "try": function(ref, node) {},
     "slope_angle": function(ref, node) {},
-    "pow": function(ref, node) {},
-    "abs": function(ref, node) {},
-    "round": function(ref, node) {},
-    "sin": function(ref, node) {},
-    "cos": function(ref, node) {},
-    "tan": function(ref, node) {},
-    "hypot": function(ref, node) {},
-    "atan2": function(ref, node) {},
-    "exp": function(ref, node) {},
-    "tanh": function(ref, node) {}
+    "pow": function(ref, node) {
+      return Math.pow(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
+    },
+    "abs": function(ref, node) {
+      return Math.abs(ref._getValue(node["value"]));
+    },
+    "round": function(ref, node) {
+      return Math.round(ref._getValue(node["value"]));
+    },
+    "sin": function(ref, node) {
+      return Math.sin(ref._getValue(node["value"]));
+    },
+    "cos": function(ref, node) {
+      return Math.cos(ref._getValue(node["value"]));
+    },
+    "tan": function(ref, node) {
+      return Math.tan(ref._getValue(node["value"]));
+    },
+    "hypot": function(ref, node) {
+      return Math.hypot(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
+    },
+    "atan2": function(ref, node) {
+      return Math.atan2(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
+    },
+    "exp": function(ref, node) {
+      return Math.exp(ref._getValue(node["value"]));
+    },
+    "tanh": function(ref, node) {
+      return Math.tanh(ref._getValue(node["value"]));
+    }
   };
   _getValue(node) {
     if(typeof node === "object" && node?.type !== "undefined") {
