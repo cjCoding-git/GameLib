@@ -91,7 +91,19 @@ class TerrainFunctions {
         ref._runFunction(node["body"]);
       }
     },
-    "while": function(ref, node) {}
+    "while": function(ref, node) {},
+    "try": function(ref, node) {},
+    "slope_angle": function(ref, node) {},
+    "pow": function(ref, node) {},
+    "abs": function(ref, node) {},
+    "round": function(ref, node) {},
+    "sin": function(ref, node) {},
+    "cos": function(ref, node) {},
+    "tan": function(ref, node) {},
+    "hypot": function(ref, node) {},
+    "atan2": function(ref, node) {},
+    "exp": function(ref, node) {},
+    "tanh": function(ref, node) {}
   };
   _getValue(node) {
     if(typeof node === "object" && node?.type !== "undefined") {
