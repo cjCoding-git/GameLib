@@ -24,7 +24,7 @@ class TerrainFunctions {
       return ref._getValue(node["value_1"]) - ref._getValue(node["value_2"]);
     },
     "multiply": function(ref, node) {
-      return ref._getValue(node["value_1"]) * ref._getValue(terrain, node["value_2"]);
+      return ref._getValue(node["value_1"]) * ref._getValue(node["value_2"]);
     },
     "divide": function(ref, node) {
       return ref._getValue(node["value_1"]) / ref._getValue(node["value_2"]);
