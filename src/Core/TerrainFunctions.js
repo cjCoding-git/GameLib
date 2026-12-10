@@ -92,7 +92,7 @@ class TerrainFunctions {
       }
     },
     "while": function(ref, node) {
-      while(ref._getValue(node["condition"]) {
+      while(ref._getValue(node["condition"])) {
         ref._runFunction(node["body"]);
       }
     },
