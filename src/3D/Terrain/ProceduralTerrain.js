@@ -87,25 +87,27 @@ class ProceduralTerrain {
     this.biomeScale = options.biomeScale ?? (0.0022 / this.terrainScale);
     this.biomeBlend = options.biomeBlend ?? 0.14;
     this.activeBiomes = options.activeBiomes || null;
-    if (options.featureGeneratorSource != null) this.featureGenerator = new Function("return (" + options.featureGeneratorSource + ")")()
+    if (options.featureGeneratorSource != null) this.featureGeneratorSource = options.featureGeneratorSource;
+    if (options.featureGeneratorSource != null) this.featureGenerator = this.runTerrainScript.bind(this, options.featureGeneratorSource);
 
     for (const [name, config] of this.biomeRegistry.entries()) {
       if (typeof config.heightFnSource === "string" && typeof config.heightFn !== "function") {
         try {
-          config.heightFn = new Function("return (" + config.heightFnSource + ")")();
+          config.heightFn = this.runTerrainScript.bind(this, config.heightFnSource);
         } catch (e) {
           throw new GameLibError(`Failed to compile heightFn for biome "${name}": ${e.message}`);
         }
       }
       if (config.conditions && typeof config.conditions.whereSource === "string" && typeof config.conditions.where !== "function") {
         try {
-          config.conditions.where = new Function("return (" + config.conditions.whereSource + ")")();
+          config.conditions.where = this.runTerrainScript.bind(this, config.conditions.whereSource);
         } catch (e) {
           throw new GameLibError(`Failed to compile conditions.where for biome "${name}": ${e.message}`);
         }
       }
     }
   }
+  runTerrainScript(source) {}
   get type() {
     return "3d";
   }
@@ -169,7 +171,8 @@ class ProceduralTerrain {
     if (options.biomeScale != null) this.biomeScale = Number(options.biomeScale);
     if (options.biomeBlend != null) this.biomeBlend = Number(options.biomeBlend);
     if (options.activeBiomes != null) this.activeBiomes = options.activeBiomes;
-    if (options.featureGeneratorSource != null) this.featureGenerator = new Function("return (" + options.featureGeneratorSource + ")")()
+    if (options.featureGeneratorSource != null) this.featureGeneratorSource = options.featureGeneratorSource;
+    if (options.featureGeneratorSource != null) this.featureGenerator = this.runTerrainScript.bind(options.featureGeneratorSource);
     if (options.biomeSizeScale != null) this.biomeSizeScale = Math.max(0.01, Number(options.biomeSizeScale) || 1);
     this.clearChunks();
     if (this.landscape !== previousLandscape || options.water != null || options.waterLevel != null) this._disposeWaterMeshes();
@@ -421,11 +424,11 @@ class ProceduralTerrain {
         serializedBiomes[key] = {
           ...b,
           name: key,
-          heightFnSource: b.heightFnSource || (typeof b.heightFn === "function" ? b.heightFn.toString() : null),
+          heightFnSource: b.heightFnSource,
           conditions: b.conditions
             ? {
                 ...b.conditions,
-                whereSource: b.conditions.whereSource || (typeof b.conditions.where === "function" ? b.conditions.where.toString() : null)
+                whereSource: b.conditions.whereSource
               }
             : null,
           heightScale: b.heightScale ?? this.heightScale,
@@ -465,8 +468,8 @@ class ProceduralTerrain {
       spawnDensity: this.spawnDensity,
       spawnScale: this.spawnScale,
       spawnLocations: typeof this.spawnLocations === "function" ? null : this.spawnLocations,
-      featureGeneratorSource: typeof this.featureGenerator === "function" ? this.featureGenerator.toString() : null,
-      heightFnSource: typeof this.heightFn === "function" ? this.heightFn.toString() : null,
+      featureGeneratorSource: this.featureGeneratorSource || null;
+      heightFnSource: this.heightFnSource || null,
       biomes: serializedBiomes
     };
   }
