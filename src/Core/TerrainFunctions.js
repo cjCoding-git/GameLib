@@ -152,6 +152,18 @@ class TerrainFunctions {
     },
     "tanh": function(ref, node) {
       return Math.tanh(ref._getValue(node["value"]));
+    },
+    "less": function(ref, node) {
+      return ref._getValue(node["value_1"]) < ref._getValue(node["value_2"]);
+    },
+    "greater": function(ref, node) {
+      return ref._getValue(node["value_1"]) > ref._getValue(node["value_2"]);
+    },
+    "less_equal": function(ref, node) {
+      return ref._getValue(node["value_1"]) <= ref._getValue(node["value_2"]);
+    },
+    "greater_equal": function(ref, node) {
+      return ref._getValue(node["value_1"]) >= ref._getValue(node["value_2"]);
     }
   };
   _getValue(node) {
