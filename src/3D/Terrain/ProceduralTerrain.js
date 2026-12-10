@@ -472,7 +472,7 @@ class ProceduralTerrain {
       spawnDensity: this.spawnDensity,
       spawnScale: this.spawnScale,
       spawnLocations: typeof this.spawnLocations === "function" ? null : this.spawnLocations,
-      featureGeneratorSource: this.featureGeneratorSource || null;
+      featureGeneratorSource: this.featureGeneratorSource || null,
       heightFnSource: this.heightFnSource || null,
       biomes: serializedBiomes
     };
