@@ -240,14 +240,6 @@ class ProceduralTerrain {
     this._paletteCache = null;
     return this;
   }
-  _hasBiomeSizeConstraints() {
-    for (const [name, config] of this.biomeRegistry.entries()) {
-      if (this.activeBiomes && !this.activeBiomes.includes(name)) continue;
-      if (!config || config.enabled === false) continue;
-      if ((config.minSize ?? 0) > 0 || Number.isFinite(config.maxSize)) return true;
-    }
-    return false;
-  }
   _scoreBiomesAtPoint(x, z) {
     const climate = this.sampleClimate(x, z);
     const margin = Math.max(0.08, this.biomeBlend);
