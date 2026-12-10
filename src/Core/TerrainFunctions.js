@@ -91,9 +91,22 @@ class TerrainFunctions {
         ref._runFunction(node["body"]);
       }
     },
-    "while": function(ref, node) {},
-    "try": function(ref, node) {},
-    "slope_angle": function(ref, node) {},
+    "while": function(ref, node) {
+      while(ref._getValue(node["condition"]) {
+        ref._runFunction(node["body"]);
+      }
+    },
+    "try": function(ref, node) {
+      try {
+        return ref._runFunction(node["body"]);
+      } catch(err) {
+        ref.state.variables[node["error"]] = err;
+        return ref._runFunction(node["catch"]);
+      }
+    },
+    "slope_angle": function(ref, node) {
+      return ref.terrain.getSlopeAngle(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
+    },
     "pow": function(ref, node) {
       return Math.pow(ref._getValue(node["value_1"]), ref._getValue(node["value_2"]));
     },
