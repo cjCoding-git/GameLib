@@ -60,7 +60,20 @@ class TerrainFunctions {
     },
     "equals": function(ref, node) {
       return ref._getValue(node["value_1"]) === ref._getValue(node["value_2"]);
-    }
+    },
+    "fbm": function(ref, node) {},
+    "noise_hash": function(ref, node) {},
+    "and": function(ref, node) {
+      return ref._getValue(node["value_1"]) && ref._getValue(node["value_2"]);
+    },
+    "or": function(ref, node) {
+      return ref._getValue(node["value_1"]) || ref._getValue(node["value_2"]);
+    },
+    "not": function(ref, node) {
+      return !ref._getValue(node["value"]);
+    },
+    "biome_weights": function(ref, node) {},
+    "height": function(ref, node) {}
   };
   _getValue(node) {
     if(typeof node === "object" && node?.type !== "undefined") {
