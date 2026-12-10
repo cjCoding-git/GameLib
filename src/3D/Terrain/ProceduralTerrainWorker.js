@@ -60,9 +60,7 @@ function workerOptions(terrain) {
     spawnDensity: terrain.spawnDensity,
     spawnScale: terrain.spawnScale,
     spawnLocations: typeof terrain.spawnLocations === "function" ? null : terrain.spawnLocations,
-    featureGeneratorSource: typeof terrain.featureGenerator === "function"
-      ? terrain.featureGenerator.toString()
-      : null,
+    featureGeneratorSource: terrain.featureGeneratorSource || null
   };
 }
 
