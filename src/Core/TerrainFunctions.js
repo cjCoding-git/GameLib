@@ -190,7 +190,7 @@ class TerrainFunctions {
   _parseCode(script, params) {
     var paramNames = script.params;
     for(var i=0;i<paramNames.length;i++) {
-      this.state.variables[paramNames[i]] = params[i] || undefined;
+      this.state.variables[paramNames[i]] = params[i];
     }
     try {
       return this._runFunction(script.body);
