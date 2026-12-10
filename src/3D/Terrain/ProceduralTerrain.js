@@ -227,10 +227,8 @@ class ProceduralTerrain {
       ...config,
       name,
       conditions: config.conditions || existing.conditions || null,
-      heightFn: typeof config.heightFn === "function" ? config.heightFn : existing.heightFn || null,
-      heightFnSource: typeof config.heightFn === "function"
-        ? config.heightFn.toString()
-        : (config.heightFnSource || existing.heightFnSource || null),
+      heightFn: config.heightFn || config.heightFnSource || existing.heightFnSource || null,
+      heightFnSource: config.heightFn || config.heightFnSource || existing.heightFnSource || null,
       heightScale: Number.isFinite(config.heightScale) ? config.heightScale : (existing.heightScale ?? this.heightScale),
       octaves: Number.isFinite(config.octaves) ? config.octaves : (existing.octaves ?? this.octaves),
       scale: Number.isFinite(config.scale) ? config.scale : (existing.scale ?? this.scale),
