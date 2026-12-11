@@ -1,6 +1,4 @@
-import { GameLibCore } from "../Core/index.js"
-import { GameLib2D } from "../2D/index.js"
-import { GameLib3D } from "../3D/index.js"
+import "../../dist/GameLib.min.js"
 import { MainUI } from "./MainUI/index.js"
 import { Blocks } from "./Blocks/index.js"
 import { TextEditor } from "./TextEditor/index.js"
@@ -18,8 +16,5 @@ globalThis.Playground = {
   TerrainEditor,
   ModelEditor,
   ImageEditor,
-  ShaderEditor,
-  GameLibCore,
-  GameLib2D,
-  GameLib3D
+  ShaderEditor
 };
