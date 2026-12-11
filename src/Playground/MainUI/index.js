@@ -1,9 +1,10 @@
 // First time user opens the playground, IntroPage is shown and then they click launch app and it will move to start page, and IntroPage will not be shown again for the rest of the day.
-import { Styles } from "./Styles.js";
-import { Loader } from "./Loader.js";
+import { Styles } from "./styles.js";
+import { Loader } from "./loader.js";
 import { IntroPage } from "./IntroPage.js";
 import { StartPage } from "./StartPage.js";
 import { ProjectWizard } from "./ProjectWizard.js";
+import { Storage } from "../Storage.js";
 
 const INTRO_DISMISSED_KEY = "gamelib.playground.introDismissedDate";
 
@@ -33,20 +34,20 @@ class MainUI {
     Styles.init();
   }
 
-  static shouldShowIntro() {
+  static async shouldShowIntro() {
     try {
-      const savedDate = localStorage.getItem(INTRO_DISMISSED_KEY);
+      const savedDate = await Storage.getItem(INTRO_DISMISSED_KEY, null);
       return savedDate !== getTodayKey();
     } catch {
       return true;
     }
   }
 
-  static markIntroDismissedToday() {
+  static async markIntroDismissedToday() {
     try {
-      localStorage.setItem(INTRO_DISMISSED_KEY, getTodayKey());
+      await Storage.setItem(INTRO_DISMISSED_KEY, getTodayKey());
     } catch {
-      // Ignore storage quota or privacy-mode errors
+      // Ignore storage errors if database is unavailable
     }
   }
 
@@ -112,7 +113,7 @@ class MainUI {
   static async showIntro() {
     return this.mountPage("intro", IntroPage, {
       onLaunch: async () => {
-        this.markIntroDismissedToday();
+        await this.markIntroDismissedToday();
         await this.showStart();
       }
     });
@@ -139,7 +140,7 @@ class MainUI {
     this.initStyles();
     this.ensureRoot();
 
-    if (this.shouldShowIntro()) {
+    if (await this.shouldShowIntro()) {
       await this.showIntro();
     } else {
       await this.showStart();
