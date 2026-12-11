@@ -1,0 +1,2 @@
+class IntroPage {}
+export { IntroPage }
