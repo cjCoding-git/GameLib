@@ -1,0 +1,2 @@
+class TextEditor {}
+export { TextEditor }
