@@ -1,0 +1,2 @@
+class ShaderEditor {}
+export { ShaderEditor }
