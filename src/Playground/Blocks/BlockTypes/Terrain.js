@@ -1,0 +1,2 @@
+const TerrainBlocks = [];
+export { TerrainBlocks }
