@@ -1,3 +1,524 @@
 // Project data structure
-class Project {}
-export { Project }
+import { Storage } from "./Storage.js";
+
+const LAST_PROJECT_KEY = "gamelib.playground.lastProjectId";
+
+function generateId(prefix = "id") {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `${prefix}_${crypto.randomUUID()}`;
+  }
+  const rand = Math.random().toString(36).slice(2, 10);
+  return `${prefix}_${Date.now().toString(36)}_${rand}`;
+}
+
+function cloneData(value) {
+  if (typeof structuredClone === "function") {
+    return structuredClone(value);
+  }
+  return JSON.parse(JSON.stringify(value));
+}
+
+function createDefaultConfig(engineType, overrides = {}) {
+  const is2D = engineType === "2d";
+  const baseConfig = {
+    viewport: {
+      width: 1280,
+      height: 720,
+      backgroundColor: "#f8fafc",
+      pixelRatio: 1,
+      antialias: true,
+      targetFps: 60
+    },
+    physics: {
+      enabled: true,
+      gravity: is2D ? { x: 0, y: 9.81, z: 0 } : { x: 0, y: -9.81, z: 0 }
+    },
+    engine: {
+      mode2d: {
+        cameraPosition: { x: 0, y: 0 },
+        cameraZoom: 1,
+        gridSize: 32,
+        showGrid: true,
+        layers: ["Background", "Main", "Foreground", "UI"]
+      },
+      mode3d: {
+        cameraPosition: { x: 0, y: 4, z: 10 },
+        cameraTarget: { x: 0, y: 0, z: 0 },
+        fov: 60,
+        near: 0.1,
+        far: 1000,
+        ambientLight: {
+          color: "#ffffff",
+          intensity: 0.65
+        },
+        directionalLight: {
+          color: "#ffffff",
+          intensity: 0.9,
+          position: { x: 10, y: 20, z: 10 },
+          castShadows: true
+        },
+        fog: {
+          enabled: false,
+          color: "#f1f5f9",
+          near: 25,
+          far: 140
+        }
+      }
+    },
+    activeSceneId: null
+  };
+
+  return {
+    ...baseConfig,
+    ...overrides,
+    viewport: {
+      ...baseConfig.viewport,
+      ...(overrides.viewport || {})
+    },
+    physics: {
+      ...baseConfig.physics,
+      ...(overrides.physics || {})
+    },
+    engine: {
+      mode2d: {
+        ...baseConfig.engine.mode2d,
+        ...(overrides.engine?.mode2d || {})
+      },
+      mode3d: {
+        ...baseConfig.engine.mode3d,
+        ...(overrides.engine?.mode3d || {})
+      }
+    }
+  };
+}
+
+function createDefaultScene(engineType, name = "Main Scene") {
+  const sceneId = generateId("scene");
+  const is2D = engineType === "2d";
+
+  const starterObjects = is2D
+    ? [
+        {
+          id: generateId("obj"),
+          name: "Player Sprite",
+          type: "sprite2d",
+          layer: "Main",
+          visible: true,
+          transform: {
+            position: { x: 0, y: 0 },
+            rotation: 0,
+            scale: { x: 1, y: 1 }
+          },
+          appearance: {
+            width: 64,
+            height: 64,
+            color: "#2563eb",
+            textureAssetId: null,
+            shaderId: null
+          },
+          physics: {
+            enabled: false,
+            bodyType: "dynamic"
+          },
+          scriptIds: [],
+          codeBlockIds: []
+        }
+      ]
+    : [
+        {
+          id: generateId("obj"),
+          name: "Ground Plane",
+          type: "mesh3d",
+          primitive: "plane",
+          visible: true,
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: -90, y: 0, z: 0 },
+            scale: { x: 16, y: 16, z: 1 }
+          },
+          appearance: {
+            color: "#cbd5e1",
+            materialId: null,
+            modelId: null,
+            shaderId: null
+          },
+          physics: {
+            enabled: true,
+            bodyType: "static"
+          },
+          scriptIds: [],
+          codeBlockIds: []
+        },
+        {
+          id: generateId("obj"),
+          name: "Starter Cube",
+          type: "mesh3d",
+          primitive: "box",
+          visible: true,
+          transform: {
+            position: { x: 0, y: 1, z: 0 },
+            rotation: { x: 0, y: 0, z: 0 },
+            scale: { x: 1, y: 1, z: 1 }
+          },
+          appearance: {
+            color: "#2563eb",
+            materialId: null,
+            modelId: null,
+            shaderId: null
+          },
+          physics: {
+            enabled: false,
+            bodyType: "dynamic"
+          },
+          scriptIds: [],
+          codeBlockIds: []
+        }
+      ];
+
+  return {
+    id: sceneId,
+    name,
+    objects: starterObjects,
+    environment: {}
+  };
+}
+
+class Project {
+  static current = null;
+  static lastProjectId = null;
+
+  #dirtyAssetIds = new Set();
+  #deletedAssetIds = new Set();
+
+  constructor(data = {}, blobs = null) {
+    const now = Date.now();
+
+    this.id = data.id || generateId("proj");
+    this.engineType = data.engineType === "2d" ? "2d" : "3d";
+    this.scriptingMode = data.scriptingMode === "text" ? "text" : "visual";
+
+    this.metadata = {
+      name: data.metadata?.name || data.name || "Untitled Project",
+      description: data.metadata?.description || data.description || "",
+      author: data.metadata?.author || data.author || "",
+      version: data.metadata?.version || "0.1.0",
+      tags: Array.isArray(data.metadata?.tags) ? [...data.metadata.tags] : [],
+      createdAt: data.metadata?.createdAt || now,
+      updatedAt: data.metadata?.updatedAt || now,
+      thumbnailAssetId: data.metadata?.thumbnailAssetId || null
+    };
+
+    this.config = createDefaultConfig(this.engineType, data.config || {});
+
+    this.scenes = Array.isArray(data.scenes) && data.scenes.length > 0
+      ? cloneData(data.scenes)
+      : [createDefaultScene(this.engineType)];
+
+    if (!this.config.activeSceneId || !this.scenes.some((s) => s.id === this.config.activeSceneId)) {
+      this.config.activeSceneId = this.scenes[0].id;
+    }
+
+    this.codeBlocks = Array.isArray(data.codeBlocks) ? cloneData(data.codeBlocks) : [];
+    this.scripts = Array.isArray(data.scripts) ? cloneData(data.scripts) : [];
+    this.shaders = Array.isArray(data.shaders) ? cloneData(data.shaders) : [];
+    this.models = Array.isArray(data.models) ? cloneData(data.models) : [];
+    this.terrains = Array.isArray(data.terrains) ? cloneData(data.terrains) : [];
+    this.materials = Array.isArray(data.materials) ? cloneData(data.materials) : [];
+    this.assets = Array.isArray(data.assets) ? cloneData(data.assets) : [];
+
+    this.blobs = new Map();
+    if (blobs instanceof Map) {
+      for (const [assetId, blob] of blobs.entries()) {
+        if (blob instanceof Blob) {
+          this.blobs.set(assetId, blob);
+        }
+      }
+    } else if (blobs && typeof blobs === "object") {
+      for (const [assetId, blob] of Object.entries(blobs)) {
+        if (blob instanceof Blob) {
+          this.blobs.set(assetId, blob);
+        }
+      }
+    }
+  }
+
+  static async init() {
+    await Storage.init();
+    this.lastProjectId = await Storage.getItem(LAST_PROJECT_KEY, null);
+    return this.lastProjectId;
+  }
+
+  static create(options = {}) {
+    const project = new Project(options);
+    this.current = project;
+    return project;
+  }
+
+  static fromJSON(rawData, blobs = null) {
+    return new Project(rawData, blobs);
+  }
+
+  static async open(projectId) {
+    const loaded = await Storage.loadProject(projectId);
+    if (!loaded) {
+      return null;
+    }
+
+    const project = Project.fromJSON(loaded.project, loaded.blobs);
+    this.current = project;
+    this.lastProjectId = project.id;
+    await Storage.setItem(LAST_PROJECT_KEY, project.id);
+    return project;
+  }
+
+  static async list() {
+    return Storage.listProjects();
+  }
+
+  static async delete(projectId) {
+    await Storage.deleteProject(projectId);
+    if (this.current && this.current.id === projectId) {
+      this.current = null;
+    }
+    if (this.lastProjectId === projectId) {
+      this.lastProjectId = null;
+      await Storage.removeItem(LAST_PROJECT_KEY);
+    }
+  }
+
+  getActiveScene() {
+    return (
+      this.scenes.find((scene) => scene.id === this.config.activeSceneId) ||
+      this.scenes[0] ||
+      null
+    );
+  }
+
+  setActiveScene(sceneId) {
+    const found = this.scenes.find((scene) => scene.id === sceneId);
+    if (!found) {
+      return null;
+    }
+    this.config.activeSceneId = found.id;
+    return found;
+  }
+
+  addScene(name = `Scene ${this.scenes.length + 1}`) {
+    const scene = createDefaultScene(this.engineType, name);
+    this.scenes.push(scene);
+    this.config.activeSceneId = scene.id;
+    return scene;
+  }
+
+  removeScene(sceneId) {
+    if (this.scenes.length <= 1) {
+      return false;
+    }
+    const index = this.scenes.findIndex((scene) => scene.id === sceneId);
+    if (index === -1) {
+      return false;
+    }
+    this.scenes.splice(index, 1);
+    if (this.config.activeSceneId === sceneId) {
+      this.config.activeSceneId = this.scenes[0].id;
+    }
+    return true;
+  }
+
+  addCodeBlockWorkspace(workspace = {}) {
+    const entry = {
+      id: workspace.id || generateId("blocks"),
+      name: workspace.name || `Block Script ${this.codeBlocks.length + 1}`,
+      targetObjectId: workspace.targetObjectId || null,
+      blocks: Array.isArray(workspace.blocks) ? cloneData(workspace.blocks) : [],
+      state: workspace.state ? cloneData(workspace.state) : {},
+      compiledJs: workspace.compiledJs || "",
+      updatedAt: Date.now()
+    };
+    this.codeBlocks.push(entry);
+    return entry;
+  }
+
+  addScript(script = {}) {
+    const entry = {
+      id: script.id || generateId("script"),
+      name: script.name || `Script ${this.scripts.length + 1}.js`,
+      targetObjectId: script.targetObjectId || null,
+      language: "javascript",
+      source: script.source || "",
+      updatedAt: Date.now()
+    };
+    this.scripts.push(entry);
+    return entry;
+  }
+
+  addShader(shader = {}) {
+    const entry = {
+      id: shader.id || generateId("shader"),
+      name: shader.name || `Shader ${this.shaders.length + 1}`,
+      mode: shader.mode === "text" ? "text" : "visual",
+      blockGraph: shader.blockGraph ? cloneData(shader.blockGraph) : { nodes: [], connections: [] },
+      vertexSource: shader.vertexSource || "",
+      fragmentSource: shader.fragmentSource || "",
+      uniforms: shader.uniforms ? cloneData(shader.uniforms) : {},
+      updatedAt: Date.now()
+    };
+    this.shaders.push(entry);
+    return entry;
+  }
+
+  addModel(model = {}) {
+    const entry = {
+      id: model.id || generateId("model"),
+      name: model.name || `Model ${this.models.length + 1}`,
+      primitiveType: model.primitiveType || "custom",
+      geometryData: model.geometryData ? cloneData(model.geometryData) : null,
+      materialId: model.materialId || null,
+      assetId: model.assetId || null,
+      updatedAt: Date.now()
+    };
+    this.models.push(entry);
+    return entry;
+  }
+
+  addTerrain(terrain = {}) {
+    const entry = {
+      id: terrain.id || generateId("terrain"),
+      name: terrain.name || `Terrain ${this.terrains.length + 1}`,
+      width: terrain.width || 64,
+      depth: terrain.depth || 64,
+      resolution: terrain.resolution || 64,
+      heightScale: terrain.heightScale || 12,
+      heightData: Array.isArray(terrain.heightData) ? [...terrain.heightData] : [],
+      layers: Array.isArray(terrain.layers) ? cloneData(terrain.layers) : [],
+      materialId: terrain.materialId || null,
+      updatedAt: Date.now()
+    };
+    this.terrains.push(entry);
+    return entry;
+  }
+
+  addMaterial(material = {}) {
+    const entry = {
+      id: material.id || generateId("mat"),
+      name: material.name || `Material ${this.materials.length + 1}`,
+      color: material.color || "#ffffff",
+      opacity: typeof material.opacity === "number" ? material.opacity : 1,
+      roughness: typeof material.roughness === "number" ? material.roughness : 0.6,
+      metalness: typeof material.metalness === "number" ? material.metalness : 0.1,
+      textureAssetId: material.textureAssetId || null,
+      shaderId: material.shaderId || null,
+      updatedAt: Date.now()
+    };
+    this.materials.push(entry);
+    return entry;
+  }
+
+  addAsset({ id, name, blob, category = "other", mimeType = "", meta = {} }) {
+    if (!(blob instanceof Blob)) {
+      throw new Error("Project.addAsset requires a valid Blob instance.");
+    }
+
+    const assetId = id || generateId("asset");
+    const record = {
+      id: assetId,
+      name: name || assetId,
+      category,
+      mimeType: mimeType || blob.type || "application/octet-stream",
+      size: blob.size,
+      meta: cloneData(meta),
+      createdAt: Date.now()
+    };
+
+    const existingIndex = this.assets.findIndex((item) => item.id === assetId);
+    if (existingIndex >= 0) {
+      this.assets[existingIndex] = record;
+    } else {
+      this.assets.push(record);
+    }
+
+    this.blobs.set(assetId, blob);
+    this.#deletedAssetIds.delete(assetId);
+    this.#dirtyAssetIds.add(assetId);
+
+    return record;
+  }
+
+  async getAssetBlob(assetId) {
+    if (this.blobs.has(assetId)) {
+      return this.blobs.get(assetId);
+    }
+
+    const blob = await Storage.getAsset(this.id, assetId);
+    if (blob instanceof Blob) {
+      this.blobs.set(assetId, blob);
+      return blob;
+    }
+
+    return null;
+  }
+
+  removeAsset(assetId) {
+    const index = this.assets.findIndex((item) => item.id === assetId);
+    if (index === -1 && !this.blobs.has(assetId)) {
+      return false;
+    }
+
+    if (index >= 0) {
+      this.assets.splice(index, 1);
+    }
+    this.blobs.delete(assetId);
+    this.#dirtyAssetIds.delete(assetId);
+    this.#deletedAssetIds.add(assetId);
+
+    if (this.metadata.thumbnailAssetId === assetId) {
+      this.metadata.thumbnailAssetId = null;
+    }
+
+    return true;
+  }
+
+  toJSON() {
+    return {
+      id: this.id,
+      engineType: this.engineType,
+      scriptingMode: this.scriptingMode,
+      metadata: cloneData(this.metadata),
+      config: cloneData(this.config),
+      scenes: cloneData(this.scenes),
+      codeBlocks: cloneData(this.codeBlocks),
+      scripts: cloneData(this.scripts),
+      shaders: cloneData(this.shaders),
+      models: cloneData(this.models),
+      terrains: cloneData(this.terrains),
+      materials: cloneData(this.materials),
+      assets: cloneData(this.assets)
+    };
+  }
+
+  async save() {
+    this.metadata.updatedAt = Date.now();
+
+    const dirtyBlobs = new Map();
+    for (const assetId of this.#dirtyAssetIds) {
+      const blob = this.blobs.get(assetId);
+      if (blob instanceof Blob) {
+        dirtyBlobs.set(assetId, blob);
+      }
+    }
+
+    const deletedIds = Array.from(this.#deletedAssetIds);
+    await Storage.saveProject(this.toJSON(), dirtyBlobs, deletedIds);
+
+    this.#dirtyAssetIds.clear();
+    this.#deletedAssetIds.clear();
+
+    Project.current = this;
+    Project.lastProjectId = this.id;
+    await Storage.setItem(LAST_PROJECT_KEY, this.id);
+
+    return this;
+  }
+}
+
+export { Project };
