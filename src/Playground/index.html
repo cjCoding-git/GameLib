@@ -5,7 +5,93 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <title>GameLib Playground</title>
     <script type="module" src="./index.js"></script>
-    <style></style>
+    <style>
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #f8fafc;
+        color: #0f172a;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      .loader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        background: #f8fafc;
+        color: #0f172a;
+        opacity: 1;
+        transition: opacity 0.2s ease;
+      }
+
+      .loader.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .loader::before {
+        content: "";
+        width: 34px;
+        height: 34px;
+        border: 3px solid #e2e8f0;
+        border-top-color: #2563eb;
+        border-radius: 50%;
+        animation: pg-loader-spin 0.8s linear infinite;
+      }
+
+      .loader::after {
+        content: "Loading GameLib Playground...";
+        max-width: 460px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 1.5;
+        color: #475569;
+      }
+
+      .loader[data-status]::after {
+        content: attr(data-status);
+      }
+
+      .loader[data-error="true"]::before {
+        animation: none;
+        border-color: #fecaca;
+        border-top-color: #dc2626;
+      }
+
+      .loader[data-error="true"]::after {
+        color: #dc2626;
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        padding: 10px 14px;
+      }
+
+      @keyframes pg-loader-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .loader::before {
+          animation-duration: 1.8s;
+        }
+      }
+    </style>
   </head>
   <body>
     <div class="loader"></div>
