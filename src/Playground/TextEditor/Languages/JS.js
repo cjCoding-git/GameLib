@@ -1,0 +1,2 @@
+class JS {}
+export { JS }
