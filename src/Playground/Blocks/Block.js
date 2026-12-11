@@ -1,2 +1,87 @@
-class Block {}
-export { Block }
+class Block {
+  static uid(prefix = "blk") {
+    return `${prefix}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  constructor(config = {}) {
+    this.id = config.id || Block.uid(config.kind === "swallow" ? "sw" : config.kind === "reroute" ? "rr" : "blk");
+    this.typeId = config.typeId || config.kind || "custom";
+    this.kind = config.kind || "standard"; // "standard" | "swallow" | "reroute"
+    this.title = config.title || "Block";
+    this.category = config.category || "General";
+    this.headerColor = config.headerColor || null;
+    this.headerTextColor = config.headerTextColor || null;
+    this.x = typeof config.x === "number" ? config.x : 40;
+    this.y = typeof config.y === "number" ? config.y : 40;
+    this.undeletable = Boolean(config.undeletable);
+    this.pinType = config.pinType || "any"; // Used by reroute waypoints
+    this.data = config.data ? structuredClone(config.data) : {};
+
+    this.inputs = (config.inputs || []).map((pin) => ({
+      id: pin.id || Block.uid("in"),
+      label: pin.label ?? "",
+      type: pin.type || "any",
+      literal: pin.literal,
+      editable: pin.editable !== false,
+      innerNodeId: pin.innerNodeId || null,
+      innerPinId: pin.innerPinId || null
+    }));
+
+    this.outputs = (config.outputs || []).map((pin) => ({
+      id: pin.id || Block.uid("out"),
+      label: pin.label ?? "",
+      type: pin.type || "any",
+      innerNodeId: pin.innerNodeId || null,
+      innerPinId: pin.innerPinId || null
+    }));
+
+    if (this.kind === "swallow") {
+      const rawSub = config.subGraph || { nodes: [], links: [] };
+      this.subGraph = {
+        nodes: (rawSub.nodes || []).map((n) => (n instanceof Block ? n : new Block(n))),
+        links: (rawSub.links || []).map((l) => ({ ...l }))
+      };
+    } else {
+      this.subGraph = null;
+    }
+  }
+
+  getInput(pinId) {
+    return this.inputs.find((p) => p.id === pinId) || null;
+  }
+
+  getOutput(pinId) {
+    return this.outputs.find((p) => p.id === pinId) || null;
+  }
+
+  toJSON() {
+    return {
+      id: this.id,
+      typeId: this.typeId,
+      kind: this.kind,
+      title: this.title,
+      category: this.category,
+      headerColor: this.headerColor,
+      headerTextColor: this.headerTextColor,
+      x: this.x,
+      y: this.y,
+      undeletable: this.undeletable,
+      pinType: this.pinType,
+      data: structuredClone(this.data),
+      inputs: this.inputs.map((p) => ({ ...p })),
+      outputs: this.outputs.map((p) => ({ ...p })),
+      subGraph: this.subGraph
+        ? {
+            nodes: this.subGraph.nodes.map((n) => n.toJSON()),
+            links: this.subGraph.links.map((l) => ({ ...l }))
+          }
+        : null
+    };
+  }
+
+  static fromJSON(json) {
+    return new Block(json);
+  }
+}
+
+export { Block };
