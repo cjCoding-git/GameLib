@@ -7,3 +7,4 @@ class Blocks {
   static BlockManager = BlockManager;
   static Block = Block;
 }
+export { Blocks }
