@@ -1,0 +1,2 @@
+class GLSL {}
+export { GLSL }
