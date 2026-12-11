@@ -49,6 +49,9 @@ jobs:
           echo Minifing with Terser...
           npx terser $UNMINIFIED_OUT -o $MINIFIED_OUT --config-file terser.config.json
           echo Files minified!
+      - name: Build Playground
+        run: |
+          node build-playground.mjs
       - name: Push changes
         run: |
           git config --global user.name "github-actions[bot]"
