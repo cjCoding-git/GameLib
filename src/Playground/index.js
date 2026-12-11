@@ -1,3 +1,4 @@
+import "https://cdn.jsdelivr.net/npm/@cjcoding-git/gamelib@latest"
 import { MainUI } from "./MainUI/index.js"
 import { Blocks } from "./Blocks/index.js"
 import { TextEditor } from "./TextEditor/index.js"
