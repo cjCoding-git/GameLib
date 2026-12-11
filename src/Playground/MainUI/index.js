@@ -29,6 +29,7 @@ class MainUI {
   static root = null;
   static activeView = null;
   static activePageName = null;
+  static activeModal = null;
 
   constructor() {}
 
@@ -64,8 +65,16 @@ class MainUI {
     return root;
   }
 
+  static closeModal() {
+    if (this.activeModal && typeof this.activeModal.destroy === "function") {
+      this.activeModal.destroy();
+    }
+    this.activeModal = null;
+  }
+
   static async mountPage(pageName, PageClass, options = {}) {
     const root = this.ensureRoot();
+    this.closeModal();
 
     if (this.activeView && typeof this.activeView.destroy === "function") {
       this.activeView.destroy();
@@ -130,12 +139,35 @@ class MainUI {
   }
 
   static async showProjectWizard(options = {}) {
-    return this.mountPage("wizard", ProjectWizard, {
-      ...options,
-      onCancel: async () => {
-        await this.showStart();
-      }
-    });
+    if (this.activePageName !== "start") {
+      await this.showStart();
+    }
+
+    this.closeModal();
+    const root = this.ensureRoot();
+
+    const wizard = new ProjectWizard({
+       ...options,
+      onCreate: async (project) => {
+        this.activeModal = null;
+        if (this.activeView && typeof this.activeView.refresh === "function") {
+          await this.activeView.refresh();
+        }
+        if (typeof options.onCreate === "function") {
+          await options.onCreate(project);
+        }
+      },
+       onCancel: async () => {
+        this.activeModal = null;
+        if (typeof options.onCancel === "function") {
+          await options.onCancel();
+        }
+       }
+     });
+
+    this.activeModal = wizard;
+    await wizard.mount(root);
+    return wizard;
   }
 
   static async init() {
