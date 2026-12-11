@@ -1,4 +1,6 @@
-import "https://cdn.jsdelivr.net/npm/@cjcoding-git/gamelib@latest"
+import { GameLibCore } from "../Core/index.js"
+import { GameLib2D } from "../2D/index.js"
+import { GameLib3D } from "../3D/index.js"
 import { MainUI } from "./MainUI/index.js"
 import { Blocks } from "./Blocks/index.js"
 import { TextEditor } from "./TextEditor/index.js"
@@ -16,5 +18,8 @@ globalThis.Playground = {
   TerrainEditor,
   ModelEditor,
   ImageEditor,
-  ShaderEditor
+  ShaderEditor,
+  GameLibCore,
+  GameLib2D,
+  GameLib3D
 };
