@@ -1,6 +1,6 @@
 // First time user opens the playground, IntroPage is shown and then they click launch app and it will move to start page, and IntroPage will not be shown again for the rest of the day.
-import { Styles } from "./styles.js";
-import { Loader } from "./loader.js";
+import { Styles } from "./Styles.js";
+import { Loader } from "./Loader.js";
 import { IntroPage } from "./IntroPage.js";
 import { StartPage } from "./StartPage.js";
 import { ProjectWizard } from "./ProjectWizard.js";
