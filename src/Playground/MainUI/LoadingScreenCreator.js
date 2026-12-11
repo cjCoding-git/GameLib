@@ -1,0 +1,2 @@
+class LoadingScreenCreator {}
+export { LoadingScreenCreator }
