@@ -1,0 +1,2 @@
+class JSON {}
+export { JSON }
