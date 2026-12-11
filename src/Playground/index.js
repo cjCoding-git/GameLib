@@ -22,3 +22,6 @@ globalThis.Playground = {
   Project,
   Storage
 };
+window.addEventListener('load', function() {
+  Playground.bootstrap();
+});
