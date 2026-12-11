@@ -17,12 +17,10 @@ class Sprite extends Box {
     var dy = other.y - this.y;
     var distance = Math.hypot(dx, dy);
     if(distance <= speed || distance === 0) {
-      this.x = other.x;
-      this.y = other.y;
+      this.moveTo(other.x, other.y);
     } else {
       var ratio = speed / distance;
-      this.x = this.x + dx * ratio;
-      this.y = this.y + dy * ratio;
+      this.move(dx * ratio, dy * ratio);
     }
   }
   moveAway(other, speed) {
@@ -30,12 +28,11 @@ class Sprite extends Box {
     var dy = this.y - other.y
     var distance = Math.hypot(dx, dy);
     if(distance === 0) {
-      this.x = this.x + speed;
+      this.move(speed, 0);
     } else {
       var nx = dx / distance;
       var ny = dy / distance;
-      this.x = this.x + nx * speed;
-      this.y = this.y + ny * speed;
+      this.move(nx * speed, ny * speed);
     }
   }
   update() {}
