@@ -1297,7 +1297,7 @@ class BlockManager {
       const p1 = this._getEndpointCenter(scope, surfaceEl, graph, link.fromNode, link.fromPin, "out");
       const p2 = this._getEndpointCenter(scope, surfaceEl, graph, link.toNode, link.toPin, "in");
       const d = this._cubicPath(p1.x, p1.y, p2.x, p2.y);
-      const typeDef = this.typeRegistry.get(link.type);
+      const typeDef = this._getPinType(link.type);
       const strokeColor = typeDef.color;
       const isWireSelected = selectedWireId === link.id;
 
@@ -1389,7 +1389,7 @@ class BlockManager {
     if (this.wireDrag && this.wireDrag.scope === scope) {
       const p1 = this._getEndpointCenter(scope, surfaceEl, graph, this.wireDrag.fromNode, this.wireDrag.fromPin, "out");
       const sRect = surfaceEl.getBoundingClientRect();
-      const typeDef = this.typeRegistry.get(this.wireDrag.type);
+      const typeDef = this._getPinType(this.wireDrag.type);
       const preview = document.createElementNS("http://www.w3.org/2000/svg", "path");
       preview.setAttribute("d", this._cubicPath(p1.x, p1.y, this.wireDrag.mouseX - sRect.left, this.wireDrag.mouseY - sRect.top));
       preview.setAttribute("fill", "none");
