@@ -13,15 +13,11 @@ class ShaderBlocks {
     label: "Vertex Output (gl_Position)",
     isOutput: true,
     inputs: [
-      { id: "position", label: "Clip Position (vec4)", type: PinTypes.GLSL_VEC4, defaultValue: [0, 0, 0, 1] },
-      { id: "pointSize", label: "Point Size (float)", type: PinTypes.GLSL_FLOAT, defaultValue: 1.0 }
+      { id: "position", label: "Clip Position (vec4)", type: PinTypes.GLSL_VEC4, defaultValue: [0, 0, 0, 1] }
     ],
     outputs: [],
     compileGLSL: (_n, inp, ctx) => {
       ctx.emitStatement(`gl_Position = ${inp.position};`);
-      if (inp.pointSize !== "1.0") {
-        ctx.emitStatement(`gl_PointSize = ${inp.pointSize};`);
-      }
     }
   };
 
@@ -123,7 +119,7 @@ class ShaderBlocks {
     }
   };
 
-  // --- Built-in Variables ---
+  // --- Built-in Fragment Variables ---
   static GL_FRAG_COORD = {
     id: "glsl.builtin.fragCoord",
     category: "GLSL Built-ins",
@@ -142,16 +138,6 @@ class ShaderBlocks {
     inputs: [],
     outputs: [{ id: "front", label: "bool", type: PinTypes.GLSL_BOOL }],
     exprGLSL: () => `gl_FrontFacing`
-  };
-
-  static GL_POINT_COORD = {
-    id: "glsl.builtin.pointCoord",
-    category: "GLSL Built-ins",
-    stage: "fragment",
-    label: "gl_PointCoord",
-    inputs: [],
-    outputs: [{ id: "uv", label: "vec2", type: PinTypes.GLSL_VEC2 }],
-    exprGLSL: () => `gl_PointCoord`
   };
 
   // --- Vector Constructors, Swizzles & Splitting ---
@@ -228,7 +214,7 @@ class ShaderBlocks {
     }
   };
 
-  // --- Matrix Multiplication ---
+  // --- Matrix & Math ---
   static MAT4_MUL_VEC4 = {
     id: "glsl.mat.mulVec4",
     category: "GLSL Math",
@@ -242,7 +228,6 @@ class ShaderBlocks {
     exprGLSL: (_n, inp) => `(${inp.mat} * ${inp.vec})`
   };
 
-  // --- GLSL Arithmetic & Built-in Functions ---
   static ARITHMETIC = {
     id: "glsl.math.op",
     category: "GLSL Math",
