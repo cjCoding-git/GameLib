@@ -351,6 +351,16 @@ class EditorPage {
     const is2D = this.project.engineType === "2d";
     const count = scene.objects.length + 1;
 
+    const labelMap = {
+      box: "Cube",
+      sphere: "Sphere",
+      plane: "Plane",
+      cylinder: "Cylinder",
+      cone: "Cone",
+      torus: "Torus",
+      capsule: "Capsule"
+    };
+
     const newObj = is2D
       ? {
           id: `obj_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
@@ -366,14 +376,19 @@ class EditorPage {
         }
       : {
           id: `obj_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
-          name: `${kindOrPrimitive[0].toUpperCase() + kindOrPrimitive.slice(1)} ${count}`,
+          name: `${labelMap[kindOrPrimitive] || "Mesh"} ${count}`,
           type: "mesh3d",
-          primitive: kindOrPrimitive,
+          primitive: kindOrPrimitive || "box",
           visible: true,
           transform: {
-            position: { x: 0, y: 1, z: 0 },
+            position: { x: 0, y: kindOrPrimitive === "plane" ? 0 : 1, z: 0 },
             rotation: { x: kindOrPrimitive === "plane" ? -90 : 0, y: 0, z: 0 },
-            scale: kindOrPrimitive === "plane" ? { x: 10, y: 10, z: 1 } : { x: 1, y: 1, z: 1 }
+            scale:
+              kindOrPrimitive === "plane"
+                ? { x: 10, y: 10, z: 1 }
+                : kindOrPrimitive === "capsule"
+                  ? { x: 1, y: 1.5, z: 1 }
+                  : { x: 1, y: 1, z: 1 }
           },
           appearance: { color: "#2563eb", materialId: null, modelId: null, shaderId: null },
           physics: { enabled: false, bodyType: "dynamic" },
@@ -386,7 +401,7 @@ class EditorPage {
     this.selectedNode = null;
     this.viewportInstance?.addObject?.(newObj);
     this._markDirty();
-    this.consoleDrawer.log(`Added "${newObj.name}" to ${scene.name}.`);
+    this.consoleDrawer.log(`Added "${newObj.name}" (${newObj.primitive || newObj.type}) to ${scene.name}.`);
   }
 
   _handleDeleteObject(objectId) {
@@ -1372,6 +1387,45 @@ EditorPage.STYLES = `
   flex-shrink: 0;
   width: 14px;
   height: 14px;
+}
+.glb-ide-scene-select-wrap {
+  min-width: 130px;
+}
+
+.glb-ide-scene-rename-input {
+  width: 130px;
+  height: 27px;
+  padding: 0 8px;
+  border: 1px solid #2563eb;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.glb-ide-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.glb-ide-icon-btn-danger:hover:not(:disabled) {
+  border-color: #dc2626;
+  color: #dc2626;
+  background: #fef2f2;
+}
+
+.glb-ide-add-shape-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.glb-ide-add-shape-bar .glb-cselect {
+  flex: 1;
 }
 `;
 
