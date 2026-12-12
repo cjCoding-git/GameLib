@@ -12,7 +12,7 @@ class PinTypes {
   static ARRAY = "array";
   static OBJECT = "object";
 
-  // Math & Color
+  // Math & Color (JS Runtime)
   static VEC2 = "vec2";
   static VEC3 = "vec3";
   static MAT4 = "mat4";
@@ -34,7 +34,6 @@ class PinTypes {
   static RENDERABLE_2D = "renderable2D";
   static RIGID_BODY_2D = "rigidBody2D";
   static EMITTER_2D = "emitter2D";
-  static TERRAIN_2D = "terrain2D";
 
   // GameLib3D
   static POSITION_3D = "position3D";
@@ -50,8 +49,27 @@ class PinTypes {
   static FOG_3D = "fog3D";
   static RIGID_BODY_3D = "rigidBody3D";
   static EMITTER_3D = "emitter3D";
-  static TERRAIN_3D = "terrain3D";
   static UI_3D = "ui3D";
+
+  // Terrain AST Graph Types
+  static TERRAIN_AST_SCALAR = "terrainAstScalar";   // AST expression evaluating to float (height, mask, moisture, temp)
+  static TERRAIN_AST_COORD = "terrainAstCoord";     // AST expression evaluating to [x, z] / [x, y]
+  static TERRAIN_AST_BIOME = "terrainAstBiome";     // AST biome rule definition
+  static TERRAIN_AST_FEATURE = "terrainAstFeature"; // AST scatter/prop rule definition
+  static TERRAIN_AST_SCRIPT = "terrainAstScript";   // Root Terrain AST output
+
+  // Raw GLSL Shader Graph Types
+  static GLSL_FLOAT = "glslFloat";
+  static GLSL_INT = "glslInt";
+  static GLSL_BOOL = "glslBool";
+  static GLSL_VEC2 = "glslVec2";
+  static GLSL_VEC3 = "glslVec3";
+  static GLSL_VEC4 = "glslVec4";
+  static GLSL_MAT2 = "glslMat2";
+  static GLSL_MAT3 = "glslMat3";
+  static GLSL_MAT4 = "glslMat4";
+  static GLSL_SAMPLER2D = "glslSampler2D";
+  static GLSL_ANY_GEN = "glslGenType";
 
   static META = Object.freeze({
     exec: { label: "Exec", color: "#ffffff" },
@@ -81,7 +99,6 @@ class PinTypes {
     renderable2D: { label: "Renderable (2D)", color: "#9ccc65" },
     rigidBody2D: { label: "RigidBody (2D)", color: "#ffd54f" },
     emitter2D: { label: "Emitter (2D)", color: "#ff8a65" },
-    terrain2D: { label: "Terrain (2D)", color: "#8d6e63" },
 
     position3D: { label: "Position (3D)", color: "#64b5f6" },
     object3D: { label: "Object3D", color: "#4dd0e1" },
@@ -96,11 +113,27 @@ class PinTypes {
     fog3D: { label: "Fog (3D)", color: "#cfd8dc" },
     rigidBody3D: { label: "RigidBody (3D)", color: "#ff8a65" },
     emitter3D: { label: "Emitter (3D)", color: "#ffab91" },
-    terrain3D: { label: "Terrain (3D)", color: "#a1887f" },
-    ui3D: { label: "UI Element (3D)", color: "#b39ddb" }
+    ui3D: { label: "UI Element (3D)", color: "#b39ddb" },
+
+    terrainAstScalar: { label: "AST Scalar", color: "#81c784", defaultValue: 0 },
+    terrainAstCoord: { label: "AST Sample Pos", color: "#4dd0e1" },
+    terrainAstBiome: { label: "AST Biome", color: "#aed581" },
+    terrainAstFeature: { label: "AST Feature", color: "#ffb74d" },
+    terrainAstScript: { label: "Terrain AST", color: "#ffd54f" },
+
+    glslFloat: { label: "float", glslType: "float", color: "#4fc3f7", defaultValue: 0.0 },
+    glslInt: { label: "int", glslType: "int", color: "#29b6f6", defaultValue: 0 },
+    glslBool: { label: "bool", glslType: "bool", color: "#e57373", defaultValue: false },
+    glslVec2: { label: "vec2", glslType: "vec2", color: "#81c784", defaultValue: [0.0, 0.0] },
+    glslVec3: { label: "vec3", glslType: "vec3", color: "#fff176", defaultValue: [0.0, 0.0, 0.0] },
+    glslVec4: { label: "vec4", glslType: "vec4", color: "#ba68c8", defaultValue: [0.0, 0.0, 0.0, 1.0] },
+    glslMat2: { label: "mat2", glslType: "mat2", color: "#80cbc4" },
+    glslMat3: { label: "mat3", glslType: "mat3", color: "#4db6ac" },
+    glslMat4: { label: "mat4", glslType: "mat4", color: "#26a69a" },
+    glslSampler2D: { label: "sampler2D", glslType: "sampler2D", color: "#f06292" },
+    glslGenType: { label: "genType", glslType: "genType", color: "#b0bec5" }
   });
 
-  // Subtype / structural compatibility rules (outputType -> accepted inputTypes)
   static COMPATIBILITY = Object.freeze({
     mesh3D: ["object3D"],
     group3D: ["object3D"],
@@ -108,17 +141,17 @@ class PinTypes {
     emitter3D: ["object3D"],
     coord2D: ["vec2"],
     size2D: ["vec2"],
-    position3D: ["vec3"]
+    position3D: ["vec3"],
+
+    // Terrain AST scalar accepts literal numbers
+    number: ["terrainAstScalar"],
+
+    // GLSL scalar broadcast & genType polymorphism
+    glslFloat: ["glslGenType", "glslVec2", "glslVec3", "glslVec4"],
+    glslVec2: ["glslGenType"],
+    glslVec3: ["glslGenType"],
+    glslVec4: ["glslGenType"]
   });
 
-  static canConnect(outputType, inputType) {
-    if (outputType === PinTypes.EXEC || inputType === PinTypes.EXEC) {
-      return outputType === PinTypes.EXEC && inputType === PinTypes.EXEC;
-    }
-    if (outputType === inputType) return true;
-    if (outputType === PinTypes.ANY || inputType === PinTypes.ANY) return true;
-    return (PinTypes.COMPATIBILITY[outputType] || []).includes(inputType);
-  }
-}
-
-export { PinTypes };
+  static isGlslType(type) {
+    return
