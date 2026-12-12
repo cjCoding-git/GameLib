@@ -1,3 +1,5 @@
+import { CustomSelect } from "./CustomSelect.js";
+
 const ICONS = {
   back: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
   plus: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
@@ -76,6 +78,8 @@ class Header {
     container.querySelectorAll("[data-ref]").forEach((el) => {
       this.dom[el.dataset.ref] = el;
     });
+
+    CustomSelect.enhance(this.dom.sceneSelect);
 
     this._bindEvents();
     return this;
