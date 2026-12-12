@@ -154,4 +154,50 @@ class PinTypes {
   });
 
   static isGlslType(type) {
-    return
+    return typeof type === "string" && type.startsWith("glsl");
+  }
+
+  static isTerrainAstType(type) {
+    return typeof type === "string" && type.startsWith("terrainAst");
+  }
+
+  static toGlslType(type, fallback = "float") {
+    return PinTypes.META[type]?.glslType || fallback;
+  }
+
+  static formatGlslLiteral(type, val) {
+    const f = (n) => {
+      const num = Number(n) || 0;
+      return Number.isInteger(num) ? `${num}.0` : `${num}`;
+    };
+    switch (type) {
+      case PinTypes.GLSL_FLOAT: return f(val);
+      case PinTypes.GLSL_INT: return `${Math.trunc(Number(val) || 0)}`;
+      case PinTypes.GLSL_BOOL: return val ? "true" : "false";
+      case PinTypes.GLSL_VEC2: {
+        const a = Array.isArray(val) ? val : [0, 0];
+        return `vec2(${f(a[0])}, ${f(a[1])})`;
+      }
+      case PinTypes.GLSL_VEC3: {
+        const a = Array.isArray(val) ? val : [0, 0, 0];
+        return `vec3(${f(a[0])}, ${f(a[1])}, ${f(a[2])})`;
+      }
+      case PinTypes.GLSL_VEC4: {
+        const a = Array.isArray(val) ? val : [0, 0, 0, 1];
+        return `vec4(${f(a[0])}, ${f(a[1])}, ${f(a[2])}, ${f(a[3])})`;
+      }
+      default: return f(val);
+    }
+  }
+
+  static canConnect(outputType, inputType) {
+    if (outputType === PinTypes.EXEC || inputType === PinTypes.EXEC) {
+      return outputType === PinTypes.EXEC && inputType === PinTypes.EXEC;
+    }
+    if (outputType === inputType) return true;
+    if (outputType === PinTypes.ANY || inputType === PinTypes.ANY) return true;
+    return (PinTypes.COMPATIBILITY[outputType] || []).includes(inputType);
+  }
+}
+
+export { PinTypes };
