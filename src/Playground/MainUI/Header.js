@@ -3,6 +3,8 @@ import { CustomSelect } from "./CustomSelect.js";
 const ICONS = {
   back: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
   plus: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  edit: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`,
+  trash: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`,
   split: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>`,
   play: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
   pause: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
@@ -15,6 +17,8 @@ class Header {
     this.callbacks = callbacks;
     this.container = null;
     this.dom = {};
+    this.lastState = null;
+    this.isRenamingScene = false;
   }
 
   mount(container) {
@@ -31,10 +35,20 @@ class Header {
           <span class="glb-ide-engine-badge" data-ref="engineBadge">3D</span>
           <input type="text" class="glb-ide-project-title" data-ref="projectTitle" aria-label="Project Name" />
           <span class="glb-ide-dirty-dot" data-ref="dirtyDot" title="Unsaved changes" hidden></span>
-          <div class="glb-ide-scene-picker">
-            <select class="glb-ide-select" data-ref="sceneSelect" aria-label="Active Scene"></select>
+
+          <div class="glb-ide-scene-picker" data-ref="scenePicker">
+            <div class="glb-ide-scene-select-wrap" data-ref="sceneSelectWrap">
+              <select class="glb-ide-select" data-ref="sceneSelect" aria-label="Active Scene"></select>
+            </div>
+            <input type="text" class="glb-ide-scene-rename-input" data-ref="sceneRenameInput" aria-label="Rename Active Scene" hidden />
+            <button type="button" class="glb-ide-icon-btn" data-ref="btnRenameScene" title="Rename Active Scene">
+              ${ICONS.edit}
+            </button>
             <button type="button" class="glb-ide-icon-btn" data-ref="btnAddScene" title="New Scene">
               ${ICONS.plus}
+            </button>
+            <button type="button" class="glb-ide-icon-btn glb-ide-icon-btn-danger" data-ref="btnDeleteScene" title="Delete Active Scene">
+              ${ICONS.trash}
             </button>
           </div>
         </div>
@@ -80,9 +94,37 @@ class Header {
     });
 
     CustomSelect.enhance(this.dom.sceneSelect);
-
     this._bindEvents();
     return this;
+  }
+
+  _startSceneRename() {
+    const project = this.lastState?.project;
+    const activeScene = project?.getActiveScene?.();
+    if (!activeScene) return;
+
+    this.isRenamingScene = true;
+    this.dom.sceneSelectWrap.hidden = true;
+    this.dom.sceneRenameInput.hidden = false;
+    this.dom.sceneRenameInput.value = activeScene.name;
+    this.dom.sceneRenameInput.focus();
+    this.dom.sceneRenameInput.select();
+  }
+
+  _commitSceneRename(save = true) {
+    if (!this.isRenamingScene) return;
+    this.isRenamingScene = false;
+
+    const project = this.lastState?.project;
+    const activeScene = project?.getActiveScene?.();
+    const nextName = this.dom.sceneRenameInput.value.trim();
+
+    this.dom.sceneRenameInput.hidden = true;
+    this.dom.sceneSelectWrap.hidden = false;
+
+    if (save && activeScene && nextName && nextName !== activeScene.name) {
+      this.callbacks.onRenameScene?.(activeScene.id, nextName);
+    }
   }
 
   _bindEvents() {
@@ -98,8 +140,38 @@ class Header {
       this.callbacks.onSelectScene?.(this.dom.sceneSelect.value);
     });
 
+    this.dom.btnRenameScene.addEventListener("click", () => {
+      if (this.isRenamingScene) {
+        this._commitSceneRename(true);
+      } else {
+        this._startSceneRename();
+      }
+    });
+
+    this.dom.sceneRenameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        this._commitSceneRename(true);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        this._commitSceneRename(false);
+      }
+    });
+
+    this.dom.sceneRenameInput.addEventListener("blur", () => {
+      this._commitSceneRename(true);
+    });
+
     this.dom.btnAddScene.addEventListener("click", () => {
+      this._commitSceneRename(false);
       this.callbacks.onAddScene?.();
+    });
+
+    this.dom.btnDeleteScene.addEventListener("click", () => {
+      const activeScene = this.lastState?.project?.getActiveScene?.();
+      if (!activeScene) return;
+      this._commitSceneRename(false);
+      this.callbacks.onDeleteScene?.(activeScene.id);
     });
 
     this.container.querySelectorAll("[data-workspace]").forEach((btn) => {
@@ -130,6 +202,7 @@ class Header {
   }
 
   update(state) {
+    this.lastState = state;
     if (!this.container || !state?.project) return;
     const { project, activeWorkspace, splitView, transportMode, dirty, isSaving } = state;
     const is2D = project.engineType === "2d";
@@ -142,10 +215,10 @@ class Header {
     }
     this.dom.dirtyDot.hidden = !dirty;
 
-    // 2D engine does not support shaders or 3D terrain
     this.dom.tabShader.hidden = is2D;
     this.dom.tabTerrain.hidden = is2D;
 
+    // Sync scene selector
     const activeSceneId = project.config.activeSceneId;
     this.dom.sceneSelect.innerHTML = "";
     project.scenes.forEach((scene) => {
@@ -155,6 +228,8 @@ class Header {
       opt.selected = scene.id === activeSceneId;
       this.dom.sceneSelect.appendChild(opt);
     });
+    this.dom.sceneSelect._customSelect?.sync();
+    this.dom.btnDeleteScene.disabled = project.scenes.length <= 1;
 
     this.container.querySelectorAll("[data-workspace]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.workspace === activeWorkspace);
@@ -171,6 +246,7 @@ class Header {
   }
 
   destroy() {
+    this.dom.sceneSelect?._customSelect?.destroy();
     if (this.container) {
       this.container.innerHTML = "";
       this.container = null;
