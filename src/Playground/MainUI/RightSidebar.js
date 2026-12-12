@@ -1,4 +1,14 @@
-import { CustomSelect } from "./CustomSelect.js"
+import { CustomSelect } from "./CustomSelect.js";
+
+const PRIMITIVES_3D = [
+  { value: "box", label: "Cube" },
+  { value: "sphere", label: "Sphere" },
+  { value: "plane", label: "Plane" },
+  { value: "cylinder", label: "Cylinder" },
+  { value: "cone", label: "Cone" },
+  { value: "torus", label: "Torus" },
+  { value: "capsule", label: "Capsule" }
+];
 
 const ICONS = {
   plus: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
@@ -49,6 +59,7 @@ class RightSidebar {
       this.dom.title.textContent = state.selectedNode.title || "Block Node";
       this.dom.badge.textContent = state.selectedNode.kind || "node";
       this._renderBlockNodeInspector(state);
+      CustomSelect.enhanceAll(this.dom.body);
       return;
     }
 
@@ -57,15 +68,15 @@ class RightSidebar {
 
     if (obj) {
       this.dom.title.textContent = obj.name || "Object";
-      this.dom.badge.textContent = obj.type || "object";
+      this.dom.badge.textContent = obj.primitive || obj.type || "object";
       this._renderObjectInspector(state, obj);
+      CustomSelect.enhanceAll(this.dom.body);
       return;
     }
 
     this.dom.title.textContent = "Scene Settings";
     this.dom.badge.textContent = state.project.engineType.toUpperCase();
     this._renderSceneSettingsInspector(state, scene);
-    
     CustomSelect.enhanceAll(this.dom.body);
   }
 
@@ -128,8 +139,10 @@ class RightSidebar {
           });
           row.appendChild(sel);
         } else if (pin.type === "boolean") {
+          row.className = "glb-ide-field-inline";
           const chk = document.createElement("input");
           chk.type = "checkbox";
+          chk.className = "glb-ide-switch";
           chk.checked = Boolean(pin.literal);
           chk.addEventListener("change", () => {
             pin.literal = chk.checked;
@@ -246,22 +259,43 @@ class RightSidebar {
     const body = this.dom.body;
     body.innerHTML = "";
 
-    // General
     const genSec = this._createSection("General");
     genSec.innerHTML += `
       <div class="glb-ide-field">
         <label>Name</label>
         <input type="text" class="glb-ide-input" data-obj-name value="${escapeHtml(obj.name)}" />
       </div>
+      ${
+        !is2D && obj.type === "mesh3d"
+          ? `
+        <div class="glb-ide-field">
+          <label>Geometry Shape</label>
+          <select class="glb-ide-select glb-ide-select-full" data-obj-primitive>
+            ${PRIMITIVES_3D.map(
+              (p) =>
+                `<option value="${p.value}" ${(obj.primitive || "box") === p.value ? "selected" : ""}>${p.label}</option>`
+            ).join("")}
+          </select>
+        </div>
+      `
+          : ""
+      }
       <div class="glb-ide-field-inline">
         <label for="glb-obj-vis">Visible</label>
-        <input id="glb-obj-vis" class="glb-ide-switch" type="checkbox" data-obj-vis ${obj.visible !== false ? "checked" : ""} />
+        <input id="glb-obj-vis" type="checkbox" class="glb-ide-switch" data-obj-vis ${obj.visible !== false ? "checked" : ""} />
       </div>
     `;
+
     genSec.querySelector("[data-obj-name]").addEventListener("input", (e) => {
       obj.name = e.target.value.trim() || "Object";
       this.callbacks.onObjectMutated?.(obj);
     });
+
+    genSec.querySelector("[data-obj-primitive]")?.addEventListener("change", (e) => {
+      obj.primitive = e.target.value;
+      this.callbacks.onObjectMutated?.(obj);
+    });
+
     genSec.querySelector("[data-obj-vis]").addEventListener("change", (e) => {
       obj.visible = e.target.checked;
       this.callbacks.onObjectMutated?.(obj);
@@ -394,7 +428,10 @@ class RightSidebar {
         const row = document.createElement("div");
         row.className = "glb-ide-field-inline";
         row.innerHTML = `
-          <label><input type="checkbox" ${checked ? "checked" : ""} /> ${escapeHtml(cb.name)}</label>
+          <label class="glb-ide-check-label">
+            <input type="checkbox" ${checked ? "checked" : ""} />
+            <span>${escapeHtml(cb.name)}</span>
+          </label>
           <span class="glb-ide-tag">blocks</span>
         `;
         row.querySelector("input").addEventListener("change", (e) => {
@@ -413,7 +450,10 @@ class RightSidebar {
         const row = document.createElement("div");
         row.className = "glb-ide-field-inline";
         row.innerHTML = `
-          <label><input type="checkbox" ${checked ? "checked" : ""} /> ${escapeHtml(sc.name)}</label>
+          <label class="glb-ide-check-label">
+            <input type="checkbox" ${checked ? "checked" : ""} />
+            <span>${escapeHtml(sc.name)}</span>
+          </label>
           <span class="glb-ide-tag">js</span>
         `;
         row.querySelector("input").addEventListener("change", (e) => {
@@ -431,7 +471,7 @@ class RightSidebar {
   }
 
   /* =========================================================================
-   * 3. Scene Settings Fallback
+   * 3. Scene Settings Inspector (Shown when no object is selected)
    * ========================================================================= */
 
   _renderSceneSettingsInspector(state, scene) {
@@ -475,10 +515,6 @@ class RightSidebar {
     });
     body.appendChild(worldSec);
   }
-
-  /* =========================================================================
-   * Helpers
-   * ========================================================================= */
 
   _createSection(title) {
     const sec = document.createElement("div");
