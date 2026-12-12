@@ -1122,6 +1122,267 @@ EditorPage.STYLES = `
   white-space: pre-wrap;
   color: #0f172a;
 }
+/* =========================================================================
+ * Custom Checkboxes & Toggle Switches
+ * ========================================================================= */
+
+.glb-ide-root input[type="checkbox"]:not(.glb-ide-switch),
+.glb-logic-root input[type="checkbox"]:not(.glb-ide-switch) {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  border-radius: 4px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 11px 11px;
+  display: inline-block;
+  vertical-align: middle;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.glb-ide-root input[type="checkbox"]:not(.glb-ide-switch):hover:not(:disabled),
+.glb-logic-root input[type="checkbox"]:not(.glb-ide-switch):hover:not(:disabled) {
+  border-color: #2563eb;
+  background-color: #f8fafc;
+}
+
+.glb-ide-root input[type="checkbox"]:not(.glb-ide-switch):focus-visible,
+.glb-logic-root input[type="checkbox"]:not(.glb-ide-switch):focus-visible {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+.glb-ide-root input[type="checkbox"]:not(.glb-ide-switch):checked,
+.glb-logic-root input[type="checkbox"]:not(.glb-ide-switch):checked {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
+}
+
+.glb-ide-root input[type="checkbox"]:not(.glb-ide-switch):checked:hover:not(:disabled),
+.glb-logic-root input[type="checkbox"]:not(.glb-ide-switch):checked:hover:not(:disabled) {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+.glb-ide-root input[type="checkbox"]:disabled,
+.glb-logic-root input[type="checkbox"]:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Pill Toggle Switch Variant */
+.glb-ide-root input[type="checkbox"].glb-ide-switch {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 32px;
+  height: 18px;
+  margin: 0;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background-color: #e2e8f0;
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.14s ease;
+}
+
+.glb-ide-root input[type="checkbox"].glb-ide-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
+  transition: transform 0.16s ease;
+}
+
+.glb-ide-root input[type="checkbox"].glb-ide-switch:hover:not(:disabled) {
+  border-color: #94a3b8;
+}
+
+.glb-ide-root input[type="checkbox"].glb-ide-switch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+.glb-ide-root input[type="checkbox"].glb-ide-switch:checked {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.glb-ide-root input[type="checkbox"].glb-ide-switch:checked::after {
+  transform: translateX(14px);
+}
+
+/* Checkbox Label Alignment */
+.glb-ide-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  user-select: none;
+  min-width: 0;
+}
+
+.glb-ide-check-label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================================================================
+ * Custom Select Dropdowns
+ * ========================================================================= */
+
+.glb-cselect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.glb-cselect.is-full {
+  width: 100%;
+}
+
+.glb-cselect-native {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  pointer-events: none !important;
+}
+
+.glb-cselect-trigger {
+  width: 100%;
+  height: 27px;
+  padding: 0 8px 0 9px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background-color: #ffffff;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+}
+
+.glb-cselect-trigger:hover:not(:disabled) {
+  border-color: #94a3b8;
+  background-color: #f8fafc;
+}
+
+.glb-cselect.is-open .glb-cselect-trigger,
+.glb-cselect-trigger:focus-visible {
+  outline: none;
+  border-color: #2563eb;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.glb-cselect-trigger:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.glb-cselect-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glb-cselect-chevron {
+  display: inline-flex;
+  align-items: center;
+  color: #64748b;
+  flex-shrink: 0;
+  transition: transform 0.16s ease, color 0.14s ease;
+}
+
+.glb-cselect.is-open .glb-cselect-chevron {
+  transform: rotate(180deg);
+  color: #2563eb;
+}
+
+.glb-cselect-menu {
+  position: fixed;
+  z-index: 9999;
+  padding: 4px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -3px rgba(15, 23, 42, 0.06);
+  overflow-y: auto;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px;
+}
+
+.glb-cselect-option {
+  padding: 6px 8px;
+  border-radius: 5px;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.glb-cselect-option.is-focused {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.glb-cselect-option.is-selected {
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.glb-cselect-option.is-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.glb-cselect-opt-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.glb-cselect-opt-check {
+  display: inline-flex;
+  align-items: center;
+  color: #2563eb;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
 `;
 
 export { EditorPage };
