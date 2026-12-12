@@ -1,0 +1,178 @@
+const ICONS = {
+  back: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
+  plus: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+  split: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/></svg>`,
+  play: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+  pause: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
+  stop: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`,
+  save: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>`
+};
+
+class Header {
+  constructor(callbacks = {}) {
+    this.callbacks = callbacks;
+    this.container = null;
+    this.dom = {};
+  }
+
+  mount(container) {
+    if (!container) return this;
+    this.container = container;
+
+    container.innerHTML = `
+      <header class="glb-ide-header">
+        <div class="glb-ide-header-left">
+          <button type="button" class="glb-ide-btn glb-ide-btn-ghost" data-ref="btnProjects" title="Back to Start Page">
+            ${ICONS.back}
+            <span>Projects</span>
+          </button>
+          <span class="glb-ide-engine-badge" data-ref="engineBadge">3D</span>
+          <input type="text" class="glb-ide-project-title" data-ref="projectTitle" aria-label="Project Name" />
+          <span class="glb-ide-dirty-dot" data-ref="dirtyDot" title="Unsaved changes" hidden></span>
+          <div class="glb-ide-scene-picker">
+            <select class="glb-ide-select" data-ref="sceneSelect" aria-label="Active Scene"></select>
+            <button type="button" class="glb-ide-icon-btn" data-ref="btnAddScene" title="New Scene">
+              ${ICONS.plus}
+            </button>
+          </div>
+        </div>
+
+        <nav class="glb-ide-tabs" aria-label="Editor Workspaces">
+          <button type="button" class="glb-ide-tab" data-workspace="scene">Scene</button>
+          <button type="button" class="glb-ide-tab" data-workspace="logic">Logic</button>
+          <button type="button" class="glb-ide-tab" data-workspace="shader" data-ref="tabShader">Shader</button>
+          <button type="button" class="glb-ide-tab" data-workspace="terrain" data-ref="tabTerrain">Terrain</button>
+          <button type="button" class="glb-ide-tab" data-workspace="text">Script</button>
+        </nav>
+
+        <div class="glb-ide-header-right">
+          <button type="button" class="glb-ide-btn" data-ref="btnSplit" title="Toggle Scene + Editor Split View">
+            ${ICONS.split}
+            <span>Split</span>
+          </button>
+
+          <div class="glb-ide-transport" role="group" aria-label="Playback Controls">
+            <button type="button" class="glb-ide-btn glb-ide-btn-play" data-ref="btnPlay" title="Play">
+              ${ICONS.play}
+              <span>Play</span>
+            </button>
+            <button type="button" class="glb-ide-btn" data-ref="btnPause" title="Pause" disabled>
+              ${ICONS.pause}
+            </button>
+            <button type="button" class="glb-ide-btn" data-ref="btnStop" title="Stop" disabled>
+              ${ICONS.stop}
+            </button>
+          </div>
+
+          <button type="button" class="glb-ide-btn glb-ide-btn-primary" data-ref="btnSave" title="Save Project">
+            ${ICONS.save}
+            <span data-ref="saveLabel">Save</span>
+          </button>
+        </div>
+      </header>
+    `;
+
+    this.dom = {};
+    container.querySelectorAll("[data-ref]").forEach((el) => {
+      this.dom[el.dataset.ref] = el;
+    });
+
+    this._bindEvents();
+    return this;
+  }
+
+  _bindEvents() {
+    this.dom.btnProjects.addEventListener("click", () => {
+      this.callbacks.onBackToStart?.();
+    });
+
+    this.dom.projectTitle.addEventListener("input", () => {
+      this.callbacks.onRenameProject?.(this.dom.projectTitle.value);
+    });
+
+    this.dom.sceneSelect.addEventListener("change", () => {
+      this.callbacks.onSelectScene?.(this.dom.sceneSelect.value);
+    });
+
+    this.dom.btnAddScene.addEventListener("click", () => {
+      this.callbacks.onAddScene?.();
+    });
+
+    this.container.querySelectorAll("[data-workspace]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        this.callbacks.onSelectWorkspace?.(btn.dataset.workspace);
+      });
+    });
+
+    this.dom.btnSplit.addEventListener("click", () => {
+      this.callbacks.onToggleSplit?.();
+    });
+
+    this.dom.btnPlay.addEventListener("click", () => {
+      this.callbacks.onTransport?.("running");
+    });
+
+    this.dom.btnPause.addEventListener("click", () => {
+      this.callbacks.onTransport?.("paused");
+    });
+
+    this.dom.btnStop.addEventListener("click", () => {
+      this.callbacks.onTransport?.("stopped");
+    });
+
+    this.dom.btnSave.addEventListener("click", () => {
+      this.callbacks.onSave?.();
+    });
+  }
+
+  update(state) {
+    if (!this.container || !state?.project) return;
+    const { project, activeWorkspace, splitView, transportMode, dirty, isSaving } = state;
+    const is2D = project.engineType === "2d";
+
+    this.dom.engineBadge.textContent = project.engineType.toUpperCase();
+    this.dom.engineBadge.classList.toggle("is-2d", is2D);
+
+    if (document.activeElement !== this.dom.projectTitle) {
+      this.dom.projectTitle.value = project.metadata?.name || "Untitled Project";
+    }
+    this.dom.dirtyDot.hidden = !dirty;
+
+    // 2D engine does not support shaders or 3D terrain
+    this.dom.tabShader.hidden = is2D;
+    this.dom.tabTerrain.hidden = is2D;
+
+    const activeSceneId = project.config.activeSceneId;
+    this.dom.sceneSelect.innerHTML = "";
+    project.scenes.forEach((scene) => {
+      const opt = document.createElement("option");
+      opt.value = scene.id;
+      opt.textContent = scene.name;
+      opt.selected = scene.id === activeSceneId;
+      this.dom.sceneSelect.appendChild(opt);
+    });
+
+    this.container.querySelectorAll("[data-workspace]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.workspace === activeWorkspace);
+    });
+
+    this.dom.btnSplit.classList.toggle("active", Boolean(splitView));
+
+    this.dom.btnPlay.disabled = transportMode === "running";
+    this.dom.btnPause.disabled = transportMode !== "running";
+    this.dom.btnStop.disabled = transportMode === "stopped";
+
+    this.dom.btnSave.disabled = Boolean(isSaving);
+    this.dom.saveLabel.textContent = isSaving ? "Saving..." : "Save";
+  }
+
+  destroy() {
+    if (this.container) {
+      this.container.innerHTML = "";
+      this.container = null;
+    }
+    this.dom = {};
+  }
+}
+
+export { Header };
