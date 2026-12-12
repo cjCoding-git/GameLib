@@ -1,3 +1,5 @@
+import { CustomSelect } from "./CustomSelect.js"
+
 const ICONS = {
   plus: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
   trash: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>`
@@ -63,6 +65,8 @@ class RightSidebar {
     this.dom.title.textContent = "Scene Settings";
     this.dom.badge.textContent = state.project.engineType.toUpperCase();
     this._renderSceneSettingsInspector(state, scene);
+    
+    CustomSelect.enhanceAll(this.dom.body);
   }
 
   /* =========================================================================
@@ -251,7 +255,7 @@ class RightSidebar {
       </div>
       <div class="glb-ide-field-inline">
         <label for="glb-obj-vis">Visible</label>
-        <input id="glb-obj-vis" type="checkbox" data-obj-vis ${obj.visible !== false ? "checked" : ""} />
+        <input id="glb-obj-vis" class="glb-ide-switch" type="checkbox" data-obj-vis ${obj.visible !== false ? "checked" : ""} />
       </div>
     `;
     genSec.querySelector("[data-obj-name]").addEventListener("input", (e) => {
@@ -351,7 +355,7 @@ class RightSidebar {
     physSec.innerHTML += `
       <div class="glb-ide-field-inline">
         <label>Enable RigidBody</label>
-        <input type="checkbox" data-phys-en ${obj.physics?.enabled ? "checked" : ""} />
+        <input type="checkbox" class="glb-ide-switch" data-phys-en ${obj.physics?.enabled ? "checked" : ""} />
       </div>
       <div class="glb-ide-field">
         <label>Body Type</label>
@@ -458,7 +462,7 @@ class RightSidebar {
       </div>
       <div class="glb-ide-field-inline">
         <label>Physics Enabled</label>
-        <input type="checkbox" data-world-phys ${project.config.physics.enabled ? "checked" : ""} />
+        <input type="checkbox" class="glb-ide-switch" data-world-phys ${project.config.physics.enabled ? "checked" : ""} />
       </div>
     `;
     worldSec.querySelector("[data-bg-color]").addEventListener("input", (e) => {
