@@ -1,11 +1,11 @@
-// First time user opens the playground, IntroPage is shown and then they click launch app and it will move to start page, and IntroPage will not be shown again for the rest of the day.
 import { Styles } from "./Styles.js";
 import { Loader } from "./Loader.js";
 import { IntroPage } from "./IntroPage.js";
 import { StartPage } from "./StartPage.js";
 import { ProjectWizard } from "./ProjectWizard.js";
+import { LoadingScreenCreator } from "./LoadingScreenCreator.js";
+import { EditorPage } from "./EditorPage.js";
 import { Storage } from "../Storage.js";
-import { LoadingScreenCreator } from "./LoadingScreenCreator.js"
 
 const INTRO_DISMISSED_KEY = "gamelib.playground.introDismissedDate";
 
@@ -25,6 +25,7 @@ class MainUI {
   static StartPage = StartPage;
   static ProjectWizard = ProjectWizard;
   static LoadingScreenCreator = LoadingScreenCreator;
+  static EditorPage = EditorPage;
 
   static root = null;
   static activeView = null;
@@ -134,7 +135,20 @@ class MainUI {
     return this.mountPage("start", StartPage, {
       onNewProject: async (wizardOptions = {}) => {
         await this.showProjectWizard(wizardOptions);
+      },
+      onOpenProject: async (project) => {
+        await this.showEditor(project);
       }
+    });
+  }
+
+  static async showEditor(project, options = {}) {
+    return this.mountPage("editor", EditorPage, {
+      project,
+      onExitToStart: async () => {
+        await this.showStart();
+      },
+      ...options
     });
   }
 
@@ -147,7 +161,7 @@ class MainUI {
     const root = this.ensureRoot();
 
     const wizard = new ProjectWizard({
-       ...options,
+      ...options,
       onCreate: async (project) => {
         this.activeModal = null;
         if (this.activeView && typeof this.activeView.refresh === "function") {
@@ -155,15 +169,17 @@ class MainUI {
         }
         if (typeof options.onCreate === "function") {
           await options.onCreate(project);
+        } else {
+          await this.showEditor(project);
         }
       },
-       onCancel: async () => {
+      onCancel: async () => {
         this.activeModal = null;
         if (typeof options.onCancel === "function") {
           await options.onCancel();
         }
-       }
-     });
+      }
+    });
 
     this.activeModal = wizard;
     await wizard.mount(root);
