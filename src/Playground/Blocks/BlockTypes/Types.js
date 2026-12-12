@@ -52,13 +52,13 @@ class PinTypes {
   static UI_3D = "ui3D";
 
   // Terrain AST Graph Types
-  static TERRAIN_AST_SCALAR = "terrainAstScalar";   // AST expression evaluating to float (height, mask, moisture, temp)
-  static TERRAIN_AST_COORD = "terrainAstCoord";     // AST expression evaluating to [x, z] / [x, y]
-  static TERRAIN_AST_BIOME = "terrainAstBiome";     // AST biome rule definition
-  static TERRAIN_AST_FEATURE = "terrainAstFeature"; // AST scatter/prop rule definition
-  static TERRAIN_AST_SCRIPT = "terrainAstScript";   // Root Terrain AST output
+  static TERRAIN_AST_SCALAR = "terrainAstScalar";
+  static TERRAIN_AST_COORD = "terrainAstCoord";
+  static TERRAIN_AST_BIOME = "terrainAstBiome";
+  static TERRAIN_AST_FEATURE = "terrainAstFeature";
+  static TERRAIN_AST_SCRIPT = "terrainAstScript";
 
-  // Raw GLSL Shader Graph Types
+  // Raw GLSL Shader Graph Types (3D WebGL)
   static GLSL_FLOAT = "glslFloat";
   static GLSL_INT = "glslInt";
   static GLSL_BOOL = "glslBool";
@@ -71,69 +71,6 @@ class PinTypes {
   static GLSL_SAMPLER2D = "glslSampler2D";
   static GLSL_ANY_GEN = "glslGenType";
 
-  static META = Object.freeze({
-    exec: { label: "Exec", color: "#ffffff" },
-    any: { label: "Any", color: "#b0bec5" },
-    number: { label: "Number", color: "#4fc3f7", defaultValue: 0 },
-    string: { label: "String", color: "#ffb74d", defaultValue: "" },
-    boolean: { label: "Boolean", color: "#e57373", defaultValue: false },
-    array: { label: "Array", color: "#90a4ae", defaultValue: [] },
-    object: { label: "Object", color: "#78909c", defaultValue: {} },
-
-    vec2: { label: "Vec2", color: "#81c784", defaultValue: [0, 0] },
-    vec3: { label: "Vec3", color: "#64b5f6", defaultValue: [0, 0, 0] },
-    mat4: { label: "Mat4", color: "#4db6ac" },
-    colorCss: { label: "CSS Color", color: "#f06292", defaultValue: "#ffffff" },
-    colorRgba: { label: "RGBA Color", color: "#ba68c8", defaultValue: [1, 1, 1, 1] },
-
-    audioManager: { label: "AudioManager", color: "#ffd54f" },
-    storage: { label: "Storage", color: "#a1887f" },
-    multiplayer: { label: "Multiplayer", color: "#4dd0e1" },
-    noise: { label: "ProceduralNoise", color: "#aed581" },
-
-    coord2D: { label: "Coord (2D)", color: "#81c784" },
-    size2D: { label: "Size (2D)", color: "#a5d6a7" },
-    box2D: { label: "Box (2D)", color: "#66bb6a" },
-    rotation2D: { label: "Rotation (2D)", color: "#dce775" },
-    sprite2D: { label: "Sprite (2D)", color: "#aed581" },
-    renderable2D: { label: "Renderable (2D)", color: "#9ccc65" },
-    rigidBody2D: { label: "RigidBody (2D)", color: "#ffd54f" },
-    emitter2D: { label: "Emitter (2D)", color: "#ff8a65" },
-
-    position3D: { label: "Position (3D)", color: "#64b5f6" },
-    object3D: { label: "Object3D", color: "#4dd0e1" },
-    mesh3D: { label: "Mesh (3D)", color: "#26c6da" },
-    group3D: { label: "Group (3D)", color: "#80deea" },
-    camera3D: { label: "Camera (3D)", color: "#a1887f" },
-    geometry3D: { label: "Geometry (3D)", color: "#90caf9" },
-    material3D: { label: "Material (3D)", color: "#ce93d8" },
-    texture3D: { label: "Texture (3D)", color: "#f48fb1" },
-    light3D: { label: "Light (3D)", color: "#fff176" },
-    sky3D: { label: "Sky (3D)", color: "#80cbc4" },
-    fog3D: { label: "Fog (3D)", color: "#cfd8dc" },
-    rigidBody3D: { label: "RigidBody (3D)", color: "#ff8a65" },
-    emitter3D: { label: "Emitter (3D)", color: "#ffab91" },
-    ui3D: { label: "UI Element (3D)", color: "#b39ddb" },
-
-    terrainAstScalar: { label: "AST Scalar", color: "#81c784", defaultValue: 0 },
-    terrainAstCoord: { label: "AST Sample Pos", color: "#4dd0e1" },
-    terrainAstBiome: { label: "AST Biome", color: "#aed581" },
-    terrainAstFeature: { label: "AST Feature", color: "#ffb74d" },
-    terrainAstScript: { label: "Terrain AST", color: "#ffd54f" },
-
-    glslFloat: { label: "float", glslType: "float", color: "#4fc3f7", defaultValue: 0.0 },
-    glslInt: { label: "int", glslType: "int", color: "#29b6f6", defaultValue: 0 },
-    glslBool: { label: "bool", glslType: "bool", color: "#e57373", defaultValue: false },
-    glslVec2: { label: "vec2", glslType: "vec2", color: "#81c784", defaultValue: [0.0, 0.0] },
-    glslVec3: { label: "vec3", glslType: "vec3", color: "#fff176", defaultValue: [0.0, 0.0, 0.0] },
-    glslVec4: { label: "vec4", glslType: "vec4", color: "#ba68c8", defaultValue: [0.0, 0.0, 0.0, 1.0] },
-    glslMat2: { label: "mat2", glslType: "mat2", color: "#80cbc4" },
-    glslMat3: { label: "mat3", glslType: "mat3", color: "#4db6ac" },
-    glslMat4: { label: "mat4", glslType: "mat4", color: "#26a69a" },
-    glslSampler2D: { label: "sampler2D", glslType: "sampler2D", color: "#f06292" },
-    glslGenType: { label: "genType", glslType: "genType", color: "#b0bec5" }
-  });
-
   static COMPATIBILITY = Object.freeze({
     mesh3D: ["object3D"],
     group3D: ["object3D"],
@@ -142,53 +79,75 @@ class PinTypes {
     coord2D: ["vec2"],
     size2D: ["vec2"],
     position3D: ["vec3"],
-
-    // Terrain AST scalar accepts literal numbers
     number: ["terrainAstScalar"],
-
-    // GLSL scalar broadcast & genType polymorphism
     glslFloat: ["glslGenType", "glslVec2", "glslVec3", "glslVec4"],
     glslVec2: ["glslGenType"],
     glslVec3: ["glslGenType"],
     glslVec4: ["glslGenType"]
   });
 
-  static isGlslType(type) {
-    return typeof type === "string" && type.startsWith("glsl");
-  }
+  static META = Object.freeze({
+    exec: { label: "Exec", color: "#0f172a", shape: "diamond", defaultValue: null },
+    any: { label: "Any", color: "#64748b", shape: "circle", defaultValue: null },
+    number: { label: "Number", color: "#0284c7", shape: "circle", defaultValue: 0 },
+    string: { label: "String", color: "#d97706", shape: "circle", defaultValue: "" },
+    boolean: { label: "Boolean", color: "#dc2626", shape: "diamond", defaultValue: false },
+    array: { label: "Array", color: "#475569", shape: "square", defaultValue: [] },
+    object: { label: "Object", color: "#334155", shape: "rounded", defaultValue: {} },
 
-  static isTerrainAstType(type) {
-    return typeof type === "string" && type.startsWith("terrainAst");
-  }
+    vec2: { label: "Vec2", color: "#16a34a", shape: "square", defaultValue: [0, 0] },
+    vec3: { label: "Vec3", color: "#2563eb", shape: "square", defaultValue: [0, 0, 0] },
+    mat4: { label: "Mat4", color: "#0d9488", shape: "square", defaultValue: null },
+    colorCss: { label: "CSS Color", color: "#db2777", shape: "rounded", defaultValue: "#ffffff" },
+    colorRgba: { label: "RGBA Color", color: "#9333ea", shape: "rounded", defaultValue: [1, 1, 1, 1] },
 
-  static toGlslType(type, fallback = "float") {
-    return PinTypes.META[type]?.glslType || fallback;
-  }
+    audioManager: { label: "AudioManager", color: "#ca8a04", shape: "rounded", defaultValue: null },
+    storage: { label: "Storage", color: "#78716c", shape: "rounded", defaultValue: null },
+    multiplayer: { label: "Multiplayer", color: "#0891b2", shape: "rounded", defaultValue: null },
+    noise: { label: "ProceduralNoise", color: "#65a30d", shape: "rounded", defaultValue: null },
 
-  static formatGlslLiteral(type, val) {
-    const f = (n) => {
-      const num = Number(n) || 0;
-      return Number.isInteger(num) ? `${num}.0` : `${num}`;
-    };
-    switch (type) {
-      case PinTypes.GLSL_FLOAT: return f(val);
-      case PinTypes.GLSL_INT: return `${Math.trunc(Number(val) || 0)}`;
-      case PinTypes.GLSL_BOOL: return val ? "true" : "false";
-      case PinTypes.GLSL_VEC2: {
-        const a = Array.isArray(val) ? val : [0, 0];
-        return `vec2(${f(a[0])}, ${f(a[1])})`;
-      }
-      case PinTypes.GLSL_VEC3: {
-        const a = Array.isArray(val) ? val : [0, 0, 0];
-        return `vec3(${f(a[0])}, ${f(a[1])}, ${f(a[2])})`;
-      }
-      case PinTypes.GLSL_VEC4: {
-        const a = Array.isArray(val) ? val : [0, 0, 0, 1];
-        return `vec4(${f(a[0])}, ${f(a[1])}, ${f(a[2])}, ${f(a[3])})`;
-      }
-      default: return f(val);
-    }
-  }
+    coord2D: { label: "Coord (2D)", color: "#16a34a", shape: "square", defaultValue: null },
+    size2D: { label: "Size (2D)", color: "#15803d", shape: "square", defaultValue: null },
+    box2D: { label: "Box (2D)", color: "#166534", shape: "rounded", defaultValue: null },
+    rotation2D: { label: "Rotation (2D)", color: "#84cc16", shape: "circle", defaultValue: null },
+    sprite2D: { label: "Sprite (2D)", color: "#65a30d", shape: "rounded", defaultValue: null },
+    renderable2D: { label: "Renderable (2D)", color: "#4d7c0f", shape: "rounded", defaultValue: null },
+    rigidBody2D: { label: "RigidBody (2D)", color: "#eab308", shape: "rounded", defaultValue: null },
+    emitter2D: { label: "Emitter (2D)", color: "#ea580c", shape: "rounded", defaultValue: null },
+
+    position3D: { label: "Position (3D)", color: "#2563eb", shape: "square", defaultValue: null },
+    object3D: { label: "Object3D", color: "#0891b2", shape: "rounded", defaultValue: null },
+    mesh3D: { label: "Mesh (3D)", color: "#0284c7", shape: "rounded", defaultValue: null },
+    group3D: { label: "Group (3D)", color: "#0369a1", shape: "rounded", defaultValue: null },
+    camera3D: { label: "Camera (3D)", color: "#57534e", shape: "rounded", defaultValue: null },
+    geometry3D: { label: "Geometry (3D)", color: "#3b82f6", shape: "rounded", defaultValue: null },
+    material3D: { label: "Material (3D)", color: "#9333ea", shape: "rounded", defaultValue: null },
+    texture3D: { label: "Texture (3D)", color: "#db2777", shape: "rounded", defaultValue: null },
+    light3D: { label: "Light (3D)", color: "#eab308", shape: "rounded", defaultValue: null },
+    sky3D: { label: "Sky (3D)", color: "#0d9488", shape: "rounded", defaultValue: null },
+    fog3D: { label: "Fog (3D)", color: "#64748b", shape: "rounded", defaultValue: null },
+    rigidBody3D: { label: "RigidBody (3D)", color: "#ea580c", shape: "rounded", defaultValue: null },
+    emitter3D: { label: "Emitter (3D)", color: "#f97316", shape: "rounded", defaultValue: null },
+    ui3D: { label: "UI Element (3D)", color: "#7c3aed", shape: "rounded", defaultValue: null },
+
+    terrainAstScalar: { label: "AST Scalar", color: "#16a34a", shape: "circle", defaultValue: 0 },
+    terrainAstCoord: { label: "AST Coord", color: "#0891b2", shape: "square", defaultValue: null },
+    terrainAstBiome: { label: "AST Biome", color: "#65a30d", shape: "rounded", defaultValue: null },
+    terrainAstFeature: { label: "AST Feature", color: "#d97706", shape: "rounded", defaultValue: null },
+    terrainAstScript: { label: "Terrain AST", color: "#ca8a04", shape: "rounded", defaultValue: null },
+
+    glslFloat: { label: "float", glslType: "float", color: "#0284c7", shape: "circle", defaultValue: 0.0 },
+    glslInt: { label: "int", glslType: "int", color: "#0369a1", shape: "circle", defaultValue: 0 },
+    glslBool: { label: "bool", glslType: "bool", color: "#dc2626", shape: "diamond", defaultValue: false },
+    glslVec2: { label: "vec2", glslType: "vec2", color: "#16a34a", shape: "square", defaultValue: [0.0, 0.0] },
+    glslVec3: { label: "vec3", glslType: "vec3", color: "#eab308", shape: "square", defaultValue: [0.0, 0.0, 0.0] },
+    glslVec4: { label: "vec4", glslType: "vec4", color: "#9333ea", shape: "square", defaultValue: [0.0, 0.0, 0.0, 1.0] },
+    glslMat2: { label: "mat2", glslType: "mat2", color: "#14b8a6", shape: "square", defaultValue: null },
+    glslMat3: { label: "mat3", glslType: "mat3", color: "#0d9488", shape: "square", defaultValue: null },
+    glslMat4: { label: "mat4", glslType: "mat4", color: "#0f766e", shape: "square", defaultValue: null },
+    glslSampler2D: { label: "sampler2D", glslType: "sampler2D", color: "#db2777", shape: "rounded", defaultValue: null },
+    glslGenType: { label: "genType", glslType: "genType", color: "#64748b", shape: "circle", defaultValue: null }
+  });
 
   static canConnect(outputType, inputType) {
     if (outputType === PinTypes.EXEC || inputType === PinTypes.EXEC) {
@@ -197,6 +156,20 @@ class PinTypes {
     if (outputType === inputType) return true;
     if (outputType === PinTypes.ANY || inputType === PinTypes.ANY) return true;
     return (PinTypes.COMPATIBILITY[outputType] || []).includes(inputType);
+  }
+
+  /**
+   * Returns an array formatted directly for `blockManager.registerTypes(PinTypes.getAll())`.
+   */
+  static getAll() {
+    return Object.entries(PinTypes.META).map(([id, meta]) => ({
+      id,
+      label: meta.label,
+      color: meta.color,
+      shape: meta.shape,
+      defaultValue: meta.defaultValue,
+      isCompatibleWith: (targetTypeId) => PinTypes.canConnect(id, targetTypeId)
+    }));
   }
 }
 
