@@ -55,6 +55,141 @@ class GameLib3DBlocks {
     compile: (_n, inp) => `game.setClearColor(${inp.color});`
   };
 
+  // --- Materials & Textures (GameLib3D.Material & GameLib3D.TextureFactory) ---
+  static CREATE_MATERIAL_3D = {
+    id: "3d.material.create",
+    category: "3D Materials & Textures",
+    label: "Create Material",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "color", label: "Color (RGBA)", type: PinTypes.COLOR_RGBA, defaultValue: [1, 1, 1, 1] },
+      { id: "roughness", label: "Roughness (0-1)", type: PinTypes.NUMBER, defaultValue: 0.5 },
+      { id: "metallic", label: "Metallic (0-1)", type: PinTypes.NUMBER, defaultValue: 0.0 }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "material", label: "Material", type: PinTypes.MATERIAL_3D }
+    ],
+    compile: (_n, inp, { vars }) =>
+      `const ${vars.material} = new GameLib3D.Material(game).setColor(${inp.color}).setRoughness(${inp.roughness}).setMetallic(${inp.metallic});`
+  };
+
+  static SET_MATERIAL_COLOR_3D = {
+    id: "3d.material.setColor",
+    category: "3D Materials & Textures",
+    label: "Set Material Color",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "material", label: "Material", type: PinTypes.MATERIAL_3D },
+      { id: "color", label: "Color (RGBA)", type: PinTypes.COLOR_RGBA, defaultValue: [1, 1, 1, 1] }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => `${inp.material}.setColor(${inp.color});`
+  };
+
+  static SET_MATERIAL_GRADIENT_3D = {
+    id: "3d.material.setGradient",
+    category: "3D Materials & Textures",
+    label: "Set Material Gradient",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "material", label: "Material", type: PinTypes.MATERIAL_3D },
+      { id: "stops", label: "Stops", type: PinTypes.ARRAY, defaultValue: [] },
+      { id: "options", label: "Options", type: PinTypes.OBJECT, defaultValue: {} }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => `${inp.material}.setGradient(${inp.stops}, ${inp.options});`
+  };
+
+  static SET_MATERIAL_PBR_3D = {
+    id: "3d.material.setPBR",
+    category: "3D Materials & Textures",
+    label: "Set Material Roughness & Metallic",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "material", label: "Material", type: PinTypes.MATERIAL_3D },
+      { id: "roughness", label: "Roughness (0-1)", type: PinTypes.NUMBER, defaultValue: 0.5 },
+      { id: "metallic", label: "Metallic (0-1)", type: PinTypes.NUMBER, defaultValue: 0.0 }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) =>
+      `${inp.material}.setRoughness(${inp.roughness}).setMetallic(${inp.metallic});`
+  };
+
+  static SET_MATERIAL_EMISSIVE_3D = {
+    id: "3d.material.setEmissive",
+    category: "3D Materials & Textures",
+    label: "Set Material Emissive",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "material", label: "Material", type: PinTypes.MATERIAL_3D },
+      { id: "color", label: "Emissive (RGBA)", type: PinTypes.COLOR_RGBA, defaultValue: [0, 0, 0, 1] }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => `${inp.material}.setEmissive(${inp.color});`
+  };
+
+  static SET_MATERIAL_SPECULAR_3D = {
+    id: "3d.material.setSpecular",
+    category: "3D Materials & Textures",
+    label: "Set Material Specular",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "material", label: "Material", type: PinTypes.MATERIAL_3D },
+      { id: "color", label: "Specular (RGBA)", type: PinTypes.COLOR_RGBA, defaultValue: [1, 1, 1, 1] },
+      { id: "shininess", label: "Shininess", type: PinTypes.NUMBER, defaultValue: 32 }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => `${inp.material}.setSpecular(${inp.color}, ${inp.shininess});`
+  };
+
+  static SET_MATERIAL_TEXTURE_3D = {
+    id: "3d.material.setTexture",
+    category: "3D Materials & Textures",
+    label: "Set Material Texture",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "material", label: "Material", type: PinTypes.MATERIAL_3D },
+      { id: "texture", label: "Texture", type: PinTypes.TEXTURE_3D }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => `${inp.material}.setTexture(${inp.texture});`
+  };
+
+  static LOAD_TEXTURE_3D = {
+    id: "3d.texture.load",
+    category: "3D Materials & Textures",
+    label: "Load 3D Texture (URL)",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "url", label: "URL", type: PinTypes.STRING, defaultValue: "" },
+      { id: "options", label: "Options", type: PinTypes.OBJECT, defaultValue: {} }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "texture", label: "Texture", type: PinTypes.TEXTURE_3D }
+    ],
+    compile: (_n, inp, { vars }) =>
+      `const ${vars.texture} = GameLib3D.TextureFactory.load(gl, ${inp.url}, ${inp.options});`
+  };
+
+  static TEXTURE_FROM_IMAGE_3D = {
+    id: "3d.texture.fromImage",
+    category: "3D Materials & Textures",
+    label: "3D Texture From Image",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "image", label: "Image", type: PinTypes.ANY },
+      { id: "options", label: "Options", type: PinTypes.OBJECT, defaultValue: {} }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "texture", label: "Texture", type: PinTypes.TEXTURE_3D }
+    ],
+    compile: (_n, inp, { vars }) =>
+      `const ${vars.texture} = GameLib3D.TextureFactory.fromImage(gl, ${inp.image}, ${inp.options});`
+  };
+
   // --- Camera ---
   static CREATE_CAMERA_3D = {
     id: "3d.camera.create",
@@ -318,6 +453,27 @@ class GameLib3DBlocks {
     ].join("\n")
   };
 
+  static CREATE_POINT_LIGHT = {
+    id: "3d.lighting.point",
+    category: "3D Lighting & Sky",
+    label: "Add Point Light",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
+      { id: "pos", label: "Position", type: PinTypes.VEC3, defaultValue: [0, 3, 0] },
+      { id: "color", label: "Color", type: PinTypes.COLOR_RGBA, defaultValue: [1, 1, 1, 1] },
+      { id: "intensity", label: "Intensity", type: PinTypes.NUMBER, defaultValue: 1 }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "light", label: "Light", type: PinTypes.LIGHT_3D }
+    ],
+    compile: (_n, inp, { vars }) => [
+      `const ${vars.light} = new GameLib3D.Lighting.PointLight(game, ${inp.scene}, new GameLib3D.Position(...${inp.pos}), { color: ${inp.color}, intensity: ${inp.intensity} });`,
+      `game.addObject(${vars.light});`
+    ].join("\n")
+  };
+
   static SET_SKY_GRADIENT = {
     id: "3d.sky.gradient",
     category: "3D Lighting & Sky",
@@ -351,6 +507,15 @@ class GameLib3DBlocks {
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
     compile: (_n, inp) =>
       `game.enableFog(${inp.mode}, { color: ${inp.color}, start: ${inp.start}, end: ${inp.end} });`
+  };
+
+  static DISABLE_FOG_3D = {
+    id: "3d.fog.disable",
+    category: "3D Lighting & Sky",
+    label: "Disable 3D Fog",
+    inputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: () => `game.disableFog();`
   };
 
   // --- 3D Physics, Particles & HUD UI ---
@@ -410,6 +575,29 @@ class GameLib3DBlocks {
     ],
     compile: (_n, inp, { vars }) => [
       `const ${vars.uiObj} = new GameLib3D.UI.Text(game, ${inp.scene}, ${inp.x}, ${inp.y}, ${inp.w}, ${inp.h}, ${inp.text});`,
+      `game.addUIObject(${vars.uiObj});`
+    ].join("\n")
+  };
+
+  static ADD_UI_IMAGE_3D = {
+    id: "3d.ui.addImage",
+    category: "3D HUD UI",
+    label: "Add 3D HUD Image",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
+      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 16 },
+      { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 16 },
+      { id: "w", label: "Width", type: PinTypes.NUMBER, defaultValue: 64 },
+      { id: "h", label: "Height", type: PinTypes.NUMBER, defaultValue: 64 },
+      { id: "image", label: "Image / URL", type: PinTypes.ANY }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "uiObj", label: "UI Image", type: PinTypes.UI_3D }
+    ],
+    compile: (_n, inp, { vars }) => [
+      `const ${vars.uiObj} = new GameLib3D.UI.Image(game, ${inp.scene}, ${inp.x}, ${inp.y}, ${inp.w}, ${inp.h}, ${inp.image});`,
       `game.addUIObject(${vars.uiObj});`
     ].join("\n")
   };
