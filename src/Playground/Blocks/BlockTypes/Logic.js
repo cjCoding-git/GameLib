@@ -19,102 +19,94 @@ class LogicBlocks {
     throw new GameLibCore.Error("Class LogicBlocks may not be constructed!");
   }
 
-  // =========================================================================
-  // CONSTANTS & VARIABLES
-  // =========================================================================
+  // --- Constants & Variables ---
   static CONST_NUMBER = {
-    id: "logic.const.number",
+    typeId: "logic.const.number",
     category: "Constants",
-    label: "Number Constant",
-    inputs: [
-      { id: "value", label: "Value", type: PinTypes.NUMBER, defaultValue: 0 }
-    ],
+    title: "Number Constant",
+    inputs: [{ id: "value", label: "Val", type: PinTypes.NUMBER, literal: 0, editable: true }],
     outputs: [{ id: "value", label: "Number", type: PinTypes.NUMBER }],
-    expr: (n) => `${Number(n.data.value ?? 0)}`
+    expr: (_n, inp) => `${Number(inp.value ?? 0)}`
   };
 
   static CONST_STRING = {
-    id: "logic.const.string",
+    typeId: "logic.const.string",
     category: "Constants",
-    label: "String Constant",
-    inputs: [
-      { id: "value", label: "Value", type: PinTypes.STRING, defaultValue: "" }
-    ],
+    title: "String Constant",
+    inputs: [{ id: "value", label: "Val", type: PinTypes.STRING, literal: "", editable: true }],
     outputs: [{ id: "value", label: "String", type: PinTypes.STRING }],
-    expr: (n) => JSON.stringify(String(n.data.value ?? ""))
+    expr: (_n, inp) => JSON.stringify(String(inp.value ?? ""))
   };
 
   static CONST_BOOLEAN = {
-    id: "logic.const.boolean",
+    typeId: "logic.const.boolean",
     category: "Constants",
-    label: "Boolean Constant",
-    inputs: [
-      { id: "value", label: "Value", type: PinTypes.BOOLEAN, defaultValue: false }
-    ],
+    title: "Boolean Constant",
+    inputs: [{ id: "value", label: "Val", type: PinTypes.BOOLEAN, literal: false, editable: true }],
     outputs: [{ id: "value", label: "Boolean", type: PinTypes.BOOLEAN }],
-    expr: (n) => `${Boolean(n.data.value)}`
+    expr: (_n, inp) => `${Boolean(inp.value)}`
   };
 
   static CONST_VEC2 = {
-    id: "logic.const.vec2",
+    typeId: "logic.const.vec2",
     category: "Constants",
-    label: "Vec2 Constant",
+    title: "Vec2 Constant",
     inputs: [
-      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
-      { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 }
+      { id: "x", label: "X", type: PinTypes.NUMBER, literal: 0, editable: true },
+      { id: "y", label: "Y", type: PinTypes.NUMBER, literal: 0, editable: true }
     ],
     outputs: [{ id: "vec", label: "Vec2", type: PinTypes.VEC2 }],
     expr: (_n, inp) => `[${inp.x}, ${inp.y}]`
   };
 
   static CONST_VEC3 = {
-    id: "logic.const.vec3",
+    typeId: "logic.const.vec3",
     category: "Constants",
-    label: "Vec3 Constant",
+    title: "Vec3 Constant",
     inputs: [
-      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
-      { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 },
-      { id: "z", label: "Z", type: PinTypes.NUMBER, defaultValue: 0 }
+      { id: "x", label: "X", type: PinTypes.NUMBER, literal: 0, editable: true },
+      { id: "y", label: "Y", type: PinTypes.NUMBER, literal: 0, editable: true },
+      { id: "z", label: "Z", type: PinTypes.NUMBER, literal: 0, editable: true }
     ],
     outputs: [{ id: "vec", label: "Vec3", type: PinTypes.VEC3 }],
     expr: (_n, inp) => `[${inp.x}, ${inp.y}, ${inp.z}]`
   };
 
   static CONST_NULL = {
-    id: "logic.const.null",
+    typeId: "logic.const.null",
     category: "Constants",
-    label: "Null",
+    title: "Null",
     inputs: [],
     outputs: [{ id: "value", label: "Null", type: PinTypes.ANY }],
     expr: () => `null`
   };
 
   static VAR_DECLARE = {
-    id: "logic.var.declare",
+    typeId: "logic.var.declare",
     category: "Variables",
-    label: "Declare Variable (let)",
+    title: "Declare Variable (let)",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
-      { id: "name", label: "Name", type: PinTypes.STRING, defaultValue: "score" },
-      { id: "value", label: "Initial Value", type: PinTypes.ANY, defaultValue: 0 }
+      { id: "name", label: "Name", type: PinTypes.STRING, literal: "score", editable: true },
+      { id: "value", label: "Init", type: PinTypes.ANY, literal: 0, editable: true }
     ],
     outputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "value", label: "Value", type: PinTypes.ANY }
     ],
     compile: (n, inp, { vars }) => {
-      const varName = sanitizeIdent(n.data.name, "myVar");
+      const varName = sanitizeIdent(n.getInput("name")?.literal ?? n.data.name, "myVar");
       return `let ${varName} = ${inp.value};\nconst ${vars.value} = ${varName};`;
     }
   };
 
   static VAR_SET = {
-    id: "logic.var.set",
+    typeId: "logic.var.set",
     category: "Variables",
-    label: "Set Variable",
+    title: "Set Variable",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
-      { id: "name", label: "Name", type: PinTypes.STRING, defaultValue: "score" },
+      { id: "name", label: "Name", type: PinTypes.STRING, literal: "score", editable: true },
       { id: "value", label: "Value", type: PinTypes.ANY }
     ],
     outputs: [
@@ -122,51 +114,46 @@ class LogicBlocks {
       { id: "value", label: "Value", type: PinTypes.ANY }
     ],
     compile: (n, inp, { vars }) => {
-      const varName = sanitizeIdent(n.data.name, "myVar");
+      const varName = sanitizeIdent(n.getInput("name")?.literal ?? n.data.name, "myVar");
       return `${varName} = ${inp.value};\nconst ${vars.value} = ${varName};`;
     }
   };
 
   static VAR_GET = {
-    id: "logic.var.get",
+    typeId: "logic.var.get",
     category: "Variables",
-    label: "Get Variable",
-    inputs: [
-      { id: "name", label: "Name", type: PinTypes.STRING, defaultValue: "score" }
-    ],
+    title: "Get Variable",
+    inputs: [{ id: "name", label: "Name", type: PinTypes.STRING, literal: "score", editable: true }],
     outputs: [{ id: "value", label: "Value", type: PinTypes.ANY }],
-    expr: (n) => sanitizeIdent(n.data.name, "myVar")
+    expr: (n) => sanitizeIdent(n.getInput("name")?.literal ?? n.data.name, "myVar")
   };
 
-  // =========================================================================
-  // CONTROL FLOW (if, else, switch, loops, sequence)
-  // =========================================================================
+  // --- Control Flow ---
   static IF = {
-    id: "logic.flow.if",
+    typeId: "logic.flow.if",
     category: "Control Flow",
-    label: "If",
+    title: "If",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
-      { id: "condition", label: "Condition", type: PinTypes.BOOLEAN, defaultValue: true }
+      { id: "condition", label: "Cond", type: PinTypes.BOOLEAN }
     ],
     outputs: [
       { id: "thenExec", label: "Then", type: PinTypes.EXEC },
       { id: "nextExec", label: "After", type: PinTypes.EXEC }
     ],
-    compile: (_n, inp, { body }) =>
-      `if (${inp.condition}) {\n${body("thenExec")}\n}`
+    compile: (_n, inp, { body }) => `if (${inp.condition}) {\n${body("thenExec")}\n}`
   };
 
   static IF_ELSE = {
-    id: "logic.flow.ifElse",
+    typeId: "logic.flow.ifElse",
     category: "Control Flow",
-    label: "If / Else",
+    title: "If / Else",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
-      { id: "condition", label: "Condition", type: PinTypes.BOOLEAN, defaultValue: true }
+      { id: "condition", label: "Cond", type: PinTypes.BOOLEAN }
     ],
     outputs: [
-      { id: "trueExec", label: "If True", type: PinTypes.EXEC },
+      { id: "trueExec", label: "True", type: PinTypes.EXEC },
       { id: "falseExec", label: "Else", type: PinTypes.EXEC },
       { id: "nextExec", label: "After", type: PinTypes.EXEC }
     ],
@@ -175,13 +162,13 @@ class LogicBlocks {
   };
 
   static SWITCH = {
-    id: "logic.flow.switch",
+    typeId: "logic.flow.switch",
     category: "Control Flow",
-    label: "Switch",
+    title: "Switch",
+    data: { cases: ["caseA", "caseB"] },
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
-      { id: "value", label: "Value", type: PinTypes.ANY },
-      { id: "cases", label: "Cases", type: PinTypes.ARRAY, defaultValue: ["caseA", "caseB"] }
+      { id: "value", label: "Value", type: PinTypes.ANY }
     ],
     outputs: [
       { id: "case_0", label: "Case 0", type: PinTypes.EXEC },
@@ -191,58 +178,52 @@ class LogicBlocks {
     ],
     compile: (n, inp, { body }) => {
       const cases = Array.isArray(n.data.cases) ? n.data.cases : ["caseA", "caseB"];
-      const branches = cases.map((c, idx) => {
-        const lit = formatCaseLiteral(c);
-        const branchCode = body(`case_${idx}`);
-        return `  case ${lit}: {\n${branchCode}\n    break;\n  }`;
-      });
-      const defaultCode = body("defaultExec");
-      branches.push(`  default: {\n${defaultCode}\n    break;\n  }`);
+      const branches = cases.map((c, idx) =>
+        `  case ${formatCaseLiteral(c)}: {\n${body(`case_${idx}`)}\n    break;\n  }`
+      );
+      branches.push(`  default: {\n${body("defaultExec")}\n    break;\n  }`);
       return `switch (${inp.value}) {\n${branches.join("\n")}\n}`;
     }
   };
 
   static FOR_LOOP = {
-    id: "logic.flow.for",
+    typeId: "logic.flow.for",
     category: "Control Flow",
-    label: "For Loop",
+    title: "For Loop",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
-      { id: "start", label: "Start", type: PinTypes.NUMBER, defaultValue: 0 },
-      { id: "end", label: "End (Exclusive)", type: PinTypes.NUMBER, defaultValue: 10 },
-      { id: "step", label: "Step", type: PinTypes.NUMBER, defaultValue: 1 }
+      { id: "start", label: "Start", type: PinTypes.NUMBER, literal: 0, editable: true },
+      { id: "end", label: "End", type: PinTypes.NUMBER, literal: 10, editable: true },
+      { id: "step", label: "Step", type: PinTypes.NUMBER, literal: 1, editable: true }
     ],
     outputs: [
-      { id: "loopExec", label: "Loop Body", type: PinTypes.EXEC },
+      { id: "loopExec", label: "Loop", type: PinTypes.EXEC },
       { id: "index", label: "Index", type: PinTypes.NUMBER },
-      { id: "completedExec", label: "Completed", type: PinTypes.EXEC }
+      { id: "completedExec", label: "Done", type: PinTypes.EXEC }
     ],
-    compile: (_n, inp, { body, vars }) => {
-      const idx = vars.index;
-      return `for (let ${idx} = ${inp.start}; ${idx} < ${inp.end}; ${idx} += ${inp.step}) {\n${body("loopExec")}\n}`;
-    }
+    compile: (_n, inp, { body, vars }) =>
+      `for (let ${vars.index} = ${inp.start}; ${vars.index} < ${inp.end}; ${vars.index} += ${inp.step}) {\n${body("loopExec")}\n}`
   };
 
   static WHILE_LOOP = {
-    id: "logic.flow.while",
+    typeId: "logic.flow.while",
     category: "Control Flow",
-    label: "While Loop",
+    title: "While Loop",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
-      { id: "condition", label: "Condition", type: PinTypes.BOOLEAN, defaultValue: false }
+      { id: "condition", label: "Cond", type: PinTypes.BOOLEAN }
     ],
     outputs: [
-      { id: "loopExec", label: "Loop Body", type: PinTypes.EXEC },
-      { id: "completedExec", label: "Completed", type: PinTypes.EXEC }
+      { id: "loopExec", label: "Loop", type: PinTypes.EXEC },
+      { id: "completedExec", label: "Done", type: PinTypes.EXEC }
     ],
-    compile: (_n, inp, { body }) =>
-      `while (${inp.condition}) {\n${body("loopExec")}\n}`
+    compile: (_n, inp, { body }) => `while (${inp.condition}) {\n${body("loopExec")}\n}`
   };
 
   static SEQUENCE = {
-    id: "logic.flow.sequence",
+    typeId: "logic.flow.sequence",
     category: "Control Flow",
-    label: "Sequence",
+    title: "Sequence",
     inputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
     outputs: [
       { id: "then0", label: "Then 0", type: PinTypes.EXEC },
@@ -253,200 +234,168 @@ class LogicBlocks {
       [body("then0"), body("then1"), body("then2")].filter(Boolean).join("\n")
   };
 
-  // =========================================================================
-  // ARITHMETIC (add, subtract, multiply, divide, modulo, math)
-  // =========================================================================
+  // --- Math ---
   static ADD = {
-    id: "logic.math.add",
+    typeId: "logic.math.add",
     category: "Math",
-    label: "Add (+)",
+    title: "Add (+)",
     inputs: [
-      { id: "a", label: "A", type: PinTypes.ANY, defaultValue: 0 },
-      { id: "b", label: "B", type: PinTypes.ANY, defaultValue: 0 }
+      { id: "a", label: "A", type: PinTypes.NUMBER, literal: 0, editable: true },
+      { id: "b", label: "B", type: PinTypes.NUMBER, literal: 0, editable: true }
     ],
-    outputs: [{ id: "result", label: "A + B", type: PinTypes.ANY }],
+    outputs: [{ id: "result", label: "A + B", type: PinTypes.NUMBER }],
     expr: (_n, inp) => `(${inp.a} + ${inp.b})`
   };
 
   static SUBTRACT = {
-    id: "logic.math.subtract",
+    typeId: "logic.math.subtract",
     category: "Math",
-    label: "Subtract (-)",
+    title: "Subtract (-)",
     inputs: [
-      { id: "a", label: "A", type: PinTypes.NUMBER, defaultValue: 0 },
-      { id: "b", label: "B", type: PinTypes.NUMBER, defaultValue: 0 }
+      { id: "a", label: "A", type: PinTypes.NUMBER, literal: 0, editable: true },
+      { id: "b", label: "B", type: PinTypes.NUMBER, literal: 0, editable: true }
     ],
     outputs: [{ id: "result", label: "A - B", type: PinTypes.NUMBER }],
     expr: (_n, inp) => `(${inp.a} - ${inp.b})`
   };
 
   static MULTIPLY = {
-    id: "logic.math.multiply",
+    typeId: "logic.math.multiply",
     category: "Math",
-    label: "Multiply (*)",
+    title: "Multiply (*)",
     inputs: [
-      { id: "a", label: "A", type: PinTypes.NUMBER, defaultValue: 1 },
-      { id: "b", label: "B", type: PinTypes.NUMBER, defaultValue: 1 }
+      { id: "a", label: "A", type: PinTypes.NUMBER, literal: 1, editable: true },
+      { id: "b", label: "B", type: PinTypes.NUMBER, literal: 1, editable: true }
     ],
     outputs: [{ id: "result", label: "A * B", type: PinTypes.NUMBER }],
     expr: (_n, inp) => `(${inp.a} * ${inp.b})`
   };
 
   static DIVIDE = {
-    id: "logic.math.divide",
+    typeId: "logic.math.divide",
     category: "Math",
-    label: "Divide (/)",
+    title: "Divide (/)",
     inputs: [
-      { id: "a", label: "A", type: PinTypes.NUMBER, defaultValue: 1 },
-      { id: "b", label: "B", type: PinTypes.NUMBER, defaultValue: 1 }
+      { id: "a", label: "A", type: PinTypes.NUMBER, literal: 1, editable: true },
+      { id: "b", label: "B", type: PinTypes.NUMBER, literal: 1, editable: true }
     ],
     outputs: [{ id: "result", label: "A / B", type: PinTypes.NUMBER }],
     expr: (_n, inp) => `(${inp.a} / ${inp.b})`
   };
 
   static MODULO = {
-    id: "logic.math.modulo",
+    typeId: "logic.math.modulo",
     category: "Math",
-    label: "Modulo (%)",
+    title: "Modulo (%)",
     inputs: [
-      { id: "a", label: "A", type: PinTypes.NUMBER, defaultValue: 10 },
-      { id: "b", label: "B", type: PinTypes.NUMBER, defaultValue: 3 }
+      { id: "a", label: "A", type: PinTypes.NUMBER, literal: 10, editable: true },
+      { id: "b", label: "B", type: PinTypes.NUMBER, literal: 3, editable: true }
     ],
     outputs: [{ id: "result", label: "A % B", type: PinTypes.NUMBER }],
     expr: (_n, inp) => `(${inp.a} % ${inp.b})`
   };
 
-  static NEGATE = {
-    id: "logic.math.negate",
-    category: "Math",
-    label: "Negate (-X)",
-    inputs: [
-      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 }
-    ],
-    outputs: [{ id: "result", label: "-X", type: PinTypes.NUMBER }],
-    expr: (_n, inp) => `(-(${inp.x}))`
-  };
-
-  static MATH_UNARY = {
-    id: "logic.math.unary",
-    category: "Math",
-    label: "Math Function",
-    inputs: [
-      { id: "fn", label: "Function", type: PinTypes.STRING, defaultValue: "abs", options: ["abs", "floor", "ceil", "round", "sqrt", "sin", "cos", "tan", "sign"] },
-      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 }
-    ],
-    outputs: [{ id: "result", label: "Result", type: PinTypes.NUMBER }],
-    expr: (n, inp) => `Math.${n.data.fn || "abs"}(${inp.x})`
-  };
-
   static CLAMP = {
-    id: "logic.math.clamp",
+    typeId: "logic.math.clamp",
     category: "Math",
-    label: "Clamp",
+    title: "Clamp",
     inputs: [
-      { id: "value", label: "Value", type: PinTypes.NUMBER, defaultValue: 0 },
-      { id: "min", label: "Min", type: PinTypes.NUMBER, defaultValue: 0 },
-      { id: "max", label: "Max", type: PinTypes.NUMBER, defaultValue: 1 }
+      { id: "value", label: "Val", type: PinTypes.NUMBER, literal: 0, editable: true },
+      { id: "min", label: "Min", type: PinTypes.NUMBER, literal: 0, editable: true },
+      { id: "max", label: "Max", type: PinTypes.NUMBER, literal: 1, editable: true }
     ],
-    outputs: [{ id: "result", label: "Clamped", type: PinTypes.NUMBER }],
+    outputs: [{ id: "result", label: "Out", type: PinTypes.NUMBER }],
     expr: (_n, inp) => `Math.min(Math.max(${inp.value}, ${inp.min}), ${inp.max})`
   };
 
   static LERP = {
-    id: "logic.math.lerp",
+    typeId: "logic.math.lerp",
     category: "Math",
-    label: "Lerp (Linear Interpolate)",
+    title: "Lerp",
     inputs: [
-      { id: "a", label: "A", type: PinTypes.NUMBER, defaultValue: 0 },
-      { id: "b", label: "B", type: PinTypes.NUMBER, defaultValue: 1 },
-      { id: "t", label: "Alpha (t)", type: PinTypes.NUMBER, defaultValue: 0.5 }
+      { id: "a", label: "A", type: PinTypes.NUMBER, literal: 0, editable: true },
+      { id: "b", label: "B", type: PinTypes.NUMBER, literal: 1, editable: true },
+      { id: "t", label: "T", type: PinTypes.NUMBER, literal: 0.5, editable: true }
     ],
-    outputs: [{ id: "result", label: "Result", type: PinTypes.NUMBER }],
+    outputs: [{ id: "result", label: "Out", type: PinTypes.NUMBER }],
     expr: (_n, inp) => `(${inp.a} + (${inp.b} - ${inp.a}) * ${inp.t})`
   };
 
-  // =========================================================================
-  // COMPARISON & BOOLEAN LOGIC
-  // =========================================================================
+  // --- Comparison & Logic ---
   static COMPARE = {
-    id: "logic.bool.compare",
+    typeId: "logic.bool.compare",
     category: "Comparison & Logic",
-    label: "Compare (===, <, >...)",
+    title: "Compare",
     inputs: [
-      { id: "op", label: "Operator", type: PinTypes.STRING, defaultValue: "===", options: ["===", "!==", "<", "<=", ">", ">="] },
-      { id: "a", label: "A", type: PinTypes.ANY, defaultValue: 0 },
-      { id: "b", label: "B", type: PinTypes.ANY, defaultValue: 0 }
+      { id: "op", label: "Op", type: PinTypes.STRING, literal: "===", editable: true },
+      { id: "a", label: "A", type: PinTypes.ANY, literal: 0, editable: true },
+      { id: "b", label: "B", type: PinTypes.ANY, literal: 0, editable: true }
     ],
     outputs: [{ id: "result", label: "Result", type: PinTypes.BOOLEAN }],
-    expr: (n, inp) => `(${inp.a} ${n.data.op || "==="} ${inp.b})`
+    expr: (n, inp) => `(${inp.a} ${n.getInput("op")?.literal || "==="} ${inp.b})`
   };
 
   static AND = {
-    id: "logic.bool.and",
+    typeId: "logic.bool.and",
     category: "Comparison & Logic",
-    label: "AND (&&)",
+    title: "AND (&&)",
     inputs: [
-      { id: "a", label: "A", type: PinTypes.BOOLEAN, defaultValue: false },
-      { id: "b", label: "B", type: PinTypes.BOOLEAN, defaultValue: false }
+      { id: "a", label: "A", type: PinTypes.BOOLEAN },
+      { id: "b", label: "B", type: PinTypes.BOOLEAN }
     ],
-    outputs: [{ id: "result", label: "A && B", type: PinTypes.BOOLEAN }],
+    outputs: [{ id: "result", label: "Out", type: PinTypes.BOOLEAN }],
     expr: (_n, inp) => `(${inp.a} && ${inp.b})`
   };
 
   static OR = {
-    id: "logic.bool.or",
+    typeId: "logic.bool.or",
     category: "Comparison & Logic",
-    label: "OR (||)",
+    title: "OR (||)",
     inputs: [
-      { id: "a", label: "A", type: PinTypes.BOOLEAN, defaultValue: false },
-      { id: "b", label: "B", type: PinTypes.BOOLEAN, defaultValue: false }
+      { id: "a", label: "A", type: PinTypes.BOOLEAN },
+      { id: "b", label: "B", type: PinTypes.BOOLEAN }
     ],
-    outputs: [{ id: "result", label: "A || B", type: PinTypes.BOOLEAN }],
+    outputs: [{ id: "result", label: "Out", type: PinTypes.BOOLEAN }],
     expr: (_n, inp) => `(${inp.a} || ${inp.b})`
   };
 
   static NOT = {
-    id: "logic.bool.not",
+    typeId: "logic.bool.not",
     category: "Comparison & Logic",
-    label: "NOT (!)",
-    inputs: [
-      { id: "value", label: "Value", type: PinTypes.BOOLEAN, defaultValue: false }
-    ],
-    outputs: [{ id: "result", label: "!Value", type: PinTypes.BOOLEAN }],
+    title: "NOT (!)",
+    inputs: [{ id: "value", label: "In", type: PinTypes.BOOLEAN }],
+    outputs: [{ id: "result", label: "Out", type: PinTypes.BOOLEAN }],
     expr: (_n, inp) => `(!${inp.value})`
   };
 
   static SELECT = {
-    id: "logic.bool.select",
+    typeId: "logic.bool.select",
     category: "Comparison & Logic",
-    label: "Select / Ternary (? :)",
+    title: "Select (? :)",
     inputs: [
-      { id: "condition", label: "Condition", type: PinTypes.BOOLEAN, defaultValue: true },
-      { id: "trueVal", label: "If True", type: PinTypes.ANY },
-      { id: "falseVal", label: "If False", type: PinTypes.ANY }
+      { id: "condition", label: "Cond", type: PinTypes.BOOLEAN },
+      { id: "trueVal", label: "True", type: PinTypes.ANY },
+      { id: "falseVal", label: "False", type: PinTypes.ANY }
     ],
-    outputs: [{ id: "result", label: "Selected", type: PinTypes.ANY }],
+    outputs: [{ id: "result", label: "Out", type: PinTypes.ANY }],
     expr: (_n, inp) => `(${inp.condition} ? ${inp.trueVal} : ${inp.falseVal})`
   };
 
-  // =========================================================================
-  // DEBUG
-  // =========================================================================
   static CONSOLE_LOG = {
-    id: "logic.debug.log",
+    typeId: "logic.debug.log",
     category: "Debug",
-    label: "Console Log",
+    title: "Console Log",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
-      { id: "label", label: "Label", type: PinTypes.STRING, defaultValue: "Debug:" },
-      { id: "value", label: "Value", type: PinTypes.ANY, defaultValue: "" }
+      { id: "label", label: "Tag", type: PinTypes.STRING, literal: "Debug:", editable: true },
+      { id: "value", label: "Val", type: PinTypes.ANY }
     ],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
     compile: (_n, inp) => `console.log(${inp.label}, ${inp.value});`
   };
 
   static getAll() {
-    return Object.values(LogicBlocks).filter((v) => v && typeof v === "object" && v.id);
+    return Object.values(LogicBlocks).filter((v) => v && typeof v === "object" && v.typeId);
   }
 }
 
