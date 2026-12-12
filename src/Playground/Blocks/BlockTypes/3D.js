@@ -1,2 +1,422 @@
-const GameLib3DBlocks = [];
-export { GameLib3DBlocks }
+import { PinTypes } from "./Types.js";
+
+class GameLib3DBlocks {
+  constructor() {
+    throw new GameLibCore.Error("Class GameLib3DBlocks may not be constructed!");
+  }
+
+  // --- Scene & Lifecycle ---
+  static ON_START_3D = {
+    id: "3d.lifecycle.onStart",
+    category: "3D Scene",
+    label: "On 3D Game Start",
+    isEvent: true,
+    inputs: [],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, _inp, { body }) => `game.stopLoading();\n${body("exec")}`
+  };
+
+  static ADD_OBJECT_3D = {
+    id: "3d.scene.addObject",
+    category: "3D Scene",
+    label: "Add Object to 3D Scene",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "obj", label: "Object", type: PinTypes.OBJECT_3D }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "id", label: "Object ID", type: PinTypes.STRING }
+    ],
+    compile: (_n, inp, { vars }) => `const ${vars.id} = game.addObject(${inp.obj});`
+  };
+
+  static REMOVE_OBJECT_3D = {
+    id: "3d.scene.removeObject",
+    category: "3D Scene",
+    label: "Remove 3D Object",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "obj", label: "Object / ID", type: PinTypes.ANY }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => `game.removeObject(${inp.obj});`
+  };
+
+  static SET_CLEAR_COLOR_3D = {
+    id: "3d.scene.setClearColor",
+    category: "3D Scene",
+    label: "Set 3D Clear Color",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "color", label: "RGBA", type: PinTypes.COLOR_RGBA, defaultValue: [0.1, 0.1, 0.15, 1] }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => `game.setClearColor(${inp.color});`
+  };
+
+  // --- Camera ---
+  static CREATE_CAMERA_3D = {
+    id: "3d.camera.create",
+    category: "3D Camera",
+    label: "Create 3D Camera",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "fov", label: "FOV (Deg)", type: PinTypes.NUMBER, defaultValue: 45 },
+      { id: "near", label: "Near", type: PinTypes.NUMBER, defaultValue: 0.1 },
+      { id: "far", label: "Far", type: PinTypes.NUMBER, defaultValue: 100 }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "camera", label: "Camera", type: PinTypes.CAMERA_3D }
+    ],
+    compile: (_n, inp, { vars }) =>
+      `const ${vars.camera} = new GameLib3D.Camera(game, ${inp.fov}, ${inp.near}, ${inp.far});`
+  };
+
+  static SET_ACTIVE_CAMERA_3D = {
+    id: "3d.camera.setActive",
+    category: "3D Camera",
+    label: "Set Active Camera",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "camera", label: "Camera", type: PinTypes.CAMERA_3D }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => `game.setCamera(${inp.camera});`
+  };
+
+  static MOVE_CAMERA_3D = {
+    id: "3d.camera.move",
+    category: "3D Camera",
+    label: "Move Camera",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "camera", label: "Camera", type: PinTypes.CAMERA_3D },
+      { id: "direction", label: "Direction", type: PinTypes.STRING, defaultValue: "forward", options: ["forward", "backward", "left", "right"] },
+      { id: "speed", label: "Speed", type: PinTypes.NUMBER, defaultValue: 5 },
+      { id: "dt", label: "Delta Time", type: PinTypes.NUMBER, defaultValue: 0.016 }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => `${inp.camera}.move(${inp.direction}, ${inp.speed}, ${inp.dt});`
+  };
+
+  static ENABLE_FPS_CAMERA = {
+    id: "3d.camera.enableFPS",
+    category: "3D Camera",
+    label: "Enable First-Person Control",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "camera", label: "Camera", type: PinTypes.CAMERA_3D },
+      { id: "moveSpeed", label: "Move Speed", type: PinTypes.NUMBER, defaultValue: 8 },
+      { id: "requirePointerLock", label: "Pointer Lock", type: PinTypes.BOOLEAN, defaultValue: false }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp, { flags }) => {
+      flags.usesInput = true;
+      return [
+        `${inp.camera}.enableFirstPersonControl({`,
+        `  moveSpeed: ${inp.moveSpeed},`,
+        `  requirePointerLock: ${inp.requirePointerLock},`,
+        `  keybinds: {`,
+        `    forward: [GameLibCore.InputManager.KEYS.W],`,
+        `    backward: [GameLibCore.InputManager.KEYS.S],`,
+        `    left: [GameLibCore.InputManager.KEYS.A],`,
+        `    right: [GameLibCore.InputManager.KEYS.D],`,
+        `    up: [GameLibCore.InputManager.KEYS.SPACE],`,
+        `    down: [GameLibCore.InputManager.KEYS.SHIFT]`,
+        `  }`,
+        `});`
+      ].join("\n");
+    }
+  };
+
+  static ENABLE_TPS_CAMERA = {
+    id: "3d.camera.enableTPS",
+    category: "3D Camera",
+    label: "Enable Third-Person Control",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "camera", label: "Camera", type: PinTypes.CAMERA_3D },
+      { id: "target", label: "Target", type: PinTypes.OBJECT_3D },
+      { id: "distance", label: "Distance", type: PinTypes.NUMBER, defaultValue: 5 },
+      { id: "height", label: "Height", type: PinTypes.NUMBER, defaultValue: 1.5 }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) =>
+      `${inp.camera}.enableThirdPersonControl(${inp.target}, { distance: ${inp.distance}, height: ${inp.height} });`
+  };
+
+  // --- Geometry & Models ---
+  static GEOM_BOX = {
+    id: "3d.geometry.box",
+    category: "3D Geometry",
+    label: "Box Geometry",
+    inputs: [
+      { id: "w", label: "Width", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "h", label: "Height", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "d", label: "Depth", type: PinTypes.NUMBER, defaultValue: 1 }
+    ],
+    outputs: [{ id: "geometry", label: "Geometry", type: PinTypes.GEOMETRY_3D }],
+    expr: (_n, inp) => `new GameLib3D.Geometry.Box(${inp.w}, ${inp.h}, ${inp.d})`
+  };
+
+  static GEOM_SPHERE = {
+    id: "3d.geometry.sphere",
+    category: "3D Geometry",
+    label: "Sphere Geometry",
+    inputs: [
+      { id: "radius", label: "Radius", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "latBands", label: "Lat Bands", type: PinTypes.NUMBER, defaultValue: 24 },
+      { id: "lonBands", label: "Lon Bands", type: PinTypes.NUMBER, defaultValue: 24 }
+    ],
+    outputs: [{ id: "geometry", label: "Geometry", type: PinTypes.GEOMETRY_3D }],
+    expr: (_n, inp) => `new GameLib3D.Geometry.Sphere(${inp.radius}, ${inp.latBands}, ${inp.lonBands})`
+  };
+
+  static GEOM_CONE = {
+    id: "3d.geometry.cone",
+    category: "3D Geometry",
+    label: "Cone Geometry",
+    inputs: [
+      { id: "radius", label: "Radius", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "height", label: "Height", type: PinTypes.NUMBER, defaultValue: 2 },
+      { id: "segments", label: "Segments", type: PinTypes.NUMBER, defaultValue: 24 }
+    ],
+    outputs: [{ id: "geometry", label: "Geometry", type: PinTypes.GEOMETRY_3D }],
+    expr: (_n, inp) => `new GameLib3D.Geometry.Cone(${inp.radius}, ${inp.height}, ${inp.segments})`
+  };
+
+  static GEOM_PYRAMID = {
+    id: "3d.geometry.pyramid",
+    category: "3D Geometry",
+    label: "Pyramid Geometry",
+    inputs: [
+      { id: "w", label: "Width", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "h", label: "Height", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "d", label: "Depth", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "sides", label: "Sides", type: PinTypes.NUMBER, defaultValue: 4 }
+    ],
+    outputs: [{ id: "geometry", label: "Geometry", type: PinTypes.GEOMETRY_3D }],
+    expr: (_n, inp) => `new GameLib3D.Geometry.Pyramid(${inp.w}, ${inp.h}, ${inp.d}, ${inp.sides})`
+  };
+
+  static LOAD_GML_MODEL = {
+    id: "3d.geometry.loadGML",
+    category: "3D Geometry",
+    label: "Load GML Model",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "url", label: "GML URL", type: PinTypes.STRING, defaultValue: "" },
+      { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "model", label: "Model", type: PinTypes.OBJECT_3D }
+    ],
+    compile: (_n, inp, { vars }) =>
+      `const ${vars.model} = await GameLib3D.Geometry.ModelLoaders.GMLLoader.load(${inp.url}, { gameLib: game, scene: ${inp.scene} });`
+  };
+
+  // --- Meshes, Groups & Transforms ---
+  static CREATE_MESH_3D = {
+    id: "3d.mesh.create",
+    category: "3D Meshes",
+    label: "Spawn 3D Mesh",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
+      { id: "geometry", label: "Geometry", type: PinTypes.GEOMETRY_3D },
+      { id: "material", label: "Material", type: PinTypes.MATERIAL_3D }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "mesh", label: "Mesh", type: PinTypes.MESH_3D },
+      { id: "id", label: "Object ID", type: PinTypes.STRING }
+    ],
+    compile: (_n, inp, { vars }) => [
+      `const ${vars.mesh} = new GameLib3D.Mesh(game, ${inp.scene}, ${inp.geometry}, ${inp.material});`,
+      `const ${vars.id} = game.addObject(${vars.mesh});`
+    ].join("\n")
+  };
+
+  static CREATE_GROUP_3D = {
+    id: "3d.group.create",
+    category: "3D Meshes",
+    label: "Create 3D Group",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "group", label: "Group", type: PinTypes.GROUP_3D }
+    ],
+    compile: (_n, inp, { vars }) =>
+      `const ${vars.group} = new GameLib3D.Group(game, ${inp.scene});\ngame.addObject(${vars.group});`
+  };
+
+  static SET_TRANSFORM_3D = {
+    id: "3d.transform.set",
+    category: "3D Meshes",
+    label: "Set 3D Transform",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "obj", label: "Object", type: PinTypes.OBJECT_3D },
+      { id: "pos", label: "Position", type: PinTypes.VEC3, defaultValue: [0, 0, 0] },
+      { id: "rot", label: "Rotation (Rad)", type: PinTypes.VEC3, defaultValue: [0, 0, 0] },
+      { id: "scale", label: "Scale", type: PinTypes.VEC3, defaultValue: [1, 1, 1] }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => [
+      `${inp.obj}.transform.Position.set(...${inp.pos});`,
+      `${inp.obj}.transform.Rotation.set(...${inp.rot});`,
+      `${inp.obj}.transform.Scale.set(...${inp.scale});`
+    ].join("\n")
+  };
+
+  // --- Lighting, Sky & Fog ---
+  static CREATE_AMBIENT_LIGHT = {
+    id: "3d.lighting.ambient",
+    category: "3D Lighting & Sky",
+    label: "Add Ambient Light",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
+      { id: "color", label: "Color", type: PinTypes.COLOR_RGBA, defaultValue: [1, 1, 1, 1] },
+      { id: "intensity", label: "Intensity", type: PinTypes.NUMBER, defaultValue: 0.3 }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "light", label: "Light", type: PinTypes.LIGHT_3D }
+    ],
+    compile: (_n, inp, { vars }) => [
+      `const ${vars.light} = new GameLib3D.Lighting.AmbientLight(game, ${inp.scene}, { color: ${inp.color}, intensity: ${inp.intensity} });`,
+      `game.addObject(${vars.light});`
+    ].join("\n")
+  };
+
+  static CREATE_DIRECTIONAL_LIGHT = {
+    id: "3d.lighting.directional",
+    category: "3D Lighting & Sky",
+    label: "Add Directional Light",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
+      { id: "pos", label: "Position", type: PinTypes.VEC3, defaultValue: [0, 10, 0] },
+      { id: "dir", label: "Direction", type: PinTypes.VEC3, defaultValue: [-0.5, -1, -0.3] },
+      { id: "color", label: "Color", type: PinTypes.COLOR_RGBA, defaultValue: [1, 1, 1, 1] },
+      { id: "intensity", label: "Intensity", type: PinTypes.NUMBER, defaultValue: 1 }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "light", label: "Light", type: PinTypes.LIGHT_3D }
+    ],
+    compile: (_n, inp, { vars }) => [
+      `const ${vars.light} = new GameLib3D.Lighting.DirectionalLight(game, ${inp.scene}, new GameLib3D.Position(...${inp.pos}), { color: ${inp.color}, intensity: ${inp.intensity}, direction: { x: ${inp.dir}[0], y: ${inp.dir}[1], z: ${inp.dir}[2] } });`,
+      `game.addObject(${vars.light});`
+    ].join("\n")
+  };
+
+  static SET_SKY_GRADIENT = {
+    id: "3d.sky.gradient",
+    category: "3D Lighting & Sky",
+    label: "Set Gradient Skybox",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "timeOfDay", label: "Time of Day (0-24)", type: PinTypes.NUMBER, defaultValue: 12 },
+      { id: "timeScale", label: "Time Scale", type: PinTypes.NUMBER, defaultValue: 0 }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "sky", label: "Sky", type: PinTypes.SKY_3D }
+    ],
+    compile: (_n, inp, { vars }) => [
+      `const ${vars.sky} = new GameLib3D.Sky.Gradient(game, { timeOfDay: ${inp.timeOfDay}, timeScale: ${inp.timeScale} });`,
+      `game.setSkybox(${vars.sky});`
+    ].join("\n")
+  };
+
+  static ENABLE_FOG_3D = {
+    id: "3d.fog.enable",
+    category: "3D Lighting & Sky",
+    label: "Enable 3D Fog",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "mode", label: "Mode", type: PinTypes.STRING, defaultValue: "objects", options: ["objects", "skybox"] },
+      { id: "color", label: "Color", type: PinTypes.COLOR_RGBA, defaultValue: [0.7, 0.8, 0.9, 1] },
+      { id: "start", label: "Start", type: PinTypes.NUMBER, defaultValue: 10 },
+      { id: "end", label: "End", type: PinTypes.NUMBER, defaultValue: 50 }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) =>
+      `game.enableFog(${inp.mode}, { color: ${inp.color}, start: ${inp.start}, end: ${inp.end} });`
+  };
+
+  // --- 3D Physics, Particles & HUD UI ---
+  static CREATE_RIGID_BODY_3D = {
+    id: "3d.physics.createRigidBody",
+    category: "3D Physics",
+    label: "Create 3D RigidBody",
+    inputs: [
+      { id: "mesh", label: "Mesh", type: PinTypes.MESH_3D },
+      { id: "shape", label: "Shape", type: PinTypes.STRING, defaultValue: "box", options: ["box", "sphere"] },
+      { id: "mass", label: "Mass", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "isStatic", label: "Static", type: PinTypes.BOOLEAN, defaultValue: false },
+      { id: "restitution", label: "Restitution", type: PinTypes.NUMBER, defaultValue: 0.3 },
+      { id: "friction", label: "Friction", type: PinTypes.NUMBER, defaultValue: 0.5 }
+    ],
+    outputs: [{ id: "body", label: "RigidBody", type: PinTypes.RIGID_BODY_3D }],
+    expr: (_n, inp) =>
+      `new GameLib3D.Physics.RigidBody(${inp.mesh}, { shape: ${inp.shape}, mass: ${inp.mass}, isStatic: ${inp.isStatic}, restitution: ${inp.restitution}, friction: ${inp.friction} })`
+  };
+
+  static CREATE_EMITTER_3D = {
+    id: "3d.particles.create",
+    category: "3D Particles",
+    label: "Spawn 3D Particle Emitter",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
+      { id: "transform", label: "Transform", type: PinTypes.ANY },
+      { id: "options", label: "Options", type: PinTypes.OBJECT, defaultValue: {} }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "emitter", label: "Emitter", type: PinTypes.EMITTER_3D }
+    ],
+    compile: (_n, inp, { vars }) => [
+      `const ${vars.emitter} = new GameLib3D.Particles.Emitter(game, ${inp.scene}, ${inp.transform}, ${inp.options});`,
+      `game.addObject(${vars.emitter});`
+    ].join("\n")
+  };
+
+  static ADD_UI_TEXT_3D = {
+    id: "3d.ui.addText",
+    category: "3D HUD UI",
+    label: "Add 3D HUD Text",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
+      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 16 },
+      { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 16 },
+      { id: "w", label: "Width", type: PinTypes.NUMBER, defaultValue: 200 },
+      { id: "h", label: "Height", type: PinTypes.NUMBER, defaultValue: 32 },
+      { id: "text", label: "Text", type: PinTypes.STRING, defaultValue: "Score: 0" }
+    ],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "uiObj", label: "UI Text", type: PinTypes.UI_3D }
+    ],
+    compile: (_n, inp, { vars }) => [
+      `const ${vars.uiObj} = new GameLib3D.UI.Text(game, ${inp.scene}, ${inp.x}, ${inp.y}, ${inp.w}, ${inp.h}, ${inp.text});`,
+      `game.addUIObject(${vars.uiObj});`
+    ].join("\n")
+  };
+
+  static getAll() {
+    return Object.values(GameLib3DBlocks).filter((v) => v && typeof v === "object" && v.id);
+  }
+}
+
+export { GameLib3DBlocks };
