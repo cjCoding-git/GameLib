@@ -412,19 +412,19 @@ class Viewport {
     for (const obj of scene?.objects || []) {
       if (obj.visible === false) continue;
       const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
-      const px = pos.x || 0;
-      const py = is2D ? pos.y || 0 : pos.z || 0;
-      const w = is2D ? obj.appearance?.width || 64 : (obj.transform?.scale?.x || 1) * 40;
-      const h = is2D ? obj.appearance?.height || 64 : (obj.transform?.scale?.z || obj.transform?.scale?.y || 1) * 40;
+      const scl = obj.transform?.scale || { x: 1, y: 1, z: 1 };
+      const px = is2D ? pos.x || 0 : (pos.x || 0) * 44;
+      const py = is2D ? pos.y || 0 : (pos.z || 0) * 44 - (pos.y || 0) * 18;
+      const w = is2D ? (obj.appearance?.width || 64) * (scl.x ?? 1) : (scl.x || 1) * 44;
+      const h = is2D
+        ? (obj.appearance?.height || 64) * (scl.y ?? 1)
+        : (obj.primitive === "plane" ? scl.y || 1 : scl.z || scl.y || 1) * 44;
 
-      ctx.fillStyle = obj.appearance?.color || "#2563eb";
-      ctx.fillRect(px - w / 2, py - h / 2, w, h);
+      const color = obj.appearance?.color || "#2563eb";
+      const isSelected = obj.id === this.selectedObjectId;
+      const shape = is2D ? "box" : obj.primitive || "box";
 
-      if (obj.id === this.selectedObjectId) {
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 2 / zoom;
-        ctx.strokeRect(px - w / 2 - 2, py - h / 2 - 2, w + 4, h + 4);
-      }
+      this._drawPreviewShape(ctx, shape, px, py, w, h, color, isSelected, zoom);
 
       const sx = width / 2 + (px - camX) * zoom;
       const sy = height / 2 + (py - camY) * zoom;
@@ -435,6 +435,90 @@ class Viewport {
         minY: sy - (h * zoom) / 2,
         maxY: sy + (h * zoom) / 2
       });
+    }
+
+    ctx.restore();
+  }
+
+  _drawPreviewShape(ctx, shape, px, py, w, h, color, isSelected, zoom) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.strokeStyle = isSelected ? "#f59e0b" : "rgba(15, 23, 42, 0.25)";
+    ctx.lineWidth = (isSelected ? 2.5 : 1) / zoom;
+
+    if (shape === "sphere") {
+      const rx = Math.abs(w) / 2;
+      const ry = Math.abs(h) / 2;
+      ctx.beginPath();
+      ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Specular & equator detail so sphere reads clearly as 3D
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+      ctx.lineWidth = 1 / zoom;
+      ctx.beginPath();
+      ctx.ellipse(px, py, rx, ry * 0.35, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (shape === "cylinder") {
+      const rx = Math.abs(w) / 2;
+      const capRy = Math.min(Math.abs(h) * 0.22, rx * 0.45);
+      const bodyH = Math.max(4, Math.abs(h) - capRy * 2);
+      const topY = py - bodyH / 2;
+      const botY = py + bodyH / 2;
+
+      ctx.beginPath();
+      ctx.ellipse(px, botY, rx, capRy, 0, 0, Math.PI);
+      ctx.lineTo(px - rx, topY);
+      ctx.ellipse(px, topY, rx, capRy, 0, Math.PI, 0, true);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.ellipse(px, topY, rx, capRy, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (shape === "cone") {
+      const rx = Math.abs(w) / 2;
+      const baseRy = Math.min(Math.abs(h) * 0.2, rx * 0.42);
+      const topY = py - Math.abs(h) / 2;
+      const botY = py + Math.abs(h) / 2 - baseRy;
+
+      ctx.beginPath();
+      ctx.moveTo(px, topY);
+      ctx.lineTo(px + rx, botY);
+      ctx.ellipse(px, botY, rx, baseRy, 0, 0, Math.PI);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (shape === "torus") {
+      const outerRx = Math.abs(w) / 2;
+      const outerRy = Math.abs(h) * 0.36;
+      const innerRx = outerRx * 0.44;
+      const innerRy = outerRy * 0.44;
+
+      ctx.beginPath();
+      ctx.ellipse(px, py, outerRx, outerRy, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py, innerRx, innerRy, 0, Math.PI * 2, 0, true);
+      ctx.fill();
+      ctx.stroke();
+    } else if (shape === "capsule") {
+      const r = Math.min(Math.abs(w), Math.abs(h)) * 0.35;
+      const hw = Math.abs(w) / 2;
+      const hh = Math.abs(h) / 2;
+      ctx.beginPath();
+      ctx.roundRect(px - hw, py - hh, Math.abs(w), Math.abs(h), r);
+      ctx.fill();
+      ctx.stroke();
+    } else if (shape === "plane") {
+      ctx.globalAlpha = 0.72;
+      ctx.fillRect(px - w / 2, py - h / 2, w, h);
+      ctx.globalAlpha = 1;
+      ctx.strokeRect(px - w / 2, py - h / 2, w, h);
+    } else {
+      // Cube / Box / 2D Sprite
+      ctx.fillRect(px - w / 2, py - h / 2, w, h);
+      ctx.strokeRect(px - w / 2, py - h / 2, w, h);
     }
 
     ctx.restore();
@@ -505,14 +589,18 @@ class Viewport {
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
 
-      for (let i = this._screenHitBoxes.length - 1; i >= 0; i--) {
-        const box = this._screenHitBoxes[i];
-        if (px >= box.minX && px <= box.maxX && py >= box.minY && py <= box.maxY) {
-          this.selectedObjectId = box.id;
-          this.onSelectObject?.(box.id);
-          this.renderEditPreview();
-          break;
+      if (px >= 0 && px <= rect.width && py >= 0 && py <= rect.height) {
+        let hitId = null;
+        for (let i = this._screenHitBoxes.length - 1; i >= 0; i--) {
+          const box = this._screenHitBoxes[i];
+          if (px >= box.minX && px <= box.maxX && py >= box.minY && py <= box.maxY) {
+            hitId = box.id;
+            break;
+          }
         }
+        this.selectedObjectId = hitId;
+        this.onSelectObject?.(hitId);
+        this.renderEditPreview();
       }
     }
     this.pointerState = null;
