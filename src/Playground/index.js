@@ -1,6 +1,8 @@
 import "../../dist/GameLib.min.js";
 import { MainUI } from "./MainUI/index.js";
 import { Blocks } from "./Blocks/index.js";
+import { LogicEditor } from "./LogicEditor/index.js";
+import { Viewport } from "./Viewport/index.js";
 import { TextEditor } from "./TextEditor/index.js";
 import { TerrainEditor } from "./TerrainEditor/index.js";
 import { ModelEditor } from "./ModelEditor/index.js";
@@ -38,6 +40,8 @@ globalThis.Playground = {
 
       Loader.setStatus("Initializing editors...");
       await initModule(Blocks, this);
+      await initModule(LogicEditor, this);
+      await initModule(Viewport, this);
       await initModule(TextEditor, this);
       await initModule(TerrainEditor, this);
       await initModule(ModelEditor, this);
@@ -55,6 +59,8 @@ globalThis.Playground = {
 
   MainUI,
   Blocks,
+  LogicEditor,
+  Viewport,
   TextEditor,
   TerrainEditor,
   ModelEditor,
