@@ -10,6 +10,7 @@ class BlockTypes {
   constructor() {
     throw new GameLibCore.Error("Class BlockTypes may not be constructed!");
   }
+
   static PinTypes = PinTypes;
   static LogicBlocks = LogicBlocks;
   static GameLibCoreBlocks = GameLibCoreBlocks;
@@ -17,6 +18,20 @@ class BlockTypes {
   static GameLib3DBlocks = GameLib3DBlocks;
   static ShaderBlocks = ShaderBlocks;
   static TerrainBlocks = TerrainBlocks;
+
+  static normalizeBlocks(BlockClass) {
+    return BlockClass.getAll().map((def) => ({
+      ...def,
+      typeId: def.typeId || def.id,
+      title: def.title || def.label,
+      undeletable: Boolean(def.undeletable || def.isEvent || def.isOutput),
+      inputs: (def.inputs || []).map((pin) => ({
+        ...pin,
+        literal: pin.literal !== undefined ? pin.literal : pin.defaultValue,
+        editable: pin.editable !== undefined ? pin.editable : true
+      }))
+    }));
+  }
 }
 
 export { BlockTypes };
