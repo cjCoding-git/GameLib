@@ -2,6 +2,7 @@ import { Header } from "./Header.js";
 import { LeftSidebar } from "./LeftSidebar.js";
 import { RightSidebar } from "./RightSidebar.js";
 import { ConsoleDrawer } from "./ConsoleDrawer.js";
+import { CustomSelect } from "./CustomSelect.js";
 
 class EditorPage {
   static ensureStyles() {
@@ -170,6 +171,8 @@ class EditorPage {
   }
 
   destroy() {
+    CustomSelect.closeActive();
+    
     window.removeEventListener("mousemove", this._boundWindowMouseMove);
     window.removeEventListener("mouseup", this._boundWindowMouseUp);
 
