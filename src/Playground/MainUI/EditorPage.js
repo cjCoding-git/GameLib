@@ -24,10 +24,11 @@ class EditorPage {
     this.transportMode = "stopped"; // "stopped" | "running" | "paused"
     this.dirty = false;
     this.isSaving = false;
+    this._prePlayWorkspace = null;
 
     const firstScene = this.project?.getActiveScene?.();
     this.selectedObjectId = firstScene?.objects?.[0]?.id || null;
-    this.activeResource = null; // { kind: "codeBlock"|"script"|"shader"|"terrain", id: string }
+    this.activeResource = null;
     this.selectedNode = null;
     this.activeBlockDef = null;
 
@@ -36,7 +37,6 @@ class EditorPage {
     this.rightWidth = 286;
     this.bottomHeight = 176;
 
-    // Sub-components & active sub-editor instance
     this.header = new Header({
       onBackToStart: () => this.onExitToStart?.(),
       onRenameProject: (name) => {
@@ -172,7 +172,6 @@ class EditorPage {
 
   destroy() {
     CustomSelect.closeActive();
-    
     window.removeEventListener("mousemove", this._boundWindowMouseMove);
     window.removeEventListener("mouseup", this._boundWindowMouseUp);
 
@@ -232,7 +231,7 @@ class EditorPage {
       this.dom.sceneHost.innerHTML = `
         <div class="glb-ide-placeholder">
           <div class="glb-ide-placeholder-badge">${this.project.engineType.toUpperCase()} Viewport</div>
-          <p>Viewport module is not initialized yet.</p>
+          <p>Viewport module is not initialized.</p>
         </div>
       `;
     }
@@ -246,6 +245,10 @@ class EditorPage {
     this.dom.editorHost.hidden = !showEditor;
     this.dom.centerStage.classList.toggle("is-split", showScene && showEditor);
 
+    if (showScene) {
+      this.viewportInstance?.resize?.();
+    }
+
     if (!showEditor) return;
 
     const targetKind = this.activeWorkspace === "scene" ? "logic" : this.activeWorkspace;
@@ -253,6 +256,7 @@ class EditorPage {
 
     if (this.mountedEditorKind === targetKind && this.activeEditorInstance) {
       this.activeEditorInstance.setResource?.(this.activeResource);
+      this.activeEditorInstance.refresh?.();
       return;
     }
 
@@ -416,19 +420,37 @@ class EditorPage {
     }
   }
 
-  setTransportMode(mode) {
+  async setTransportMode(mode) {
+    const prevMode = this.transportMode;
     this.transportMode = mode;
-    this.activeEditorInstance?.setRunning?.(mode === "running");
 
     if (mode === "running") {
-      this.consoleDrawer.log("Playback started.");
-      this.viewportInstance?.play?.();
+      this.activeEditorInstance?.flush?.();
+
+      // Open the game viewport canvas if starting Play from a full-screen editor tab
+      if (prevMode === "stopped" && !this.splitView && this.activeWorkspace !== "scene") {
+        this._prePlayWorkspace = this.activeWorkspace;
+        this.activeWorkspace = "scene";
+        await this._syncCenterEditors();
+      }
+
+      this.activeEditorInstance?.setRunning?.(true);
+      this.consoleDrawer.log("Running game...");
+      await this.viewportInstance?.play?.();
     } else if (mode === "paused") {
-      this.consoleDrawer.log("Playback paused.");
+      this.activeEditorInstance?.setRunning?.(false);
+      this.consoleDrawer.log("Game paused.");
       this.viewportInstance?.pause?.();
     } else {
-      this.consoleDrawer.log("Playback stopped.");
+      this.activeEditorInstance?.setRunning?.(false);
+      this.consoleDrawer.log("Game stopped.");
       this.viewportInstance?.stop?.();
+
+      if (this._prePlayWorkspace && !this.splitView) {
+        this.activeWorkspace = this._prePlayWorkspace;
+        this._prePlayWorkspace = null;
+        await this._syncCenterEditors();
+      }
     }
 
     this.render();
@@ -486,15 +508,15 @@ class EditorPage {
 
   _applyGridLayout() {
     if (!this.dom.ideBody) return;
-    // Collapse LeftSidebar during full-screen node graph tabs so BlockManager's palette sits flush left
     const isGraphOnly =
       !this.splitView && ["logic", "shader", "terrain"].includes(this.activeWorkspace);
 
     this.dom.leftSlot.hidden = isGraphOnly;
     this.dom.leftResizer.hidden = isGraphOnly;
 
-    const leftCols = isGraphOnly ? "0px 0px" : `${this.leftWidth}px 4px`;
-    this.dom.ideBody.style.gridTemplateColumns = `${leftCols} 1fr 4px ${this.rightWidth}px`;
+    this.dom.ideBody.style.gridTemplateColumns = isGraphOnly
+      ? `1fr 4px ${this.rightWidth}px`
+      : `${this.leftWidth}px 4px 1fr 4px ${this.rightWidth}px`;
 
     const bottomH = this.consoleDrawer.collapsed ? 32 : this.bottomHeight;
     this.dom.bottomSlot.style.height = `${bottomH}px`;
@@ -540,6 +562,10 @@ class EditorPage {
 }
 
 EditorPage.STYLES = `
+.glb-ide-root [hidden] {
+  display: none !important;
+}
+
 .glb-ide-root {
   display: flex;
   flex-direction: column;
@@ -983,8 +1009,7 @@ EditorPage.STYLES = `
   color: #334155;
 }
 
-.glb-ide-input,
-.glb-ide-select {
+.glb-ide-input {
   height: 27px;
   padding: 0 7px;
   border: 1px solid #cbd5e1;
@@ -993,10 +1018,6 @@ EditorPage.STYLES = `
   color: #0f172a;
   font-family: inherit;
   font-size: 12px;
-}
-
-.glb-ide-select-full {
-  width: 100%;
 }
 
 .glb-ide-vec-row {
@@ -1042,6 +1063,7 @@ EditorPage.STYLES = `
   flex: 1;
   overflow: hidden;
   position: relative;
+  min-width: 0;
 }
 
 .glb-ide-stage.is-split .glb-ide-scene-pane {
@@ -1125,10 +1147,8 @@ EditorPage.STYLES = `
   white-space: pre-wrap;
   color: #0f172a;
 }
-/* =========================================================================
- * Custom Checkboxes & Toggle Switches
- * ========================================================================= */
 
+/* Custom Checkboxes & Toggle Switches */
 .glb-ide-root input[type="checkbox"]:not(.glb-ide-switch),
 .glb-logic-root input[type="checkbox"]:not(.glb-ide-switch) {
   -webkit-appearance: none;
@@ -1146,20 +1166,6 @@ EditorPage.STYLES = `
   vertical-align: middle;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-}
-
-.glb-ide-root input[type="checkbox"]:not(.glb-ide-switch):hover:not(:disabled),
-.glb-logic-root input[type="checkbox"]:not(.glb-ide-switch):hover:not(:disabled) {
-  border-color: #2563eb;
-  background-color: #f8fafc;
-}
-
-.glb-ide-root input[type="checkbox"]:not(.glb-ide-switch):focus-visible,
-.glb-logic-root input[type="checkbox"]:not(.glb-ide-switch):focus-visible {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
 }
 
 .glb-ide-root input[type="checkbox"]:not(.glb-ide-switch):checked,
@@ -1169,19 +1175,6 @@ EditorPage.STYLES = `
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
 }
 
-.glb-ide-root input[type="checkbox"]:not(.glb-ide-switch):checked:hover:not(:disabled),
-.glb-logic-root input[type="checkbox"]:not(.glb-ide-switch):checked:hover:not(:disabled) {
-  background-color: #1d4ed8;
-  border-color: #1d4ed8;
-}
-
-.glb-ide-root input[type="checkbox"]:disabled,
-.glb-logic-root input[type="checkbox"]:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-/* Pill Toggle Switch Variant */
 .glb-ide-root input[type="checkbox"].glb-ide-switch {
   -webkit-appearance: none;
   appearance: none;
@@ -1196,7 +1189,7 @@ EditorPage.STYLES = `
   vertical-align: middle;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.14s ease;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .glb-ide-root input[type="checkbox"].glb-ide-switch::after {
@@ -1212,15 +1205,6 @@ EditorPage.STYLES = `
   transition: transform 0.16s ease;
 }
 
-.glb-ide-root input[type="checkbox"].glb-ide-switch:hover:not(:disabled) {
-  border-color: #94a3b8;
-}
-
-.glb-ide-root input[type="checkbox"].glb-ide-switch:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
-}
-
 .glb-ide-root input[type="checkbox"].glb-ide-switch:checked {
   background-color: #2563eb;
   border-color: #2563eb;
@@ -1230,7 +1214,6 @@ EditorPage.STYLES = `
   transform: translateX(14px);
 }
 
-/* Checkbox Label Alignment */
 .glb-ide-check-label {
   display: inline-flex;
   align-items: center;
@@ -1246,10 +1229,7 @@ EditorPage.STYLES = `
   white-space: nowrap;
 }
 
-/* =========================================================================
- * Custom Select Dropdowns
- * ========================================================================= */
-
+/* Custom Select Dropdowns */
 .glb-cselect {
   position: relative;
   display: inline-flex;
@@ -1291,7 +1271,6 @@ EditorPage.STYLES = `
   gap: 8px;
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
 }
 
 .glb-cselect-trigger:hover:not(:disabled) {
@@ -1303,13 +1282,7 @@ EditorPage.STYLES = `
 .glb-cselect-trigger:focus-visible {
   outline: none;
   border-color: #2563eb;
-  background-color: #ffffff;
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
-}
-
-.glb-cselect-trigger:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .glb-cselect-label {
@@ -1365,11 +1338,6 @@ EditorPage.STYLES = `
   background-color: #eff6ff;
   color: #1d4ed8;
   font-weight: 600;
-}
-
-.glb-cselect-option.is-disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
 }
 
 .glb-cselect-opt-text {
