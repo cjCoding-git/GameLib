@@ -59,6 +59,25 @@ class EditorPage {
         this._markDirty();
         this.consoleDrawer.log(`Created scene "${scene.name}".`);
       },
+      onRenameScene: (sceneId, newName) => {
+        if (!this.project) return;
+        const scene = this.project.scenes.find((s) => s.id === sceneId);
+        if (!scene) return;
+        scene.name = newName;
+        this._markDirty();
+        this.consoleDrawer.log(`Renamed scene to "${scene.name}".`);
+      },
+      onDeleteScene: (sceneId) => {
+        if (!this.project) return;
+        const target = this.project.scenes.find((s) => s.id === sceneId);
+        if (!this.project.removeScene(sceneId)) return;
+        const activeScene = this.project.getActiveScene();
+        this.selectedObjectId = activeScene?.objects?.[0]?.id || null;
+        this.selectedNode = null;
+        this.viewportInstance?.loadScene?.(activeScene);
+        this._markDirty();
+        this.consoleDrawer.log(`Deleted scene "${target?.name || sceneId}".`);
+      },
       onSelectWorkspace: (ws) => this.setWorkspace(ws),
       onToggleSplit: () => {
         this.splitView = !this.splitView;
