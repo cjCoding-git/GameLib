@@ -176,7 +176,7 @@ class Header {
   update(state) {
     this.lastState = state;
     if (!this.container || !state?.project) return;
-    const { project, codeMode, activeWorkspace, splitView, transportMode, dirty, isSaving } = state;
+    const { project, activeWorkspace, splitView, transportMode, dirty, isSaving } = state;
     const is2D = project.engineType === "2d";
 
     this.dom.engineBadge.textContent = project.engineType.toUpperCase();
@@ -187,9 +187,10 @@ class Header {
     }
     this.dom.dirtyDot.hidden = !dirty;
 
-    // Enforce Visual Blocks vs. Text Script workspace locking
-    this.dom.tabLogic.hidden = codeMode === "script";
-    this.dom.tabText.hidden = codeMode === "blocks";
+    // Keep the scripting workspace aligned with the project's selected mode.
+    const isVisualProject = project.scriptingMode !== "text";
+    this.dom.tabLogic.hidden = !isVisualProject;
+    this.dom.tabText.hidden = isVisualProject;
 
     // Engine-specific asset/world editors
     this.dom.tabModel.hidden = is2D;

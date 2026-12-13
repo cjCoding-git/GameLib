@@ -18,15 +18,14 @@ class GameLib3DBlocks {
   static ON_UPDATE_3D = {
     id: "3d.lifecycle.onUpdate",
     category: "3D Scene",
-    label: "On 3D Frame Update",
+    label: "On 3D Loop Hook",
     isEvent: true,
-    inputs: [],
-    outputs: [
-      { id: "exec", label: "", type: PinTypes.EXEC },
-      { id: "dt", label: "Delta Time", type: PinTypes.NUMBER }
+    inputs: [
+      { id: "phase", label: "Phase", type: PinTypes.STRING, defaultValue: "pre-update", options: ["pre-update", "post-update", "pre-render", "post-render"] }
     ],
-    compile: (_n, _inp, { body, vars }) =>
-      `game.onUpdate((${vars.dt}) => {\n${body("exec", 1)}\n});`
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp, { body }) =>
+      `game.addHook(${inp.phase}, () => {\n${body("exec")}\n});`
   };
 
   static ADD_OBJECT_3D = {
@@ -417,9 +416,15 @@ class GameLib3DBlocks {
     ],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
     compile: (_n, inp) => [
-      `${inp.obj}.transform.Position.set(...${inp.pos});`,
-      `${inp.obj}.transform.Rotation.set(...${inp.rot});`,
-      `${inp.obj}.transform.Scale.set(...${inp.scale});`
+      `${inp.obj}.transform.position.x = ${inp.pos}[0];`,
+      `${inp.obj}.transform.position.y = ${inp.pos}[1];`,
+      `${inp.obj}.transform.position.z = ${inp.pos}[2];`,
+      `${inp.obj}.transform.rotation.x = ${inp.rot}[0];`,
+      `${inp.obj}.transform.rotation.y = ${inp.rot}[1];`,
+      `${inp.obj}.transform.rotation.z = ${inp.rot}[2];`,
+      `${inp.obj}.transform.scale.x = ${inp.scale}[0];`,
+      `${inp.obj}.transform.scale.y = ${inp.scale}[1];`,
+      `${inp.obj}.transform.scale.z = ${inp.scale}[2];`
     ].join("\n")
   };
 
@@ -652,7 +657,7 @@ class GameLib3DBlocks {
       { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 },
       { id: "z", label: "Z", type: PinTypes.NUMBER, defaultValue: 0 }
     ],
-    outputs: [{ id: "value", label: "Position", type: PinTypes.OBJECT }],
+    outputs: [{ id: "value", label: "Position", type: PinTypes.POSITION_3D }],
     expr: (_n, inp) => `new GameLib3D.Position(${inp.x}, ${inp.y}, ${inp.z})`
   };
 

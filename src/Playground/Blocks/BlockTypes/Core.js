@@ -67,7 +67,7 @@ class GameLibCoreBlocks {
     ],
     compile: (_n, inp, { body, vars, flags }) => {
       flags.usesInput = true;
-      return `inputManager.addMouseListener(${inp.event}, (e) => {\n  const ${vars.pos} = [e.clientX, e.clientY];\n${body("exec")}\n});`;
+      return `inputManager.addMouseListener(${inp.event}, () => {\n  const ${vars.pos} = inputManager.getMousePos();\n${body("exec")}\n});`;
     }
   };
 

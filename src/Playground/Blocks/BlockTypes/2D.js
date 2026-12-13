@@ -69,7 +69,7 @@ class GameLib2DBlocks {
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "image", label: "Image", type: PinTypes.ANY },
       { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
-      { id: "repeat", label: "Repeat", type: PinTypes.BOOLEAN, defaultValue: true }
+      { id: "repeat", label: "Repeat", type: PinTypes.STRING, defaultValue: "repeat", options: ["repeat", "repeat-x", "repeat-y", "no-repeat"] }
     ],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
     compile: (_n, inp) => `game.setBackground(${inp.image}, ${inp.scene}, ${inp.repeat});`
@@ -230,7 +230,7 @@ class GameLib2DBlocks {
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "sprite", label: "Sprite", type: PinTypes.SPRITE_2D },
-      { id: "target", label: "Target", type: PinTypes.VEC2 },
+      { id: "target", label: "Target", type: PinTypes.COORD_2D },
       { id: "speed", label: "Speed", type: PinTypes.NUMBER, defaultValue: 3 }
     ],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
@@ -244,7 +244,7 @@ class GameLib2DBlocks {
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "sprite", label: "Sprite", type: PinTypes.SPRITE_2D },
-      { id: "target", label: "Target", type: PinTypes.VEC2 },
+      { id: "target", label: "Target", type: PinTypes.COORD_2D },
       { id: "speed", label: "Speed", type: PinTypes.NUMBER, defaultValue: 3 }
     ],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
@@ -362,7 +362,7 @@ class GameLib2DBlocks {
       { id: "bodyB", label: "Body B", type: PinTypes.RIGID_BODY_2D }
     ],
     compile: (_n, inp, { body, vars }) =>
-      `game.physics.on(${inp.phase}, (${vars.bodyA}, ${vars.bodyB}) => {\n${body("exec")}\n});`
+      `game.physics.on(${inp.phase}, (event) => {\n  const ${vars.bodyA} = event.bodyA;\n  const ${vars.bodyB} = event.bodyB;\n${body("exec")}\n});`
   };
 
   static RAYCAST_2D = {
