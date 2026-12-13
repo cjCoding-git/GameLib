@@ -296,13 +296,6 @@ class BlockManager {
 
     container.innerHTML = `
       <div class="glb-blocks-root">
-        <div class="glb-subbar">
-          <span class="glb-status-hint" data-ref="statusHint">
-            Stopped: Clean wires shown. Drag blocks from the palette, pan by dragging canvas, and Alt+Click or drag input pins to disconnect.
-          </span>
-          <div class="glb-type-legend" data-ref="typeLegend"></div>
-        </div>
-
         <div class="glb-workspace">
           <aside class="glb-palette-sidebar" aria-label="Node Palette">
             <div class="glb-palette-top">
@@ -2336,13 +2329,6 @@ BlockManager.STYLES = `
   font-size: 12px;
   color: #475569;
   flex-shrink: 0;
-}
-
-.glb-type-legend {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 11px;
 }
 
 .glb-legend-item {
