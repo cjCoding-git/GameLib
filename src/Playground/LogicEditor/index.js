@@ -520,8 +520,10 @@ class LogicEditor {
 
     this.defMap = new Map(baseDefs.map((d) => [d.typeId, d]));
 
-    // Add missing constants & action/event nodes without overwriting native definitions
-    const extraNormalized = BlockTypes.normalizeBlocks(EXTRA_LOGIC_BLOCKS);
+    // Add extra action/event nodes without overwriting native definitions
+    const extraNormalized = BlockTypes.normalizeBlocks({
+      getAll: () => EXTRA_LOGIC_BLOCKS.filter((b) => !b.typeId.startsWith("logic.const."))
+    });
     for (const def of extraNormalized) {
       if (!this.defMap.has(def.typeId)) {
         this.defMap.set(def.typeId, def);
