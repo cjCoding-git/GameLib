@@ -423,6 +423,91 @@ class GameLib2DBlocks {
     compile: (n, inp) => `${inp.emitter}.${n.data.action || "play"}();`
   };
 
+  // --- 2D Constants ---
+  static CONST_COORD_2D = {
+    id: "2d.const.coord",
+    category: "2D Constants",
+    label: "Coord (2D) Constant",
+    inputs: [
+      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
+      { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 }
+    ],
+    outputs: [{ id: "value", label: "Coord (2D)", type: PinTypes.COORD_2D }],
+    expr: (_n, inp) => `new GameLib2D.Coord(${inp.x}, ${inp.y})`
+  };
+
+  static CONST_SIZE_2D = {
+    id: "2d.const.size",
+    category: "2D Constants",
+    label: "Size (2D) Constant",
+    inputs: [
+      { id: "w", label: "W", type: PinTypes.NUMBER, defaultValue: 32 },
+      { id: "h", label: "H", type: PinTypes.NUMBER, defaultValue: 32 }
+    ],
+    outputs: [{ id: "value", label: "Size (2D)", type: PinTypes.SIZE_2D }],
+    expr: (_n, inp) => `new GameLib2D.Size(${inp.w}, ${inp.h})`
+  };
+
+  static CONST_BOX_2D = {
+    id: "2d.const.box",
+    category: "2D Constants",
+    label: "Box (2D) Constant",
+    inputs: [
+      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
+      { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 },
+      { id: "w", label: "W", type: PinTypes.NUMBER, defaultValue: 32 },
+      { id: "h", label: "H", type: PinTypes.NUMBER, defaultValue: 32 }
+    ],
+    outputs: [{ id: "value", label: "Box (2D)", type: PinTypes.BOX_2D }],
+    expr: (_n, inp) =>
+      `new GameLib2D.Box(new GameLib2D.Coord(${inp.x}, ${inp.y}), new GameLib2D.Size(${inp.w}, ${inp.h}))`
+  };
+
+  static CONST_ROTATION_2D = {
+    id: "2d.const.rotation",
+    category: "2D Constants",
+    label: "Rotation (2D) Constant",
+    inputs: [{ id: "degrees", label: "Degrees", type: PinTypes.NUMBER, defaultValue: 0 }],
+    outputs: [{ id: "value", label: "Rotation (2D)", type: PinTypes.ROTATION_2D }],
+    expr: (_n, inp) => `new GameLib2D.Rotation(${inp.degrees})`
+  };
+
+  static CONST_SPRITE_2D = {
+    id: "2d.const.sprite",
+    category: "2D Constants",
+    label: "Null Sprite (2D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Sprite (2D)", type: PinTypes.SPRITE_2D }],
+    expr: () => `null`
+  };
+
+  static CONST_RENDERABLE_2D = {
+    id: "2d.const.renderable",
+    category: "2D Constants",
+    label: "Null Renderable (2D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Renderable (2D)", type: PinTypes.RENDERABLE_2D }],
+    expr: () => `null`
+  };
+
+  static CONST_RIGID_BODY_2D = {
+    id: "2d.const.rigidBody",
+    category: "2D Constants",
+    label: "Null RigidBody (2D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "RigidBody (2D)", type: PinTypes.RIGID_BODY_2D }],
+    expr: () => `null`
+  };
+
+  static CONST_EMITTER_2D = {
+    id: "2d.const.emitter",
+    category: "2D Constants",
+    label: "Null Emitter (2D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Emitter (2D)", type: PinTypes.EMITTER_2D }],
+    expr: () => `null`
+  };
+
   static getAll() {
     return Object.values(GameLib2DBlocks).filter((v) => v && typeof v === "object" && v.id);
   }
