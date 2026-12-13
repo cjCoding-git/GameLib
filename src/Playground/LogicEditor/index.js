@@ -9,6 +9,24 @@ const ICONS = {
   target: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`
 };
 
+const TICK_EVENT_BLOCK = {
+  typeId: "gamelib.event.onTick",
+  title: "On Tick (Every Frame)",
+  category: "Events",
+  kind: "event",
+  color: "#dc2626",
+  inputs: [],
+  outputs: [
+    { id: "exec", label: "Exec", type: "exec" },
+    { id: "dt", label: "Delta Time (dt)", type: "number" },
+    { id: "time", label: "Elapsed Time", type: "number" }
+  ],
+  compile(node, ctx) {
+    const body = ctx.compileExecChain(node, "exec");
+    return `game.on("tick", (dt, time) => {\n${ctx.indent(body)}\n});\n`;
+  }
+};
+
 class LogicEditor {
   static async init() {
     return true;
@@ -86,7 +104,6 @@ class LogicEditor {
     });
 
     CustomSelect.enhanceAll(this.container);
-
     this._registerEngineBlocks();
     this.blockManager.mount(this.dom.canvasHost);
 
@@ -111,10 +128,6 @@ class LogicEditor {
     this.dom = {};
   }
 
-  /* =========================================================================
-   * Public Editor Contract (Called by EditorPage & Viewport)
-   * ========================================================================= */
-
   setResource(resource) {
     if (!resource || resource.kind !== "codeBlock") return;
     if (this.activeWorkspaceId === resource.id) return;
@@ -131,9 +144,7 @@ class LogicEditor {
   }
 
   setRunning(running) {
-    if (running) {
-      this.flush();
-    }
+    if (running) this.flush();
     this.blockManager.setRunning(Boolean(running));
   }
 
@@ -159,15 +170,13 @@ class LogicEditor {
         instrumentTelemetry: false
       });
       ws.compiledJs = cleanCompiled.code || "";
-      this.onChange?.(ws.compiledJs || "// Connect an Event block (e.g. On Game Start) to generate JS.");
+      this.onChange?.(
+        ws.compiledJs || "// Connect an Event block (e.g. On Game Start or On Tick) to generate JS."
+      );
     } catch (err) {
       this.onLog?.(`Logic compile error in "${ws.name}": ${err.message}`, "error");
     }
   }
-
-  /* =========================================================================
-   * Block Registration & Workspace Hydration
-   * ========================================================================= */
 
   _registerEngineBlocks() {
     this.blockManager.clearDefinitions();
@@ -181,6 +190,16 @@ class LogicEditor {
       ...BlockTypes.normalizeBlocks(BlockTypes.GameLibCoreBlocks),
       ...BlockTypes.normalizeBlocks(engineBlocks)
     ];
+
+    const hasTickEvent = defs.some(
+      (d) =>
+        d.typeId === "gamelib.event.onTick" ||
+        d.typeId === "gamelib.event.onUpdate" ||
+        /tick|update|frame/i.test(d.title || "")
+    );
+    if (!hasTickEvent) {
+      defs.unshift(...BlockTypes.normalizeBlocks([TICK_EVENT_BLOCK]));
+    }
 
     this.defMap = new Map(defs.map((d) => [d.typeId, d]));
     this.blockManager.registerBlockTypes(defs);
@@ -224,15 +243,10 @@ class LogicEditor {
     this.flush();
   }
 
-  /* =========================================================================
-   * Toolbar & Selection Synchronization
-   * ========================================================================= */
-
   _renderToolbar() {
     if (!this.container || !this.project) return;
     const ws = this._getActiveWorkspace();
 
-    // Workspace selector
     this.dom.workspaceSelect.innerHTML = "";
     this.project.codeBlocks.forEach((cb) => {
       const opt = document.createElement("option");
@@ -241,13 +255,13 @@ class LogicEditor {
       opt.selected = cb.id === this.activeWorkspaceId;
       this.dom.workspaceSelect.appendChild(opt);
     });
+    this.dom.workspaceSelect._customSelect?.sync();
 
     if (ws && document.activeElement !== this.dom.workspaceName) {
       this.dom.workspaceName.value = ws.name;
     }
     this.dom.btnDeleteWorkspace.disabled = this.project.codeBlocks.length <= 1;
 
-    // Target scene object selector
     const scene = this.project.getActiveScene();
     const objects = scene?.objects || [];
     this.dom.targetObjectSelect.innerHTML = `<option value="">Scene Global (No Object)</option>`;
@@ -258,6 +272,7 @@ class LogicEditor {
       opt.selected = ws?.targetObjectId === obj.id;
       this.dom.targetObjectSelect.appendChild(opt);
     });
+    this.dom.targetObjectSelect._customSelect?.sync();
   }
 
   _bindEvents() {
@@ -306,7 +321,6 @@ class LogicEditor {
       const nextObjId = this.dom.targetObjectSelect.value || null;
       ws.targetObjectId = nextObjId;
 
-      // Keep object.codeBlockIds synchronized
       const scene = this.project.getActiveScene();
       for (const obj of scene?.objects || []) {
         if (!Array.isArray(obj.codeBlockIds)) obj.codeBlockIds = [];
@@ -354,14 +368,16 @@ LogicEditor.STYLES = `
 }
 
 .glb-logic-bar {
-  height: 36px;
-  padding: 0 12px;
+  min-height: 36px;
+  height: auto;
+  padding: 4px 12px;
   background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   flex-shrink: 0;
 }
 
@@ -369,40 +385,39 @@ LogicEditor.STYLES = `
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .glb-logic-label {
   font-size: 11px;
   font-weight: 600;
   color: #64748b;
+  white-space: nowrap;
 }
 
 .glb-logic-icon {
   display: inline-flex;
   color: #64748b;
+  flex-shrink: 0;
 }
 
-.glb-logic-select,
 .glb-logic-input {
-  height: 26px;
+  height: 27px;
+  width: 135px;
   padding: 0 8px;
   border: 1px solid #cbd5e1;
-  border-radius: 5px;
+  border-radius: 6px;
   background: #ffffff;
   color: #0f172a;
   font-family: inherit;
   font-size: 12px;
 }
 
-.glb-logic-input {
-  width: 140px;
-}
-
 .glb-logic-btn {
-  height: 26px;
+  height: 27px;
   padding: 0 9px;
   border: 1px solid #cbd5e1;
-  border-radius: 5px;
+  border-radius: 6px;
   background: #ffffff;
   color: #0f172a;
   font-family: inherit;
@@ -411,6 +426,7 @@ LogicEditor.STYLES = `
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -434,6 +450,18 @@ LogicEditor.STYLES = `
   flex: 1;
   overflow: hidden;
   position: relative;
+}
+
+/* Prevent BlockManager canvas hint/status text from wrapping or clipping vertically */
+.glb-logic-canvas-host [class*="hint"],
+.glb-logic-canvas-host [class*="help"],
+.glb-logic-canvas-host [class*="status"],
+.glb-logic-canvas-host [class*="hud"] {
+  height: auto !important;
+  max-height: none !important;
+  line-height: 1.4 !important;
+  white-space: nowrap !important;
+  overflow: visible !important;
 }
 `;
 
