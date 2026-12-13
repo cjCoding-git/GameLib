@@ -109,16 +109,18 @@ class EditorPage {
     this.rightSidebar = new RightSidebar({
       onObjectMutated: (obj) => {
         this.viewportInstance?.syncObject?.(obj);
-        this._markDirty();
+        this.rightSidebar.updateObjectSummary(obj);
+        this._markDirty(false);
       },
       onSceneMutated: () => {
         this.viewportInstance?.syncSceneSettings?.();
-        this._markDirty();
+        this._markDirty(false);
       },
       onGraphMutated: () => {
         this.activeEditorInstance?.refresh?.();
-        this._markDirty();
-      }
+        this._markDirty(false);
+      },
+      onInspectorBlur: () => this.render()
     });
 
     this.consoleDrawer = new ConsoleDrawer({
@@ -553,9 +555,13 @@ class EditorPage {
     }
   }
 
-  _markDirty() {
+  _markDirty(render = true) {
     this.dirty = true;
-    this.render();
+    if (render) {
+      this.render();
+    } else if (this.header?.dom?.dirtyDot) {
+      this.header.dom.dirtyDot.hidden = false;
+    }
   }
 
   /* =========================================================================
@@ -1086,6 +1092,33 @@ EditorPage.STYLES = `
   margin-bottom: 6px;
   font-size: 11.5px;
   color: #334155;
+}
+
+.glb-ide-color-field {
+  margin-bottom: 8px;
+}
+
+.glb-ide-color-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.glb-ide-color-row input[type="color"] {
+  width: 34px;
+  height: 27px;
+  padding: 2px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.glb-ide-color-hex {
+  min-width: 0;
+  flex: 1;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-transform: uppercase;
 }
 
 .glb-ide-input {

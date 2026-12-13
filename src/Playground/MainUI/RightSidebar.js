@@ -38,6 +38,61 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function normalizeHexColor(value) {
+  const hex = String(value ?? "").trim().replace(/^#/, "");
+  if (/^[\da-f]{3}$/i.test(hex)) {
+    return `#${hex
+      .split("")
+      .map((digit) => digit + digit)
+      .join("")
+      .toLowerCase()}`;
+  }
+  if (/^[\da-f]{6}$/i.test(hex)) return `#${hex.toLowerCase()}`;
+  return null;
+}
+
+function colorControlMarkup(label, key, value) {
+  const color = normalizeHexColor(value) || "#ffffff";
+  return `
+    <div class="glb-ide-field glb-ide-color-field">
+      <label>${escapeHtml(label)}</label>
+      <div class="glb-ide-color-row">
+        <input type="color" data-color-picker="${key}" value="${color}" aria-label="${escapeHtml(label)} picker" />
+        <input type="text" class="glb-ide-input glb-ide-color-hex" data-color-hex="${key}" value="${color}" maxlength="7" spellcheck="false" aria-label="${escapeHtml(label)} hex value" />
+      </div>
+    </div>
+  `;
+}
+
+function bindColorControl(container, key, getValue, setValue, onChange) {
+  const picker = container.querySelector(`[data-color-picker="${key}"]`);
+  const hexInput = container.querySelector(`[data-color-hex="${key}"]`);
+  if (!picker || !hexInput) return;
+
+  const applyColor = (color) => {
+    setValue(color);
+    picker.value = color;
+    onChange?.();
+  };
+
+  picker.addEventListener("input", () => {
+    hexInput.value = picker.value;
+    applyColor(picker.value);
+  });
+  hexInput.addEventListener("input", () => {
+    const color = normalizeHexColor(hexInput.value);
+    if (!color) return;
+    picker.value = color;
+    applyColor(color);
+  });
+  hexInput.addEventListener("blur", () => {
+    const color = normalizeHexColor(hexInput.value) || normalizeHexColor(getValue()) || "#ffffff";
+    hexInput.value = color;
+    picker.value = color;
+    if (color !== normalizeHexColor(getValue())) applyColor(color);
+  });
+}
+
 function ensurePhysicsDefaults(obj, is2D) {
   if (!obj.physics) obj.physics = {};
   const p = obj.physics;
@@ -86,6 +141,14 @@ class RightSidebar {
       this.dom[el.dataset.ref] = el;
     });
 
+    this.dom.body.addEventListener("focusout", () => {
+      setTimeout(() => {
+        if (this.dom.body && !this.dom.body.contains(document.activeElement)) {
+          this.callbacks.onInspectorBlur?.();
+        }
+      }, 0);
+    });
+
     return this;
   }
 
@@ -116,6 +179,13 @@ class RightSidebar {
     this.dom.badge.textContent = state.project.engineType.toUpperCase();
     this._renderSceneSettingsInspector(state, scene);
     CustomSelect.enhanceAll(this.dom.body);
+  }
+
+  updateObjectSummary(obj) {
+    if (!obj || !this.dom.title || !this.dom.badge) return;
+    this.dom.title.textContent = obj.name || "Object";
+    this.dom.badge.textContent =
+      obj.type === "light" ? obj.light?.lightType || "light" : obj.primitive || obj.type || "object";
   }
 
   /* =========================================================================
@@ -398,54 +468,41 @@ class RightSidebar {
             ).join("")}
           </select>
         </div>
-        <div class="glb-ide-field-inline">
-          <label>Light Color</label>
-          <input type="color" data-light-color value="${escapeHtml(lt.color || "#fffbeb")}" />
-        </div>
+        ${colorControlMarkup("Light Color", "light", lt.color || "#fffbeb")}
         <div class="glb-ide-field">
           <label>Intensity</label>
           <input type="number" step="0.1" min="0" max="50" class="glb-ide-input" data-light-intensity value="${Number(lt.intensity ?? 1.5)}" />
         </div>
-        ${
-          lt.lightType === "point" || lt.lightType === "spot"
-            ? `
-          <div class="glb-ide-field">
-            <label>Range</label>
-            <input type="number" step="0.5" min="0.5" max="200" class="glb-ide-input" data-light-range value="${Number(lt.range ?? 18)}" />
-          </div>
-        `
-            : ""
-        }
-        ${
-          lt.lightType === "spot"
-            ? `
-          <div class="glb-ide-field">
-            <label>Spot Angle (Deg)</label>
-            <input type="number" step="1" min="5" max="170" class="glb-ide-input" data-light-angle value="${Number(lt.spotAngle ?? 45)}" />
-          </div>
-        `
-            : ""
-        }
-        ${
-          lt.lightType !== "ambient"
-            ? `
-          <div class="glb-ide-field-inline">
-            <label>Cast Shadows</label>
-            <input type="checkbox" class="glb-ide-switch" data-light-shadows ${lt.castShadows !== false ? "checked" : ""} />
-          </div>
-        `
-            : ""
-        }
+        <div class="glb-ide-field" data-light-range-row ${lt.lightType === "point" || lt.lightType === "spot" ? "" : "hidden"}>
+          <label>Range</label>
+          <input type="number" step="0.5" min="0.5" max="200" class="glb-ide-input" data-light-range value="${Number(lt.range ?? 18)}" />
+        </div>
+        <div class="glb-ide-field" data-light-angle-row ${lt.lightType === "spot" ? "" : "hidden"}>
+          <label>Spot Angle (Deg)</label>
+          <input type="number" step="1" min="5" max="170" class="glb-ide-input" data-light-angle value="${Number(lt.spotAngle ?? 45)}" />
+        </div>
+        <div class="glb-ide-field-inline" data-light-shadows-row ${lt.lightType !== "ambient" ? "" : "hidden"}>
+          <label>Cast Shadows</label>
+          <input type="checkbox" class="glb-ide-switch" data-light-shadows ${lt.castShadows !== false ? "checked" : ""} />
+        </div>
       `;
 
       lightSec.querySelector("[data-light-type]").addEventListener("change", (e) => {
         lt.lightType = e.target.value;
+        lightSec.querySelector("[data-light-range-row]").hidden = lt.lightType !== "point" && lt.lightType !== "spot";
+        lightSec.querySelector("[data-light-angle-row]").hidden = lt.lightType !== "spot";
+        lightSec.querySelector("[data-light-shadows-row]").hidden = lt.lightType === "ambient";
         this.callbacks.onObjectMutated?.(obj);
       });
-      lightSec.querySelector("[data-light-color]").addEventListener("input", (e) => {
-        lt.color = e.target.value;
-        this.callbacks.onObjectMutated?.(obj);
-      });
+      bindColorControl(
+        lightSec,
+        "light",
+        () => lt.color,
+        (color) => {
+          lt.color = color;
+        },
+        () => this.callbacks.onObjectMutated?.(obj)
+      );
       lightSec.querySelector("[data-light-intensity]").addEventListener("input", (e) => {
         lt.intensity = Math.max(0, Number(e.target.value) || 0);
         this.callbacks.onObjectMutated?.(obj);
@@ -469,16 +526,18 @@ class RightSidebar {
     if (!isLight) {
       const appSec = this._createSection("Appearance");
       appSec.innerHTML += `
-        <div class="glb-ide-field-inline">
-          <label>Color</label>
-          <input type="color" data-obj-color value="${escapeHtml(obj.appearance?.color || "#2563eb")}" />
-        </div>
+        ${colorControlMarkup("Color", "object", obj.appearance?.color || "#2563eb")}
       `;
-      appSec.querySelector("[data-obj-color]").addEventListener("input", (e) => {
-        if (!obj.appearance) obj.appearance = {};
-        obj.appearance.color = e.target.value;
-        this.callbacks.onObjectMutated?.(obj);
-      });
+      bindColorControl(
+        appSec,
+        "object",
+        () => obj.appearance?.color || "#2563eb",
+        (color) => {
+          if (!obj.appearance) obj.appearance = {};
+          obj.appearance.color = color;
+        },
+        () => this.callbacks.onObjectMutated?.(obj)
+      );
 
       if (is2D) {
         appSec.innerHTML += `
@@ -727,10 +786,7 @@ class RightSidebar {
 
     const worldSec = this._createSection("World & Physics");
     worldSec.innerHTML += `
-      <div class="glb-ide-field-inline">
-        <label>Clear Color</label>
-        <input type="color" data-bg-color value="${escapeHtml(project.config.viewport.backgroundColor)}" />
-      </div>
+      ${colorControlMarkup("Clear Color", "background", project.config.viewport.backgroundColor)}
       <div class="glb-ide-field-inline">
         <label>Physics Enabled</label>
         <input type="checkbox" class="glb-ide-switch" data-world-phys ${physCfg.enabled ? "checked" : ""} />
@@ -748,10 +804,15 @@ class RightSidebar {
       </div>
     `;
 
-    worldSec.querySelector("[data-bg-color]").addEventListener("input", (e) => {
-      project.config.viewport.backgroundColor = e.target.value;
-      this.callbacks.onSceneMutated?.();
-    });
+    bindColorControl(
+      worldSec,
+      "background",
+      () => project.config.viewport.backgroundColor,
+      (color) => {
+        project.config.viewport.backgroundColor = color;
+      },
+      () => this.callbacks.onSceneMutated?.()
+    );
     worldSec.querySelector("[data-world-phys]").addEventListener("change", (e) => {
       physCfg.enabled = e.target.checked;
       this.callbacks.onSceneMutated?.();
