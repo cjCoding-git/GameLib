@@ -55,10 +55,12 @@ class Header {
 
         <nav class="glb-ide-tabs" aria-label="Editor Workspaces">
           <button type="button" class="glb-ide-tab" data-workspace="scene">Scene</button>
-          <button type="button" class="glb-ide-tab" data-workspace="logic">Logic</button>
+          <button type="button" class="glb-ide-tab" data-workspace="logic" data-ref="tabLogic">Logic</button>
+          <button type="button" class="glb-ide-tab" data-workspace="text" data-ref="tabText">Script</button>
+          <button type="button" class="glb-ide-tab" data-workspace="image" data-ref="tabImage">Image</button>
+          <button type="button" class="glb-ide-tab" data-workspace="model" data-ref="tabModel">Model</button>
           <button type="button" class="glb-ide-tab" data-workspace="shader" data-ref="tabShader">Shader</button>
           <button type="button" class="glb-ide-tab" data-workspace="terrain" data-ref="tabTerrain">Terrain</button>
-          <button type="button" class="glb-ide-tab" data-workspace="text">Script</button>
         </nav>
 
         <div class="glb-ide-header-right">
@@ -99,8 +101,7 @@ class Header {
   }
 
   _startSceneRename() {
-    const project = this.lastState?.project;
-    const activeScene = project?.getActiveScene?.();
+    const activeScene = this.lastState?.project?.getActiveScene?.();
     if (!activeScene) return;
 
     this.isRenamingScene = true;
@@ -115,8 +116,7 @@ class Header {
     if (!this.isRenamingScene) return;
     this.isRenamingScene = false;
 
-    const project = this.lastState?.project;
-    const activeScene = project?.getActiveScene?.();
+    const activeScene = this.lastState?.project?.getActiveScene?.();
     const nextName = this.dom.sceneRenameInput.value.trim();
 
     this.dom.sceneRenameInput.hidden = true;
@@ -128,26 +128,17 @@ class Header {
   }
 
   _bindEvents() {
-    this.dom.btnProjects.addEventListener("click", () => {
-      this.callbacks.onBackToStart?.();
-    });
-
+    this.dom.btnProjects.addEventListener("click", () => this.callbacks.onBackToStart?.());
     this.dom.projectTitle.addEventListener("input", () => {
       this.callbacks.onRenameProject?.(this.dom.projectTitle.value);
     });
-
     this.dom.sceneSelect.addEventListener("change", () => {
       this.callbacks.onSelectScene?.(this.dom.sceneSelect.value);
     });
-
     this.dom.btnRenameScene.addEventListener("click", () => {
-      if (this.isRenamingScene) {
-        this._commitSceneRename(true);
-      } else {
-        this._startSceneRename();
-      }
+      if (this.isRenamingScene) this._commitSceneRename(true);
+      else this._startSceneRename();
     });
-
     this.dom.sceneRenameInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -157,16 +148,11 @@ class Header {
         this._commitSceneRename(false);
       }
     });
-
-    this.dom.sceneRenameInput.addEventListener("blur", () => {
-      this._commitSceneRename(true);
-    });
-
+    this.dom.sceneRenameInput.addEventListener("blur", () => this._commitSceneRename(true));
     this.dom.btnAddScene.addEventListener("click", () => {
       this._commitSceneRename(false);
       this.callbacks.onAddScene?.();
     });
-
     this.dom.btnDeleteScene.addEventListener("click", () => {
       const activeScene = this.lastState?.project?.getActiveScene?.();
       if (!activeScene) return;
@@ -180,31 +166,17 @@ class Header {
       });
     });
 
-    this.dom.btnSplit.addEventListener("click", () => {
-      this.callbacks.onToggleSplit?.();
-    });
-
-    this.dom.btnPlay.addEventListener("click", () => {
-      this.callbacks.onTransport?.("running");
-    });
-
-    this.dom.btnPause.addEventListener("click", () => {
-      this.callbacks.onTransport?.("paused");
-    });
-
-    this.dom.btnStop.addEventListener("click", () => {
-      this.callbacks.onTransport?.("stopped");
-    });
-
-    this.dom.btnSave.addEventListener("click", () => {
-      this.callbacks.onSave?.();
-    });
+    this.dom.btnSplit.addEventListener("click", () => this.callbacks.onToggleSplit?.());
+    this.dom.btnPlay.addEventListener("click", () => this.callbacks.onTransport?.("running"));
+    this.dom.btnPause.addEventListener("click", () => this.callbacks.onTransport?.("paused"));
+    this.dom.btnStop.addEventListener("click", () => this.callbacks.onTransport?.("stopped"));
+    this.dom.btnSave.addEventListener("click", () => this.callbacks.onSave?.());
   }
 
   update(state) {
     this.lastState = state;
     if (!this.container || !state?.project) return;
-    const { project, activeWorkspace, splitView, transportMode, dirty, isSaving } = state;
+    const { project, codeMode, activeWorkspace, splitView, transportMode, dirty, isSaving } = state;
     const is2D = project.engineType === "2d";
 
     this.dom.engineBadge.textContent = project.engineType.toUpperCase();
@@ -215,10 +187,15 @@ class Header {
     }
     this.dom.dirtyDot.hidden = !dirty;
 
+    // Enforce Visual Blocks vs. Text Script workspace locking
+    this.dom.tabLogic.hidden = codeMode === "script";
+    this.dom.tabText.hidden = codeMode === "blocks";
+
+    // Engine-specific asset/world editors
+    this.dom.tabModel.hidden = is2D;
     this.dom.tabShader.hidden = is2D;
     this.dom.tabTerrain.hidden = is2D;
 
-    // Sync scene selector
     const activeSceneId = project.config.activeSceneId;
     this.dom.sceneSelect.innerHTML = "";
     project.scenes.forEach((scene) => {
