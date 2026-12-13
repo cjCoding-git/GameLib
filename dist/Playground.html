@@ -6158,7 +6158,7 @@ ${n}`))},init(){this.register("base-light-theme",Vs)}};var An={getElement(){let 
       `,this.dom.toolbar.querySelector("[data-add-sprite]")?.addEventListener("click",()=>{this.callbacks.onAddObject?.("sprite2d")}),this.dom.toolbar.querySelector("[data-add-2d-light]")?.addEventListener("click",()=>{this.callbacks.onAddLight?.("point")});else{this.dom.toolbar.innerHTML=`
         <div class="glb-ide-add-shape-bar" style="margin-bottom:6px;">
           <select class="glb-ide-select glb-ide-select-full" data-primitive-select aria-label="3D Geometry Shape">
-            ${Zs.map(E=>`<option value="${E.value}" ${this.selectedPrimitive===E.value?"selected":""}>${E.label}</option>`).join("")}
+            ${Zs.map(S=>`<option value="${S.value}" ${this.selectedPrimitive===S.value?"selected":""}>${S.label}</option>`).join("")}
           </select>
           <button type="button" class="glb-ide-btn glb-ide-btn-primary" data-add-primitive title="Add Selected Geometry">
             ${je.plus}
@@ -6167,7 +6167,7 @@ ${n}`))},init(){this.register("base-light-theme",Vs)}};var An={getElement(){let 
         </div>
         <div class="glb-ide-add-shape-bar">
           <select class="glb-ide-select glb-ide-select-full" data-light-select aria-label="Light Type">
-            ${Ks.map(E=>`<option value="${E.value}" ${this.selectedLightType===E.value?"selected":""}>${E.label}</option>`).join("")}
+            ${Ks.map(S=>`<option value="${S.value}" ${this.selectedLightType===S.value?"selected":""}>${S.label}</option>`).join("")}
           </select>
           <button type="button" class="glb-ide-btn" data-add-light title="Add Light Object">
             ${je.light}
