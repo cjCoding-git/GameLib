@@ -613,14 +613,16 @@ EditorPage.STYLES = `
 }
 
 .glb-ide-header {
-  height: 44px;
-  padding: 0 12px;
+  min-height: 44px;
+  height: auto;
+  padding: 6px 12px;
   background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   flex-shrink: 0;
 }
 
@@ -631,6 +633,7 @@ EditorPage.STYLES = `
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
 .glb-ide-engine-badge {
@@ -649,8 +652,10 @@ EditorPage.STYLES = `
   border-color: #a7f3d0;
 }
 
-.glb-ide-project-title {
-  width: 150px;
+ .glb-ide-project-title {
+  flex: 0 1 140px;
+  width: 140px;
+  min-width: 76px;
   height: 28px;
   padding: 0 8px;
   border: 1px solid transparent;
@@ -1388,8 +1393,11 @@ EditorPage.STYLES = `
   width: 14px;
   height: 14px;
 }
+
 .glb-ide-scene-select-wrap {
-  min-width: 130px;
+  display: inline-flex;
+  align-items: center;
+  min-width: 124px;
 }
 
 .glb-ide-scene-rename-input {
