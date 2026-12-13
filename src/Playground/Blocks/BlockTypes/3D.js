@@ -5,7 +5,6 @@ class GameLib3DBlocks {
     throw new GameLibCore.Error("Class GameLib3DBlocks may not be constructed!");
   }
 
-  // --- Scene & Lifecycle ---
   static ON_START_3D = {
     id: "3d.lifecycle.onStart",
     category: "3D Scene",
@@ -14,6 +13,20 @@ class GameLib3DBlocks {
     inputs: [],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
     compile: (_n, _inp, { body }) => `game.stopLoading();\n${body("exec")}`
+  };
+
+  static ON_UPDATE_3D = {
+    id: "3d.lifecycle.onUpdate",
+    category: "3D Scene",
+    label: "On 3D Frame Update",
+    isEvent: true,
+    inputs: [],
+    outputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "dt", label: "Delta Time", type: PinTypes.NUMBER }
+    ],
+    compile: (_n, _inp, { body, vars }) =>
+      `game.onUpdate((${vars.dt}) => {\n${body("exec", 1)}\n});`
   };
 
   static ADD_OBJECT_3D = {
@@ -600,6 +613,155 @@ class GameLib3DBlocks {
       `const ${vars.uiObj} = new GameLib3D.UI.Image(game, ${inp.scene}, ${inp.x}, ${inp.y}, ${inp.w}, ${inp.h}, ${inp.image});`,
       `game.addUIObject(${vars.uiObj});`
     ].join("\n")
+  };
+
+  // --- 3D Constants ---
+  static CONST_VEC3 = {
+    id: "3d.const.vec3",
+    category: "3D Constants",
+    label: "Vec3 Constant",
+    inputs: [
+      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
+      { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 },
+      { id: "z", label: "Z", type: PinTypes.NUMBER, defaultValue: 0 }
+    ],
+    outputs: [{ id: "value", label: "Vec3", type: PinTypes.VEC3 }],
+    expr: (_n, inp) => `[${inp.x}, ${inp.y}, ${inp.z}]`
+  };
+
+  static CONST_COLOR_RGBA = {
+    id: "3d.const.colorRgba",
+    category: "3D Constants",
+    label: "Color (RGBA) Constant",
+    inputs: [
+      { id: "r", label: "R (0-1)", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "g", label: "G (0-1)", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "b", label: "B (0-1)", type: PinTypes.NUMBER, defaultValue: 1 },
+      { id: "a", label: "A (0-1)", type: PinTypes.NUMBER, defaultValue: 1 }
+    ],
+    outputs: [{ id: "value", label: "RGBA", type: PinTypes.COLOR_RGBA }],
+    expr: (_n, inp) => `[${inp.r}, ${inp.g}, ${inp.b}, ${inp.a}]`
+  };
+
+  static CONST_POSITION_3D = {
+    id: "3d.const.position",
+    category: "3D Constants",
+    label: "3D Position Constant",
+    inputs: [
+      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
+      { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 },
+      { id: "z", label: "Z", type: PinTypes.NUMBER, defaultValue: 0 }
+    ],
+    outputs: [{ id: "value", label: "Position", type: PinTypes.OBJECT }],
+    expr: (_n, inp) => `new GameLib3D.Position(${inp.x}, ${inp.y}, ${inp.z})`
+  };
+
+  static CONST_OBJECT_3D = {
+    id: "3d.const.object",
+    category: "3D Constants",
+    label: "Null Object (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Object (3D)", type: PinTypes.OBJECT_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_MESH_3D = {
+    id: "3d.const.mesh",
+    category: "3D Constants",
+    label: "Null Mesh (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Mesh (3D)", type: PinTypes.MESH_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_GROUP_3D = {
+    id: "3d.const.group",
+    category: "3D Constants",
+    label: "Null Group (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Group (3D)", type: PinTypes.GROUP_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_MATERIAL_3D = {
+    id: "3d.const.material",
+    category: "3D Constants",
+    label: "Null Material (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Material (3D)", type: PinTypes.MATERIAL_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_TEXTURE_3D = {
+    id: "3d.const.texture",
+    category: "3D Constants",
+    label: "Null Texture (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Texture (3D)", type: PinTypes.TEXTURE_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_GEOMETRY_3D = {
+    id: "3d.const.geometry",
+    category: "3D Constants",
+    label: "Null Geometry (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Geometry (3D)", type: PinTypes.GEOMETRY_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_CAMERA_3D = {
+    id: "3d.const.camera",
+    category: "3D Constants",
+    label: "Null Camera (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Camera (3D)", type: PinTypes.CAMERA_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_LIGHT_3D = {
+    id: "3d.const.light",
+    category: "3D Constants",
+    label: "Null Light (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Light (3D)", type: PinTypes.LIGHT_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_SKY_3D = {
+    id: "3d.const.sky",
+    category: "3D Constants",
+    label: "Null Sky (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Sky (3D)", type: PinTypes.SKY_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_RIGID_BODY_3D = {
+    id: "3d.const.rigidBody",
+    category: "3D Constants",
+    label: "Null RigidBody (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "RigidBody (3D)", type: PinTypes.RIGID_BODY_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_EMITTER_3D = {
+    id: "3d.const.emitter",
+    category: "3D Constants",
+    label: "Null Emitter (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "Emitter (3D)", type: PinTypes.EMITTER_3D }],
+    expr: () => `null`
+  };
+
+  static CONST_UI_3D = {
+    id: "3d.const.ui",
+    category: "3D Constants",
+    label: "Null UI (3D)",
+    inputs: [],
+    outputs: [{ id: "value", label: "UI (3D)", type: PinTypes.UI_3D }],
+    expr: () => `null`
   };
 
   static getAll() {
