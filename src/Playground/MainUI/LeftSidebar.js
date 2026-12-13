@@ -10,6 +10,13 @@ const PRIMITIVES_3D = [
   { value: "capsule", label: "Capsule" }
 ];
 
+const LIGHT_TYPES = [
+  { value: "directional", label: "Directional Light" },
+  { value: "point", label: "Point Light" },
+  { value: "spot", label: "Spot Light" },
+  { value: "ambient", label: "Ambient Light" }
+];
+
 const ICONS = {
   sprite: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>`,
   box: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`,
@@ -19,6 +26,7 @@ const ICONS = {
   cone: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3L4 18c0 1.66 3.58 3 8 3s8-1.34 8-3L12 3z"/></svg>`,
   torus: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="5"/><ellipse cx="12" cy="12" rx="3.5" ry="1.8"/></svg>`,
   capsule: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="5"/></svg>`,
+  light: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/></svg>`,
   eye: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`,
   eyeOff: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`,
   trash: `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`,
@@ -38,8 +46,9 @@ class LeftSidebar {
     this.callbacks = callbacks;
     this.container = null;
     this.dom = {};
-    this.activeTab = "hierarchy"; // "hierarchy" | "resources"
+    this.activeTab = "hierarchy";
     this.selectedPrimitive = "box";
+    this.selectedLightType = "point";
     this.lastState = null;
   }
 
@@ -96,17 +105,26 @@ class LeftSidebar {
 
     if (is2D) {
       this.dom.toolbar.innerHTML = `
-        <button type="button" class="glb-ide-btn glb-ide-btn-full" data-add-sprite>
-          ${ICONS.plus}
-          <span>Add Sprite</span>
-        </button>
+        <div class="glb-ide-btn-row">
+          <button type="button" class="glb-ide-btn" data-add-sprite>
+            ${ICONS.plus}
+            <span>Sprite</span>
+          </button>
+          <button type="button" class="glb-ide-btn" data-add-2d-light>
+            ${ICONS.light}
+            <span>Light</span>
+          </button>
+        </div>
       `;
       this.dom.toolbar.querySelector("[data-add-sprite]")?.addEventListener("click", () => {
         this.callbacks.onAddObject?.("sprite2d");
       });
+      this.dom.toolbar.querySelector("[data-add-2d-light]")?.addEventListener("click", () => {
+        this.callbacks.onAddLight?.("point");
+      });
     } else {
       this.dom.toolbar.innerHTML = `
-        <div class="glb-ide-add-shape-bar">
+        <div class="glb-ide-add-shape-bar" style="margin-bottom:6px;">
           <select class="glb-ide-select glb-ide-select-full" data-primitive-select aria-label="3D Geometry Shape">
             ${PRIMITIVES_3D.map(
               (p) =>
@@ -115,19 +133,39 @@ class LeftSidebar {
           </select>
           <button type="button" class="glb-ide-btn glb-ide-btn-primary" data-add-primitive title="Add Selected Geometry">
             ${ICONS.plus}
-            <span>Add</span>
+            <span>Mesh</span>
+          </button>
+        </div>
+        <div class="glb-ide-add-shape-bar">
+          <select class="glb-ide-select glb-ide-select-full" data-light-select aria-label="Light Type">
+            ${LIGHT_TYPES.map(
+              (l) =>
+                `<option value="${l.value}" ${this.selectedLightType === l.value ? "selected" : ""}>${l.label}</option>`
+            ).join("")}
+          </select>
+          <button type="button" class="glb-ide-btn" data-add-light title="Add Light Object">
+            ${ICONS.light}
+            <span>Light</span>
           </button>
         </div>
       `;
 
-      const sel = this.dom.toolbar.querySelector("[data-primitive-select]");
-      CustomSelect.enhance(sel);
-      sel.addEventListener("change", () => {
-        this.selectedPrimitive = sel.value;
+      const primSel = this.dom.toolbar.querySelector("[data-primitive-select]");
+      CustomSelect.enhance(primSel);
+      primSel.addEventListener("change", () => {
+        this.selectedPrimitive = primSel.value;
       });
-
       this.dom.toolbar.querySelector("[data-add-primitive]").addEventListener("click", () => {
         this.callbacks.onAddObject?.(this.selectedPrimitive);
+      });
+
+      const lightSel = this.dom.toolbar.querySelector("[data-light-select]");
+      CustomSelect.enhance(lightSel);
+      lightSel.addEventListener("change", () => {
+        this.selectedLightType = lightSel.value;
+      });
+      this.dom.toolbar.querySelector("[data-add-light]").addEventListener("click", () => {
+        this.callbacks.onAddLight?.(this.selectedLightType);
       });
     }
 
@@ -141,7 +179,8 @@ class LeftSidebar {
       const row = document.createElement("div");
       row.className = "glb-ide-tree-item" + (obj.id === selectedObjectId ? " selected" : "");
 
-      const shapeKey = obj.type === "sprite2d" ? "sprite" : obj.primitive || "box";
+      const isLight = obj.type === "light";
+      const shapeKey = isLight ? "light" : obj.type === "sprite2d" ? "sprite" : obj.primitive || "box";
       const iconSvg = ICONS[shapeKey] || ICONS.box;
 
       const left = document.createElement("div");
@@ -156,7 +195,11 @@ class LeftSidebar {
 
       const shapeTag = document.createElement("span");
       shapeTag.className = "glb-ide-tag";
-      shapeTag.textContent = obj.type === "sprite2d" ? "2d" : obj.primitive || "mesh";
+      shapeTag.textContent = isLight
+        ? obj.light?.lightType || "light"
+        : obj.type === "sprite2d"
+          ? "2d"
+          : obj.primitive || "mesh";
 
       const visBtn = document.createElement("button");
       visBtn.type = "button";
