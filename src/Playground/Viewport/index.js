@@ -1,4 +1,4 @@
-import { BlockTypes } from "../Blocks/BlockTypes.js";
+import { BlockTypes } from "../Blocks/BlockTypes/index.js";
 import { GraphCompiler } from "../Blocks/GraphCompiler.js";
 
 const ICONS = {
