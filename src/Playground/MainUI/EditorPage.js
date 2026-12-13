@@ -4,6 +4,242 @@ import { RightSidebar } from "./RightSidebar.js";
 import { ConsoleDrawer } from "./ConsoleDrawer.js";
 import { CustomSelect } from "./CustomSelect.js";
 
+function resolveProjectCodeMode(project) {
+  if (!project) return "both";
+  const raw =
+    project.scriptingMode ??
+    project.codeMode ??
+    project.programmingMode ??
+    project.logicMode ??
+    project.metadata?.scriptingMode ??
+    project.metadata?.codeMode ??
+    project.config?.scriptingMode ??
+    project.config?.codeMode ??
+    null;
+
+  if (raw) {
+    const norm = String(raw).toLowerCase();
+    if (norm.includes("block") || norm.includes("visual") || norm.includes("node")) return "blocks";
+    if (norm.includes("text") || norm.includes("script") || norm.includes("code") || norm === "js") {
+      return "script";
+    }
+  }
+  return "both";
+}
+
+function createBuiltinImageEditor(options) {
+  const { project, resource, onChange, onLog } = options;
+  let container = null;
+  let canvas = null;
+  let ctx = null;
+  let brushColor = "#2563eb";
+  let brushSize = 4;
+  let drawing = false;
+
+  const getAsset = () =>
+    project?.assets?.find((a) => a.id === resource?.id) || project?.assets?.[0] || null;
+
+  return {
+    async mount(el) {
+      container = el;
+      const asset = getAsset();
+      el.innerHTML = `
+        <div class="glb-slot-editor">
+          <div class="glb-slot-bar">
+            <div class="glb-slot-bar-group">
+              <strong>Image / Sprite Editor</strong>
+              <span class="glb-ide-tag">${asset ? asset.name : "New Texture"}</span>
+            </div>
+            <div class="glb-slot-bar-group">
+              <label>Color <input type="color" data-img-color value="${brushColor}" /></label>
+              <label>Brush <input type="number" min="1" max="32" value="${brushSize}" data-img-size class="glb-ide-input" style="width:54px;" /></label>
+              <button type="button" class="glb-ide-btn" data-img-clear>Clear</button>
+              <label class="glb-ide-btn" style="cursor:pointer;">
+                Import PNG/JPG
+                <input type="file" accept="image/*" data-img-file hidden />
+              </label>
+            </div>
+          </div>
+          <div class="glb-slot-canvas-wrap">
+            <canvas width="256" height="256" data-img-canvas class="glb-slot-pixel-canvas"></canvas>
+          </div>
+        </div>
+      `;
+
+      canvas = el.querySelector("[data-img-canvas]");
+      ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (asset?.dataUrl) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = asset.dataUrl;
+      }
+
+      const paintAt = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+        const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+        ctx.fillStyle = brushColor;
+        ctx.fillRect(Math.floor(x - brushSize / 2), Math.floor(y - brushSize / 2), brushSize, brushSize);
+      };
+
+      canvas.addEventListener("mousedown", (e) => {
+        drawing = true;
+        paintAt(e);
+      });
+      window.addEventListener("mousemove", (e) => {
+        if (drawing) paintAt(e);
+      });
+      window.addEventListener("mouseup", () => {
+        if (!drawing) return;
+        drawing = false;
+        const target = getAsset();
+        if (target) target.dataUrl = canvas.toDataURL("image/png");
+        onChange?.();
+      });
+
+      el.querySelector("[data-img-color]").addEventListener("input", (e) => {
+        brushColor = e.target.value;
+      });
+      el.querySelector("[data-img-size]").addEventListener("input", (e) => {
+        brushSize = Math.max(1, Number(e.target.value) || 1);
+      });
+      el.querySelector("[data-img-clear]").addEventListener("click", () => {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const target = getAsset();
+        if (target) target.dataUrl = canvas.toDataURL("image/png");
+        onChange?.();
+      });
+      el.querySelector("[data-img-file]").addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            canvas.width = img.width || 256;
+            canvas.height = img.height || 256;
+            ctx.drawImage(img, 0, 0);
+            const target = getAsset();
+            if (target) {
+              target.name = file.name;
+              target.dataUrl = String(reader.result);
+            }
+            onLog?.(`Imported image "${file.name}".`);
+            onChange?.();
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+    },
+    setResource() {},
+    refresh() {},
+    flush() {},
+    destroy() {
+      if (container) container.innerHTML = "";
+    }
+  };
+}
+
+function createBuiltinModelEditor(options) {
+  const { project, resource, onChange, onLog } = options;
+  let container = null;
+
+  const getModel = () =>
+    project?.models?.find((m) => m.id === resource?.id) || project?.models?.[0] || null;
+
+  return {
+    async mount(el) {
+      container = el;
+      const model = getModel();
+      if (model && !model.data) {
+        model.data = { basePrimitive: "box", subdivisions: 1, vertices: 24, triangles: 12 };
+      }
+      el.innerHTML = `
+        <div class="glb-slot-editor">
+          <div class="glb-slot-bar">
+            <div class="glb-slot-bar-group">
+              <strong>3D Model Editor Slot</strong>
+              <span class="glb-ide-tag">${model ? model.name : "No Model"}</span>
+            </div>
+            <div class="glb-slot-bar-group">
+              <label class="glb-ide-btn" style="cursor:pointer;">
+                Import .OBJ / .GLTF / .GML
+                <input type="file" accept=".obj,.gltf,.glb,.gml,.json" data-model-file hidden />
+              </label>
+            </div>
+          </div>
+          <div class="glb-slot-body">
+            ${
+              model
+                ? `
+              <div class="glb-slot-card">
+                <div class="glb-ide-field">
+                  <label>Model Resource Name</label>
+                  <input type="text" class="glb-ide-input" data-model-name value="${model.name}" />
+                </div>
+                <div class="glb-ide-field">
+                  <label>Base Mesh Topology</label>
+                  <select class="glb-ide-select glb-ide-select-full" data-model-prim>
+                    <option value="box" ${model.data.basePrimitive === "box" ? "selected" : ""}>Cube / Box</option>
+                    <option value="sphere" ${model.data.basePrimitive === "sphere" ? "selected" : ""}>UV Sphere</option>
+                    <option value="cylinder" ${model.data.basePrimitive === "cylinder" ? "selected" : ""}>Cylinder</option>
+                    <option value="cone" ${model.data.basePrimitive === "cone" ? "selected" : ""}>Cone</option>
+                    <option value="torus" ${model.data.basePrimitive === "torus" ? "selected" : ""}>Torus</option>
+                    <option value="capsule" ${model.data.basePrimitive === "capsule" ? "selected" : ""}>Capsule</option>
+                  </select>
+                </div>
+                <div class="glb-ide-field">
+                  <label>Subdivisions</label>
+                  <input type="number" min="1" max="6" class="glb-ide-input" data-model-subdiv value="${model.data.subdivisions || 1}" />
+                </div>
+              </div>
+            `
+                : `<div class="glb-ide-empty">Create or select a 3D Model in Resources to edit.</div>`
+            }
+          </div>
+        </div>
+      `;
+
+      CustomSelect.enhanceAll(el);
+      el.querySelector("[data-model-name]")?.addEventListener("input", (e) => {
+        if (model) model.name = e.target.value.trim() || "Model";
+        onChange?.();
+      });
+      el.querySelector("[data-model-prim]")?.addEventListener("change", (e) => {
+        if (model) model.data.basePrimitive = e.target.value;
+        onChange?.();
+      });
+      el.querySelector("[data-model-subdiv]")?.addEventListener("input", (e) => {
+        if (model) model.data.subdivisions = Math.max(1, Number(e.target.value) || 1);
+        onChange?.();
+      });
+      el.querySelector("[data-model-file]")?.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !model) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          model.name = file.name;
+          model.source = String(reader.result);
+          onLog?.(`Imported 3D model "${file.name}".`);
+          onChange?.();
+        };
+        reader.readAsText(file);
+      });
+    },
+    setResource() {},
+    refresh() {},
+    flush() {},
+    destroy() {
+      if (container) container.innerHTML = "";
+    }
+  };
+}
+
 class EditorPage {
   static ensureStyles() {
     if (typeof document === "undefined") return;
@@ -18,10 +254,9 @@ class EditorPage {
     this.project = options.project || null;
     this.onExitToStart = typeof options.onExitToStart === "function" ? options.onExitToStart : null;
 
-    // Workspace & selection state
-    this.activeWorkspace = "scene"; // "scene" | "logic" | "shader" | "terrain" | "text"
+    this.activeWorkspace = "scene"; // "scene" | "logic" | "text" | "image" | "model" | "shader" | "terrain" | "material"
     this.splitView = false;
-    this.transportMode = "stopped"; // "stopped" | "running" | "paused"
+    this.transportMode = "stopped";
     this.dirty = false;
     this.isSaving = false;
     this._prePlayWorkspace = null;
@@ -32,7 +267,6 @@ class EditorPage {
     this.selectedNode = null;
     this.activeBlockDef = null;
 
-    // Dock dimensions
     this.leftWidth = 248;
     this.rightWidth = 286;
     this.bottomHeight = 176;
@@ -52,13 +286,6 @@ class EditorPage {
         this.viewportInstance?.loadScene?.(scene);
         this.render();
       },
-      onAddScene: () => {
-        if (!this.project) return;
-        const scene = this.project.addScene();
-        this.selectedObjectId = scene.objects[0]?.id || null;
-        this._markDirty();
-        this.consoleDrawer.log(`Created scene "${scene.name}".`);
-      },
       onRenameScene: (sceneId, newName) => {
         if (!this.project) return;
         const scene = this.project.scenes.find((s) => s.id === sceneId);
@@ -66,6 +293,13 @@ class EditorPage {
         scene.name = newName;
         this._markDirty();
         this.consoleDrawer.log(`Renamed scene to "${scene.name}".`);
+      },
+      onAddScene: () => {
+        if (!this.project) return;
+        const scene = this.project.addScene();
+        this.selectedObjectId = scene.objects[0]?.id || null;
+        this._markDirty();
+        this.consoleDrawer.log(`Created scene "${scene.name}".`);
       },
       onDeleteScene: (sceneId) => {
         if (!this.project) return;
@@ -80,9 +314,10 @@ class EditorPage {
       },
       onSelectWorkspace: (ws) => this.setWorkspace(ws),
       onToggleSplit: () => {
+        const codeMode = resolveProjectCodeMode(this.project);
         this.splitView = !this.splitView;
         if (this.splitView && this.activeWorkspace === "scene") {
-          this.activeWorkspace = "logic";
+          this.activeWorkspace = codeMode === "script" ? "text" : "logic";
         }
         this._syncCenterEditors();
         this.render();
@@ -99,6 +334,7 @@ class EditorPage {
         this.render();
       },
       onAddObject: (kindOrPrimitive) => this._handleAddObject(kindOrPrimitive),
+      onAddLight: (lightType) => this._handleAddLight(lightType),
       onDeleteObject: (objectId) => this._handleDeleteObject(objectId),
       onToggleObjectVisibility: (objectId) => this._handleToggleVisibility(objectId),
       onCreateResource: (kind) => this._handleCreateResource(kind),
@@ -183,8 +419,9 @@ class EditorPage {
     await this._syncCenterEditors();
     this.render();
 
+    const codeMode = resolveProjectCodeMode(this.project);
     this.consoleDrawer.log(
-      `Loaded ${this.project.engineType.toUpperCase()} project "${this.project.metadata.name}".`
+      `Loaded ${this.project.engineType.toUpperCase()} (${codeMode}) project "${this.project.metadata.name}".`
     );
     return this;
   }
@@ -218,9 +455,16 @@ class EditorPage {
    * ========================================================================= */
 
   async setWorkspace(workspace) {
-    if ((workspace === "shader" || workspace === "terrain") && this.project?.engineType === "2d") {
+    const codeMode = resolveProjectCodeMode(this.project);
+    if (codeMode === "blocks" && workspace === "text") return;
+    if (codeMode === "script" && workspace === "logic") return;
+    if (
+      ["model", "shader", "terrain", "material"].includes(workspace) &&
+      this.project?.engineType === "2d"
+    ) {
       return;
     }
+
     this.activeWorkspace = workspace;
     this.selectedNode = null;
     await this._syncCenterEditors();
@@ -246,17 +490,14 @@ class EditorPage {
         }
       });
       await this.viewportInstance.mount(this.dom.sceneHost);
-    } else {
-      this.dom.sceneHost.innerHTML = `
-        <div class="glb-ide-placeholder">
-          <div class="glb-ide-placeholder-badge">${this.project.engineType.toUpperCase()} Viewport</div>
-          <p>Viewport module is not initialized.</p>
-        </div>
-      `;
     }
   }
 
   async _syncCenterEditors() {
+    const codeMode = resolveProjectCodeMode(this.project);
+    if (codeMode === "blocks" && this.activeWorkspace === "text") this.activeWorkspace = "logic";
+    if (codeMode === "script" && this.activeWorkspace === "logic") this.activeWorkspace = "text";
+
     const showScene = this.activeWorkspace === "scene" || this.splitView;
     const showEditor = this.activeWorkspace !== "scene" || this.splitView;
 
@@ -270,7 +511,8 @@ class EditorPage {
 
     if (!showEditor) return;
 
-    const targetKind = this.activeWorkspace === "scene" ? "logic" : this.activeWorkspace;
+    const defaultSecondary = codeMode === "script" ? "text" : "logic";
+    const targetKind = this.activeWorkspace === "scene" ? defaultSecondary : this.activeWorkspace;
     this._ensureDefaultResourceFor(targetKind);
 
     if (this.mountedEditorKind === targetKind && this.activeEditorInstance) {
@@ -288,33 +530,44 @@ class EditorPage {
       logic: globalThis.Playground?.LogicEditor,
       text: globalThis.Playground?.TextEditor,
       shader: globalThis.Playground?.ShaderEditor,
-      terrain: globalThis.Playground?.TerrainEditor
+      terrain: globalThis.Playground?.TerrainEditor,
+      image: globalThis.Playground?.ImageEditor,
+      model: globalThis.Playground?.ModelEditor,
+      material: globalThis.Playground?.MaterialEditor
+    };
+
+    const editorOpts = {
+      project: this.project,
+      resource: this.activeResource,
+      onChange: (compiledText) => {
+        if (typeof compiledText === "string") {
+          this.consoleDrawer.setCompiledOutput(compiledText);
+        }
+        this._markDirty();
+      },
+      onSelectNode: (node, blockDef) => {
+        this.selectedNode = node;
+        this.activeBlockDef = blockDef || null;
+        this.render();
+      },
+      onLog: (msg, level) => this.consoleDrawer.log(msg, level)
     };
 
     const EditorClass = EditorMap[targetKind];
     if (typeof EditorClass === "function") {
-      this.activeEditorInstance = new EditorClass({
-        project: this.project,
-        resource: this.activeResource,
-        onChange: (compiledText) => {
-          if (typeof compiledText === "string") {
-            this.consoleDrawer.setCompiledOutput(compiledText);
-          }
-          this._markDirty();
-        },
-        onSelectNode: (node, blockDef) => {
-          this.selectedNode = node;
-          this.activeBlockDef = blockDef || null;
-          this.render();
-        },
-        onLog: (msg, level) => this.consoleDrawer.log(msg, level)
-      });
+      this.activeEditorInstance = new EditorClass(editorOpts);
+      await this.activeEditorInstance.mount(this.dom.editorHost);
+    } else if (targetKind === "image") {
+      this.activeEditorInstance = createBuiltinImageEditor(editorOpts);
+      await this.activeEditorInstance.mount(this.dom.editorHost);
+    } else if (targetKind === "model") {
+      this.activeEditorInstance = createBuiltinModelEditor(editorOpts);
       await this.activeEditorInstance.mount(this.dom.editorHost);
     } else {
       this.dom.editorHost.innerHTML = `
         <div class="glb-ide-placeholder">
-          <div class="glb-ide-placeholder-badge">${targetKind.toUpperCase()} Editor</div>
-          <p>Editor module for "${targetKind}" is not implemented yet.</p>
+          <div class="glb-ide-placeholder-badge">${targetKind.toUpperCase()} Editor Slot</div>
+          <p>Register <code>Playground.${targetKind[0].toUpperCase() + targetKind.slice(1)}Editor</code> to mount here.</p>
         </div>
       `;
     }
@@ -330,6 +583,34 @@ class EditorPage {
       if (this.activeResource?.kind === "script") return;
       const entry = this.project.scripts[0] || this.project.addScript({ name: "main.js" });
       this.activeResource = { kind: "script", id: entry.id };
+    } else if (kind === "image") {
+      if (this.activeResource?.kind === "asset") return;
+      if (!Array.isArray(this.project.assets)) this.project.assets = [];
+      let entry = this.project.assets.find((a) => a.category === "image" || a.type === "image");
+      if (!entry) {
+        entry = {
+          id: `img_${Date.now().toString(36)}`,
+          name: "Sprite_1.png",
+          category: "image",
+          type: "image",
+          dataUrl: null
+        };
+        this.project.assets.push(entry);
+      }
+      this.activeResource = { kind: "asset", id: entry.id };
+    } else if (kind === "model" && this.project.engineType === "3d") {
+      if (this.activeResource?.kind === "model") return;
+      if (!Array.isArray(this.project.models)) this.project.models = [];
+      let entry = this.project.models[0];
+      if (!entry) {
+        entry = {
+          id: `mdl_${Date.now().toString(36)}`,
+          name: "Mesh_1.gml",
+          data: { basePrimitive: "box", subdivisions: 1 }
+        };
+        this.project.models.push(entry);
+      }
+      this.activeResource = { kind: "model", id: entry.id };
     } else if (kind === "shader" && this.project.engineType === "3d") {
       if (this.activeResource?.kind === "shader") return;
       const entry = this.project.shaders[0] || this.project.addShader({ name: "DefaultShader" });
@@ -338,6 +619,10 @@ class EditorPage {
       if (this.activeResource?.kind === "terrain") return;
       const entry = this.project.terrains[0] || this.project.addTerrain({ name: "Terrain_1" });
       this.activeResource = { kind: "terrain", id: entry.id };
+    } else if (kind === "material" && this.project.engineType === "3d") {
+      if (this.activeResource?.kind === "material") return;
+      const entry = this.project.materials[0] || this.project.addMaterial({ name: "DefaultMaterial" });
+      this.activeResource = { kind: "material", id: entry.id };
     }
   }
 
@@ -350,7 +635,6 @@ class EditorPage {
     if (!scene) return;
     const is2D = this.project.engineType === "2d";
     const count = scene.objects.length + 1;
-
     const labelMap = {
       box: "Cube",
       sphere: "Sphere",
@@ -370,7 +654,20 @@ class EditorPage {
           visible: true,
           transform: { position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1 } },
           appearance: { width: 64, height: 64, color: "#2563eb", textureAssetId: null, shaderId: null },
-          physics: { enabled: false, bodyType: "dynamic" },
+          physics: {
+            enabled: false,
+            bodyType: "dynamic",
+            colliderShape: "auto",
+            mass: 1,
+            gravityScale: 1,
+            restitution: 0.2,
+            friction: 0.5,
+            linearDamping: 0.05,
+            angularDamping: 0.05,
+            isTrigger: false,
+            lockRotation: { z: false },
+            initialVelocity: { x: 0, y: 0 }
+          },
           scriptIds: [],
           codeBlockIds: []
         }
@@ -391,7 +688,20 @@ class EditorPage {
                   : { x: 1, y: 1, z: 1 }
           },
           appearance: { color: "#2563eb", materialId: null, modelId: null, shaderId: null },
-          physics: { enabled: false, bodyType: "dynamic" },
+          physics: {
+            enabled: false,
+            bodyType: "dynamic",
+            colliderShape: "auto",
+            mass: 1,
+            gravityScale: 1,
+            restitution: 0.2,
+            friction: 0.5,
+            linearDamping: 0.05,
+            angularDamping: 0.05,
+            isTrigger: false,
+            lockRotation: { x: false, y: false, z: false },
+            initialVelocity: { x: 0, y: 0, z: 0 }
+          },
           scriptIds: [],
           codeBlockIds: []
         };
@@ -401,7 +711,51 @@ class EditorPage {
     this.selectedNode = null;
     this.viewportInstance?.addObject?.(newObj);
     this._markDirty();
-    this.consoleDrawer.log(`Added "${newObj.name}" (${newObj.primitive || newObj.type}) to ${scene.name}.`);
+    this.consoleDrawer.log(`Added "${newObj.name}" to ${scene.name}.`);
+  }
+
+  _handleAddLight(lightType = "point") {
+    const scene = this.project?.getActiveScene();
+    if (!scene) return;
+    const is2D = this.project.engineType === "2d";
+    const count = scene.objects.filter((o) => o.type === "light").length + 1;
+    const labelMap = {
+      directional: "Directional Light",
+      point: "Point Light",
+      spot: "Spot Light",
+      ambient: "Ambient Light"
+    };
+
+    const newLight = {
+      id: `light_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      name: `${labelMap[lightType] || "Light"} ${count}`,
+      type: "light",
+      visible: true,
+      transform: is2D
+        ? { position: { x: 0, y: 0 }, rotation: 0, scale: { x: 1, y: 1 } }
+        : {
+            position: { x: 2, y: 5, z: 2 },
+            rotation: { x: -45, y: 30, z: 0 },
+            scale: { x: 1, y: 1, z: 1 }
+          },
+      light: {
+        lightType,
+        color: "#fffbeb",
+        intensity: lightType === "ambient" ? 0.45 : 1.5,
+        range: 18,
+        spotAngle: 45,
+        castShadows: lightType !== "ambient"
+      },
+      scriptIds: [],
+      codeBlockIds: []
+    };
+
+    scene.objects.push(newLight);
+    this.selectedObjectId = newLight.id;
+    this.selectedNode = null;
+    this.viewportInstance?.addObject?.(newLight);
+    this._markDirty();
+    this.consoleDrawer.log(`Added "${newLight.name}" to ${scene.name}.`);
   }
 
   _handleDeleteObject(objectId) {
@@ -426,12 +780,36 @@ class EditorPage {
 
   async _handleCreateResource(kind) {
     if (!this.project) return;
+    const codeMode = resolveProjectCodeMode(this.project);
+    if (codeMode === "blocks" && kind === "script") return;
+    if (codeMode === "script" && kind === "codeBlock") return;
+
     let created = null;
     if (kind === "codeBlock") created = this.project.addCodeBlockWorkspace();
     else if (kind === "script") created = this.project.addScript();
     else if (kind === "shader") created = this.project.addShader();
     else if (kind === "terrain") created = this.project.addTerrain();
     else if (kind === "material") created = this.project.addMaterial();
+    else if (kind === "image" || kind === "asset") {
+      if (!Array.isArray(this.project.assets)) this.project.assets = [];
+      created = {
+        id: `img_${Date.now().toString(36)}`,
+        name: `Image_${this.project.assets.length + 1}.png`,
+        category: "image",
+        type: "image",
+        dataUrl: null
+      };
+      this.project.assets.push(created);
+      kind = "asset";
+    } else if (kind === "model") {
+      if (!Array.isArray(this.project.models)) this.project.models = [];
+      created = {
+        id: `mdl_${Date.now().toString(36)}`,
+        name: `Model_${this.project.models.length + 1}.gml`,
+        data: { basePrimitive: "box", subdivisions: 1 }
+      };
+      this.project.models.push(created);
+    }
 
     if (created) {
       this._markDirty();
@@ -440,12 +818,20 @@ class EditorPage {
   }
 
   async _handleOpenResource(kind, id) {
+    const codeMode = resolveProjectCodeMode(this.project);
+    if (codeMode === "blocks" && kind === "script") return;
+    if (codeMode === "script" && kind === "codeBlock") return;
+
     this.activeResource = { kind, id };
     const wsMap = {
       codeBlock: "logic",
       script: "text",
       shader: "shader",
-      terrain: "terrain"
+      terrain: "terrain",
+      material: "material",
+      model: "model",
+      asset: "image",
+      image: "image"
     };
     if (wsMap[kind]) {
       await this.setWorkspace(wsMap[kind]);
@@ -461,7 +847,6 @@ class EditorPage {
     if (mode === "running") {
       this.activeEditorInstance?.flush?.();
 
-      // Open the game viewport canvas if starting Play from a full-screen editor tab
       if (prevMode === "stopped" && !this.splitView && this.activeWorkspace !== "scene") {
         this._prePlayWorkspace = this.activeWorkspace;
         this.activeWorkspace = "scene";
@@ -523,6 +908,7 @@ class EditorPage {
 
     const state = {
       project: this.project,
+      codeMode: resolveProjectCodeMode(this.project),
       activeWorkspace: this.activeWorkspace,
       splitView: this.splitView,
       transportMode: this.transportMode,
@@ -542,13 +928,14 @@ class EditorPage {
 
   _applyGridLayout() {
     if (!this.dom.ideBody) return;
-    const isGraphOnly =
-      !this.splitView && ["logic", "shader", "terrain"].includes(this.activeWorkspace);
+    const isFullWorkspace =
+      !this.splitView &&
+      ["logic", "shader", "terrain", "image", "model", "material"].includes(this.activeWorkspace);
 
-    this.dom.leftSlot.hidden = isGraphOnly;
-    this.dom.leftResizer.hidden = isGraphOnly;
+    this.dom.leftSlot.hidden = isFullWorkspace;
+    this.dom.leftResizer.hidden = isFullWorkspace;
 
-    this.dom.ideBody.style.gridTemplateColumns = isGraphOnly
+    this.dom.ideBody.style.gridTemplateColumns = isFullWorkspace
       ? `1fr 4px ${this.rightWidth}px`
       : `${this.leftWidth}px 4px 1fr 4px ${this.rightWidth}px`;
 
@@ -595,25 +982,17 @@ class EditorPage {
   }
 }
 
-EditorPage.STYLES = `
-.glb-ide-root [hidden] {
-  display: none !important;
-}
-
-.glb-ide-root {
+/* Append these styles to EditorPage.STYLES for the Image/Model editor slots */
+EditorPage.SLOT_STYLES = `
+.glb-slot-editor {
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: 100vh;
+  height: 100%;
   background: #f8fafc;
-  color: #0f172a;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 13px;
-  overflow: hidden;
 }
-
-.glb-ide-header {
-  height: 44px;
+.glb-slot-bar {
+  height: 38px;
   padding: 0 12px;
   background: #ffffff;
   border-bottom: 1px solid #e2e8f0;
@@ -621,812 +1000,44 @@ EditorPage.STYLES = `
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-shrink: 0;
 }
-
-.glb-ide-header-left,
-.glb-ide-header-right,
-.glb-ide-scene-picker,
-.glb-ide-transport {
+.glb-slot-bar-group {
   display: flex;
   align-items: center;
-  gap: 6px;
-}
-
-.glb-ide-engine-badge {
-  padding: 2px 7px;
-  border-radius: 5px;
-  font-size: 10.5px;
-  font-weight: 700;
-  background: #eef2ff;
-  color: #4338ca;
-  border: 1px solid #c7d2fe;
-}
-
-.glb-ide-engine-badge.is-2d {
-  background: #ecfdf5;
-  color: #047857;
-  border-color: #a7f3d0;
-}
-
-.glb-ide-project-title {
-  width: 150px;
-  height: 28px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: #0f172a;
-  background: transparent;
-}
-
-.glb-ide-project-title:hover,
-.glb-ide-project-title:focus {
-  border-color: #cbd5e1;
-  background: #f8fafc;
-  outline: none;
-}
-
-.glb-ide-dirty-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #f59e0b;
-}
-
-.glb-ide-tabs {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: #f1f5f9;
-  padding: 3px;
-  border-radius: 7px;
-  border: 1px solid #e2e8f0;
-}
-
-.glb-ide-tab {
-  height: 26px;
-  padding: 0 12px;
-  border: none;
-  border-radius: 5px;
-  background: transparent;
-  color: #475569;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.glb-ide-tab:hover {
-  color: #0f172a;
-}
-
-.glb-ide-tab.active {
-  background: #ffffff;
-  color: #2563eb;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-}
-
-.glb-ide-btn {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  cursor: pointer;
-}
-
-.glb-ide-btn:hover:not(:disabled) {
-  border-color: #2563eb;
-  background: #f8fafc;
-}
-
-.glb-ide-btn:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.glb-ide-btn.active {
-  border-color: #2563eb;
-  background: #eff6ff;
-  color: #1d4ed8;
-}
-
-.glb-ide-btn-ghost {
-  border-color: transparent;
-  background: transparent;
-  color: #475569;
-}
-
-.glb-ide-btn-primary {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #ffffff;
-}
-
-.glb-ide-btn-primary:hover:not(:disabled) {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
-}
-
-.glb-ide-btn-play:not(:disabled) {
-  color: #047857;
-  border-color: #a7f3d0;
-  background: #ecfdf5;
-}
-
-.glb-ide-btn-full {
-  width: 100%;
-}
-
-.glb-ide-btn-row {
-  display: flex;
-  gap: 5px;
-}
-
-.glb-ide-btn-row > * {
-  flex: 1;
-}
-
-.glb-ide-icon-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  color: #0f172a;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.glb-ide-icon-btn:hover {
-  border-color: #2563eb;
-  color: #2563eb;
-}
-
-.glb-ide-body {
-  flex: 1;
-  display: grid;
-  overflow: hidden;
-}
-
-.glb-ide-left-slot,
-.glb-ide-right-slot {
-  overflow: hidden;
-  display: flex;
-}
-
-.glb-ide-left,
-.glb-ide-right {
-  width: 100%;
-  height: 100%;
-  background: #ffffff;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.glb-ide-left {
-  border-right: 1px solid #e2e8f0;
-}
-
-.glb-ide-right {
-  border-left: 1px solid #e2e8f0;
-}
-
-.glb-ide-resizer-v {
-  background: #e2e8f0;
-  cursor: col-resize;
-  transition: background-color 0.12s ease;
-}
-
-.glb-ide-resizer-v:hover {
-  background: #2563eb;
-}
-
-.glb-ide-resizer-h {
-  height: 4px;
-  background: #e2e8f0;
-  cursor: row-resize;
-  flex-shrink: 0;
-}
-
-.glb-ide-resizer-h:hover {
-  background: #2563eb;
-}
-
-.glb-ide-dock-tabs {
-  display: flex;
-  border-bottom: 1px solid #e2e8f0;
-  background: #f8fafc;
-}
-
-.glb-ide-dock-tab {
-  height: 32px;
-  padding: 0 12px;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: #64748b;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.glb-ide-dock-tab.active {
-  color: #2563eb;
-  border-bottom-color: #2563eb;
-  background: #ffffff;
-}
-
-.glb-ide-dock-toolbar {
-  padding: 8px 10px;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.glb-ide-dock-scroll {
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px 10px;
-}
-
-.glb-ide-right-head {
-  height: 32px;
-  padding: 0 12px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #f8fafc;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #334155;
-}
-
-.glb-ide-tree-item {
-  padding: 6px 8px;
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  cursor: pointer;
-  font-size: 12px;
-}
-
-.glb-ide-tree-item:hover {
-  background: #f1f5f9;
-}
-
-.glb-ide-tree-item.selected {
-  background: #eff6ff;
-  color: #1d4ed8;
-  font-weight: 600;
-}
-
-.glb-ide-tree-main {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-
-.glb-ide-tree-icon {
-  display: inline-flex;
-  color: #64748b;
-  flex-shrink: 0;
-}
-
-.glb-ide-tree-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.glb-ide-tree-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.glb-ide-mini-icon {
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 4px;
-  background: transparent;
-  color: #64748b;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.glb-ide-mini-icon:hover {
-  background: #e2e8f0;
-  color: #0f172a;
-}
-
-.glb-ide-mini-icon.danger:hover {
-  background: #fee2e2;
-  color: #dc2626;
-}
-
-.glb-ide-mini-icon.is-muted {
-  opacity: 0.45;
-}
-
-.glb-ide-res-group {
-  margin-bottom: 12px;
-}
-
-.glb-ide-res-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #64748b;
-  padding: 2px 4px 4px;
-}
-
-.glb-ide-res-empty,
-.glb-ide-empty {
-  padding: 8px;
-  font-size: 11.5px;
-  color: #94a3b8;
-  font-style: italic;
-}
-
-.glb-ide-tag {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.glb-ide-insp-section {
-  margin-bottom: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.glb-ide-insp-head {
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: #64748b;
-  margin-bottom: 8px;
-}
-
-.glb-ide-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-
-.glb-ide-field label {
-  font-size: 11px;
-  font-weight: 500;
-  color: #475569;
-}
-
-.glb-ide-field-inline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
-  font-size: 11.5px;
-  color: #334155;
-}
-
-.glb-ide-input {
-  height: 27px;
-  padding: 0 7px;
-  border: 1px solid #cbd5e1;
-  border-radius: 5px;
-  background: #ffffff;
-  color: #0f172a;
-  font-family: inherit;
   font-size: 12px;
 }
-
-.glb-ide-vec-row {
-  display: flex;
-  gap: 5px;
-}
-
-.glb-ide-vec-row label {
+.glb-slot-canvas-wrap {
   flex: 1;
   display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10.5px;
-  color: #64748b;
-}
-
-.glb-ide-vec-row input {
-  width: 100%;
-  min-width: 0;
-  height: 25px;
-  padding: 0 5px;
-  border: 1px solid #cbd5e1;
-  border-radius: 4px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
-}
-
-.glb-ide-center {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-width: 0;
-}
-
-.glb-ide-stage {
-  flex: 1;
-  display: flex;
-  overflow: hidden;
-  position: relative;
-}
-
-.glb-ide-pane {
-  flex: 1;
-  overflow: hidden;
-  position: relative;
-  min-width: 0;
-}
-
-.glb-ide-stage.is-split .glb-ide-scene-pane {
-  border-right: 2px solid #cbd5e1;
-}
-
-.glb-ide-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  color: #64748b;
-  background: #f8fafc;
+  background: repeating-conic-gradient(#e2e8f0 0% 25%, #f8fafc 0% 50%) 50% / 20px 20px;
 }
-
-.glb-ide-placeholder-badge {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: #e2e8f0;
-  color: #334155;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.glb-ide-bottom {
-  height: 100%;
+.glb-slot-pixel-canvas {
+  width: 320px;
+  height: 320px;
+  image-rendering: pixelated;
   background: #ffffff;
-  border-top: 1px solid #e2e8f0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  cursor: crosshair;
 }
-
-.glb-ide-bottom-bar {
-  height: 32px;
-  padding: 0 8px 0 0;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-shrink: 0;
-}
-
-.glb-ide-bottom-tabs,
-.glb-ide-bottom-actions {
-  display: flex;
-  align-items: center;
-}
-
-.glb-ide-bottom-content {
+.glb-slot-body {
   flex: 1;
-  overflow-y: auto;
-  padding: 8px 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
+  padding: 20px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
 }
-
-.glb-ide-log-line {
-  padding: 2px 0;
-  color: #334155;
-}
-
-.glb-ide-log-line.is-error {
-  color: #dc2626;
-}
-
-.glb-ide-log-line.is-warn {
-  color: #d97706;
-}
-
-.glb-ide-log-time {
-  color: #94a3b8;
-}
-
-.glb-ide-code-pre {
-  margin: 0;
-  white-space: pre-wrap;
-  color: #0f172a;
-}
-
-/* Custom Checkboxes & Toggle Switches */
-.glb-ide-root input[type="checkbox"]:not(.glb-ide-switch),
-.glb-logic-root input[type="checkbox"]:not(.glb-ide-switch) {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 15px;
-  height: 15px;
-  margin: 0;
-  border-radius: 4px;
-  border: 1.5px solid #cbd5e1;
-  background-color: #ffffff;
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 11px 11px;
-  display: inline-block;
-  vertical-align: middle;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.glb-ide-root input[type="checkbox"]:not(.glb-ide-switch):checked,
-.glb-logic-root input[type="checkbox"]:not(.glb-ide-switch):checked {
-  background-color: #2563eb;
-  border-color: #2563eb;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E");
-}
-
-.glb-ide-root input[type="checkbox"].glb-ide-switch {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 32px;
-  height: 18px;
-  margin: 0;
-  border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background-color: #e2e8f0;
-  position: relative;
-  display: inline-block;
-  vertical-align: middle;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
-}
-
-.glb-ide-root input[type="checkbox"].glb-ide-switch::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background-color: #ffffff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22);
-  transition: transform 0.16s ease;
-}
-
-.glb-ide-root input[type="checkbox"].glb-ide-switch:checked {
-  background-color: #2563eb;
-  border-color: #2563eb;
-}
-
-.glb-ide-root input[type="checkbox"].glb-ide-switch:checked::after {
-  transform: translateX(14px);
-}
-
-.glb-ide-check-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-  user-select: none;
-  min-width: 0;
-}
-
-.glb-ide-check-label span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Custom Select Dropdowns */
-.glb-cselect {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.glb-cselect.is-full {
+.glb-slot-card {
   width: 100%;
-}
-
-.glb-cselect-native {
-  position: absolute !important;
-  width: 1px !important;
-  height: 1px !important;
-  padding: 0 !important;
-  margin: -1px !important;
-  overflow: hidden !important;
-  clip: rect(0, 0, 0, 0) !important;
-  white-space: nowrap !important;
-  border: 0 !important;
-  pointer-events: none !important;
-}
-
-.glb-cselect-trigger {
-  width: 100%;
-  height: 27px;
-  padding: 0 8px 0 9px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background-color: #ffffff;
-  color: #0f172a;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  cursor: pointer;
-  text-align: left;
-}
-
-.glb-cselect-trigger:hover:not(:disabled) {
-  border-color: #94a3b8;
-  background-color: #f8fafc;
-}
-
-.glb-cselect.is-open .glb-cselect-trigger,
-.glb-cselect-trigger:focus-visible {
-  outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
-}
-
-.glb-cselect-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.glb-cselect-chevron {
-  display: inline-flex;
-  align-items: center;
-  color: #64748b;
-  flex-shrink: 0;
-  transition: transform 0.16s ease, color 0.14s ease;
-}
-
-.glb-cselect.is-open .glb-cselect-chevron {
-  transform: rotate(180deg);
-  color: #2563eb;
-}
-
-.glb-cselect-menu {
-  position: fixed;
-  z-index: 9999;
-  padding: 4px;
+  max-width: 420px;
+  padding: 16px;
   border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background-color: #ffffff;
-  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 4px 10px -3px rgba(15, 23, 42, 0.06);
-  overflow-y: auto;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 12px;
-}
-
-.glb-cselect-option {
-  padding: 6px 8px;
-  border-radius: 5px;
-  color: #334155;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  cursor: pointer;
-  user-select: none;
-}
-
-.glb-cselect-option.is-focused {
-  background-color: #f1f5f9;
-  color: #0f172a;
-}
-
-.glb-cselect-option.is-selected {
-  background-color: #eff6ff;
-  color: #1d4ed8;
-  font-weight: 600;
-}
-
-.glb-cselect-opt-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.glb-cselect-opt-check {
-  display: inline-flex;
-  align-items: center;
-  color: #2563eb;
-  flex-shrink: 0;
-  width: 14px;
-  height: 14px;
-}
-.glb-ide-scene-select-wrap {
-  min-width: 130px;
-}
-
-.glb-ide-scene-rename-input {
-  width: 130px;
-  height: 27px;
-  padding: 0 8px;
-  border: 1px solid #2563eb;
-  border-radius: 6px;
   background: #ffffff;
-  color: #0f172a;
-  font-family: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
-}
-
-.glb-ide-icon-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.glb-ide-icon-btn-danger:hover:not(:disabled) {
-  border-color: #dc2626;
-  color: #dc2626;
-  background: #fef2f2;
-}
-
-.glb-ide-add-shape-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.glb-ide-add-shape-bar .glb-cselect {
-  flex: 1;
+  border: 1px solid #e2e8f0;
 }
 `;
 
-export { EditorPage };
+export { EditorPage, resolveProjectCodeMode };
