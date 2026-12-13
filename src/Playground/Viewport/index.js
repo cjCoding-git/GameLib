@@ -41,6 +41,8 @@ class Viewport {
     this._screenHitBoxes = [];
 
     this.runtimeCanvas = null;
+    this._nativeEngine = false;
+    this._nativeEngineType = null;
     this.gameInstance = null;
     this.usingFallbackRenderer = false;
     this._runtimeScene = null;
@@ -197,6 +199,9 @@ class Viewport {
     if (this.isPlaying && this.isPaused) {
       this.isPaused = false;
       this.gameInstance?.resume?.();
+      this.gameInstance?.setActive?.(true);
+      this.gameInstance?.setRendering?.(true);
+      this.gameInstance?.inputManager?.setActive?.(true);
       this._startLoop();
       return;
     }
@@ -212,14 +217,29 @@ class Viewport {
     this.dom.gameStage.innerHTML = "";
 
     const vpCfg = this.project.config.viewport || {};
-    const canvas = document.createElement("canvas");
-    canvas.id = "glb-runtime-canvas";
-    canvas.className = "glb-vp-runtime-canvas";
-    canvas.width = vpCfg.width || 1280;
-    canvas.height = vpCfg.height || 720;
-    canvas.tabIndex = 0;
+    const is2D = this.project.engineType === "2d";
+    const EngineCtor = this._resolveEngineConstructor(is2D);
+    const sharedEngine = EngineCtor?._instance;
+    if (!this.runtimeCanvas && sharedEngine) {
+      this.runtimeCanvas = is2D ? sharedEngine._viewportCanvas : sharedEngine._canvas;
+      if (this.runtimeCanvas) {
+        this.gameInstance = sharedEngine;
+        this._nativeEngine = true;
+        this._nativeEngineType = this.project.engineType;
+      }
+    }
+
+    let canvas = this.runtimeCanvas;
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      canvas.id = "glb-runtime-canvas";
+      canvas.className = "glb-vp-runtime-canvas";
+      canvas.width = vpCfg.width || 1280;
+      canvas.height = vpCfg.height || 720;
+      canvas.tabIndex = 0;
+      this.runtimeCanvas = canvas;
+    }
     this.dom.gameStage.appendChild(canvas);
-    this.runtimeCanvas = canvas;
     this.resize();
     canvas.focus();
 
@@ -233,6 +253,9 @@ class Viewport {
     this.isPaused = true;
     cancelAnimationFrame(this._rafId);
     this.gameInstance?.pause?.();
+    this.gameInstance?.setActive?.(false);
+    this.gameInstance?.setRendering?.(false);
+    this.gameInstance?.inputManager?.setActive?.(false);
   }
 
   stop() {
@@ -244,7 +267,11 @@ class Viewport {
     this._inputState.keysDown.clear();
     this._inputState.keysPressed.clear();
 
-    if (this.gameInstance) {
+    if (this.gameInstance && this._nativeEngine) {
+      this.gameInstance.setActive?.(false);
+      this.gameInstance.setRendering?.(false);
+      this.gameInstance.inputManager?.setActive?.(false);
+    } else if (this.gameInstance) {
       try {
         this.gameInstance.stop?.();
         this.gameInstance.destroy?.();
@@ -262,8 +289,6 @@ class Viewport {
       this.dom.gameStage.innerHTML = "";
       this.dom.gameStage.hidden = true;
     }
-    this.runtimeCanvas = null;
-
     if (this.dom.editHud) this.dom.editHud.hidden = false;
     if (this.editCanvas) {
       this.editCanvas.hidden = false;
@@ -314,33 +339,30 @@ class Viewport {
 
   _resolveEngineConstructor(is2D) {
     const primaryNS = is2D ? globalThis.GameLib2D : globalThis.GameLib3D;
-    return primaryNS.GameLib;
+    return primaryNS?.GameLib || null;
   }
 
-  _instantiateEngine(EngineCtor, canvas, engineOptions) {
-    let instance = null;
-    try {
-      instance = new EngineCtor(canvas, engineOptions);
-    } catch (firstErr) {
-      try {
-        instance = new EngineCtor({ canvas, ...engineOptions });
-      } catch {
-        throw firstErr;
+  _instantiateEngine(EngineCtor, canvas, engineOptions, is2D) {
+    if (is2D) {
+      const renderCanvas = document.createElement("canvas");
+      renderCanvas.width = engineOptions.width;
+      renderCanvas.height = engineOptions.height;
+      const renderCtx = EngineCtor.getContext(renderCanvas);
+      const viewportCtx = EngineCtor.getContext(canvas);
+      if (!renderCtx || !viewportCtx) {
+        throw new Error("Unable to create the 2D engine canvas contexts.");
       }
+      return new EngineCtor(renderCanvas, renderCtx, canvas, viewportCtx, engineOptions);
     }
 
-    // If positional (canvas, options) didn't attach canvas/context, retry with ({ canvas, ...options })
-    if (instance && !instance.canvas && !instance.gl && !instance.ctx && !instance.context) {
-      try {
-        const alt = new EngineCtor({ canvas, ...engineOptions });
-        if (alt && (alt.canvas || alt.gl || alt.ctx || alt.context)) {
-          instance = alt;
-        }
-      } catch {
-        // Keep initial instance
-      }
+    let gl = EngineCtor.getContext(canvas, engineOptions.webGL2 !== false);
+    let webGL2 = engineOptions.webGL2 !== false;
+    if (!gl && webGL2) {
+      gl = EngineCtor.getContext(canvas, false);
+      webGL2 = false;
     }
-    return instance;
+    if (!gl) throw new Error("Unable to create a WebGL context.");
+    return new EngineCtor(canvas, gl, { ...engineOptions, webGL2 });
   }
 
   async _bootGameLibRuntime(canvas) {
@@ -355,15 +377,30 @@ class Viewport {
 
     if (EngineCtor) {
       try {
-        game = this._instantiateEngine(EngineCtor, canvas, {
+        const engineOptions = {
           canvas,
           width: canvas.width,
           height: canvas.height,
           project: this.project.toJSON(),
           scene: runtimeScene,
           config: this.project.config
-        });
-        await game.init?.();
+        };
+        const canReuseEngine =
+          this._nativeEngine &&
+          this.gameInstance &&
+          this._nativeEngineType === this.project.engineType;
+        game = canReuseEngine
+          ? this.gameInstance
+          : this._instantiateEngine(EngineCtor, canvas, engineOptions, is2D);
+        if (!canReuseEngine) {
+          this._nativeEngine = true;
+          this._nativeEngineType = this.project.engineType;
+        } else {
+          this._resetNativeEngine(game, is2D);
+        }
+        game.setActive?.(true);
+        game.setRendering?.(true);
+        game.inputManager?.setActive?.(true);
         this.gameInstance = game;
         this.usingFallbackRenderer = false;
       } catch (err) {
@@ -384,12 +421,8 @@ class Viewport {
 
     if (game) {
       // Ensure standard engine hooks exist on the real engine instance
-      if (typeof game.stopLoading !== "function") {
-        game.stopLoading = () => game.loader?.stopLoading?.();
-      }
-      if (typeof game.startLoading !== "function") {
-        game.startLoading = () => game.loader?.startLoading?.();
-      }
+      if (typeof game.stopLoading !== "function") game.stopLoading = () => {};
+      if (typeof game.startLoading !== "function") game.startLoading = () => {};
 
       // Bridge per-frame tick/update registration onto the real engine
       const registerTick = (fn) => {
@@ -429,12 +462,22 @@ class Viewport {
     }
 
     globalThis.game = game;
+    if (this.gameInstance) game.setScene?.("init");
 
-    const gl =
-      game?.gl ||
-      game?.context ||
-      game?.renderer?.gl ||
-      (!is2D ? canvas.getContext("webgl2") || canvas.getContext("webgl") : null);
+    const gl = is2D
+      ? null
+      : game?.webgl || game?.gl || game?.context || game?.renderer?.gl;
+    let audioManager = globalThis.GameLibCore?.AudioManager?._instance || null;
+    if (
+      !audioManager &&
+      this._compiledScripts.some((script) => /\baudioManager\b/.test(script.code))
+    ) {
+      try {
+        audioManager = new globalThis.GameLibCore.AudioManager();
+      } catch (err) {
+        this.onLog?.(`Audio manager initialization failed: ${err.message}`, "error");
+      }
+    }
 
     // Execute user logic graphs & scripts against the real game engine instance
     for (const script of this._compiledScripts) {
@@ -460,6 +503,9 @@ class Viewport {
           "canvas",
           "scene",
           "input",
+          "inputManager",
+          "fullscreenManager",
+          "audioManager",
           "__telemetry",
           `"use strict";\n${script.code}\nreturn { onTick: typeof onTick === "function" ? onTick : (typeof onUpdate === "function" ? onUpdate : null) };`
         );
@@ -470,6 +516,9 @@ class Viewport {
           canvas,
           runtimeScene,
           this._inputState,
+          game?.inputManager,
+          game?.fullscreenManager,
+          audioManager,
           emitTelemetry
         );
         if (typeof exportsObj?.onTick === "function") {
@@ -481,9 +530,27 @@ class Viewport {
     }
 
     if (this.gameInstance) {
-      this.gameInstance.start?.();
-      this.gameInstance.run?.();
+      this.gameInstance.setActive?.(true);
+      this.gameInstance.setRendering?.(true);
+      this.gameInstance.inputManager?.setActive?.(true);
     }
+  }
+
+  _resetNativeEngine(game, is2D) {
+    game.setScene?.("loading");
+    if (is2D) {
+      if (Array.isArray(game._sprites)) game._sprites.length = 0;
+      if (Array.isArray(game._renderables)) game._renderables.length = 0;
+    } else {
+      if (Array.isArray(game._objects)) game._objects.length = 0;
+      const uiObjects = game.getUIObjects?.() || [];
+      for (const object of uiObjects) game.removeUIObject?.(object.id);
+    }
+    if (Array.isArray(game.physics?.bodies)) game.physics.bodies.length = 0;
+    game._hooks = {};
+    game.inputManager?.clearKeys?.();
+    game.inputManager?._keyBinds && (game.inputManager._keyBinds = {});
+    game.inputManager?._keyBindCallbacks && (game.inputManager._keyBindCallbacks = {});
   }
 
   _hydrate3DScene(game, runtimeScene, hydratedById, hydratedByName) {
@@ -504,9 +571,8 @@ class Viewport {
     if (typeof GL3D.Camera === "function" && !game.camera && !game.activeCamera) {
       try {
         const cam = new GL3D.Camera(game, 60, 0.1, 1000);
-        cam.transform?.Position?.set?.(0, 6, 12);
-        cam.position?.set?.(0, 6, 12);
-        cam.lookAt?.(0, 0, 0);
+        const cameraPosition = this.project.config.engine?.mode3d?.cameraPosition || { x: 0, y: 6, z: 12 };
+        cam.transform?.translate?.(cameraPosition.x, cameraPosition.y, cameraPosition.z);
         game.setCamera?.(cam);
       } catch {
         // Ignore if engine creates its own camera on start()
@@ -589,13 +655,14 @@ class Viewport {
           const rot = obj.transform?.rotation || { x: 0, y: 0, z: 0 };
           const scl = obj.transform?.scale || { x: 1, y: 1, z: 1 };
 
-          mesh.transform?.Position?.set?.(pos.x || 0, pos.y || 0, pos.z || 0);
-          mesh.transform?.Rotation?.set?.(
-            (rot.x || 0) * deg2rad,
-            (rot.y || 0) * deg2rad,
-            (rot.z || 0) * deg2rad
-          );
-          mesh.transform?.Scale?.set?.(scl.x ?? 1, scl.y ?? 1, scl.z ?? 1);
+          mesh.transform?.position && Object.assign(mesh.transform.position, pos);
+          mesh.transform?.rotation &&
+            Object.assign(mesh.transform.rotation, {
+              x: (rot.x || 0) * deg2rad,
+              y: (rot.y || 0) * deg2rad,
+              z: (rot.z || 0) * deg2rad
+            });
+          mesh.transform?.scale && Object.assign(mesh.transform.scale, scl);
 
           if (obj.physics?.enabled && GL3D.Physics?.RigidBody) {
             const rb = new GL3D.Physics.RigidBody(mesh, {
@@ -606,7 +673,7 @@ class Viewport {
               friction: Number(obj.physics.friction ?? 0.5)
             });
             mesh.rigidBody = rb;
-            game.addRigidBody?.(rb);
+            game.physics?.addBody?.(rb);
           }
 
           game.addObject?.(mesh);
@@ -651,7 +718,7 @@ class Viewport {
 
     const bgHex = this.project.config.viewport?.backgroundColor || "#f8fafc";
     if (typeof game.setClearColor === "function") {
-      game.setClearColor(this._hexToRgba(bgHex));
+      game.setClearColor(bgHex);
     }
 
     for (const obj of runtimeScene.objects || []) {
@@ -662,12 +729,13 @@ class Viewport {
         const x = obj.transform?.position?.x || 0;
         const y = obj.transform?.position?.y || 0;
 
-        let sprite = null;
-        if (typeof GL2D.Sprite === "function") {
-          sprite = new GL2D.Sprite(game, x, y, w, h, obj.appearance?.color || "#2563eb");
-        }
+        const sprite = new GL2D.Sprite(
+          new GL2D.Coord(x, y),
+          new GL2D.Size(w, h),
+          "init"
+        );
+        sprite.fillColor = obj.appearance?.color || "#2563eb";
         if (sprite) {
-          game.addObject?.(sprite);
           hydratedById.set(obj.id, sprite);
           hydratedByName.set(obj.name, sprite);
         }
@@ -714,9 +782,7 @@ class Viewport {
   _startLoop() {
     this._lastTime = performance.now();
     // Check if native engine runs its own RAF loop via start()/run()
-    const engineSelfDriven =
-      Boolean(this.gameInstance) &&
-      (typeof this.gameInstance.start === "function" || typeof this.gameInstance.run === "function");
+    const engineSelfDriven = this._nativeEngine;
 
     const step = (now) => {
       if (!this.isPlaying || this.isPaused) return;
