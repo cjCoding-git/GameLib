@@ -314,34 +314,7 @@ class Viewport {
 
   _resolveEngineConstructor(is2D) {
     const primaryNS = is2D ? globalThis.GameLib2D : globalThis.GameLib3D;
-    const sharedNS = globalThis.GameLib;
-
-    const candidates = is2D
-      ? [
-          primaryNS,
-          primaryNS?.Game2D,
-          primaryNS?.Game,
-          primaryNS?.Engine,
-          primaryNS?.Core,
-          sharedNS?.Game2D,
-          sharedNS?.Engine,
-          sharedNS?.Game
-        ]
-      : [
-          primaryNS,
-          primaryNS?.Game3D,
-          primaryNS?.Game,
-          primaryNS?.Engine,
-          primaryNS?.Core,
-          sharedNS?.Game3D,
-          sharedNS?.Engine,
-          sharedNS?.Game
-        ];
-
-    for (const candidate of candidates) {
-      if (typeof candidate === "function") return candidate;
-    }
-    return null;
+    return primaryNS.GameLib;
   }
 
   _instantiateEngine(EngineCtor, canvas, engineOptions) {
