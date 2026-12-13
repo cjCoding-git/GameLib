@@ -96,6 +96,17 @@ class Viewport {
         </div>
 
         <canvas class="glb-vp-canvas" data-ref="editCanvas"></canvas>
+        <aside class="glb-vp-playtest-sidebar" data-ref="playtestInfo" aria-label="Playtest information" hidden>
+          <div class="glb-vp-playtest-heading">Playtest</div>
+          <div class="glb-vp-playtest-row">
+            <span>Scene</span>
+            <strong data-ref="playtestScene"></strong>
+          </div>
+          <div class="glb-vp-playtest-row">
+            <span>Engine</span>
+            <strong data-ref="playtestEngine"></strong>
+          </div>
+        </aside>
         <div class="glb-vp-game-stage" data-ref="gameStage" hidden></div>
       </div>
     `;
@@ -215,6 +226,10 @@ class Viewport {
     this.editCanvas.hidden = true;
     this.dom.gameStage.hidden = false;
     this.dom.gameStage.innerHTML = "";
+    const activeScene = this.project.getActiveScene();
+    this.dom.playtestScene.textContent = activeScene?.name || "Untitled Scene";
+    this.dom.playtestEngine.textContent = this.project.engineType.toUpperCase();
+    this.dom.playtestInfo.hidden = false;
 
     const vpCfg = this.project.config.viewport || {};
     const is2D = this.project.engineType === "2d";
@@ -289,6 +304,7 @@ class Viewport {
       this.dom.gameStage.innerHTML = "";
       this.dom.gameStage.hidden = true;
     }
+    if (this.dom.playtestInfo) this.dom.playtestInfo.hidden = true;
     if (this.dom.editHud) this.dom.editHud.hidden = false;
     if (this.editCanvas) {
       this.editCanvas.hidden = false;
@@ -595,25 +611,30 @@ class Viewport {
 
         try {
           let lightObj = null;
+          const getPosition = (defaultY) => {
+            const position = {
+              x: pos.x ?? 0,
+              y: pos.y ?? defaultY,
+              z: pos.z ?? 0
+            };
+            return GL3D.Position
+              ? new GL3D.Position(position.x, position.y, position.z)
+              : position;
+          };
+          const lightOptions = {
+            color: rgba,
+            intensity,
+            range: Number(lt.range ?? 18)
+          };
           if (lt.lightType === "ambient" && GL3D.Lighting?.AmbientLight) {
-            lightObj = new GL3D.Lighting.AmbientLight(game, sceneKey, { color: rgba, intensity });
+            lightObj = new GL3D.Lighting.AmbientLight(game, sceneKey, getPosition(0), lightOptions);
           } else if (lt.lightType === "directional" && GL3D.Lighting?.DirectionalLight) {
-            const position = GL3D.Position
-              ? new GL3D.Position(pos.x || 0, pos.y || 10, pos.z || 0)
-              : { x: pos.x || 0, y: pos.y || 10, z: pos.z || 0 };
-            lightObj = new GL3D.Lighting.DirectionalLight(game, sceneKey, position, {
-              color: rgba,
-              intensity,
+            lightObj = new GL3D.Lighting.DirectionalLight(game, sceneKey, getPosition(10), {
+              ...lightOptions,
               direction: { x: -0.5, y: -1, z: -0.3 }
             });
           } else if (GL3D.Lighting?.PointLight) {
-            const position = GL3D.Position
-              ? new GL3D.Position(pos.x || 0, pos.y || 3, pos.z || 0)
-              : { x: pos.x || 0, y: pos.y || 3, z: pos.z || 0 };
-            lightObj = new GL3D.Lighting.PointLight(game, sceneKey, position, {
-              color: rgba,
-              intensity
-            });
+            lightObj = new GL3D.Lighting.PointLight(game, sceneKey, getPosition(3), lightOptions);
           }
 
           if (lightObj) {
@@ -689,8 +710,11 @@ class Viewport {
     if (!hasLight && GL3D.Lighting) {
       try {
         if (GL3D.Lighting.AmbientLight) {
+          const ambientPosition = GL3D.Position
+            ? new GL3D.Position(0, 0, 0)
+            : { x: 0, y: 0, z: 0 };
           game.addObject?.(
-            new GL3D.Lighting.AmbientLight(game, sceneKey, {
+            new GL3D.Lighting.AmbientLight(game, sceneKey, ambientPosition, {
               color: [1, 1, 1, 1],
               intensity: 0.45
             })
@@ -1245,6 +1269,54 @@ Viewport.STYLES = `
   background: #000000;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   outline: none;
+}
+
+.glb-vp-playtest-sidebar {
+  position: absolute;
+  top: 52px;
+  right: 12px;
+  z-index: 3;
+  width: 184px;
+  padding: 10px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 9px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #e2e8f0;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.glb-vp-playtest-heading {
+  margin-bottom: 8px;
+  color: #93c5fd;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.glb-vp-playtest-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.glb-vp-playtest-row + .glb-vp-playtest-row {
+  margin-top: 5px;
+}
+
+.glb-vp-playtest-row span {
+  color: #94a3b8;
+}
+
+.glb-vp-playtest-row strong {
+  overflow: hidden;
+  color: #f8fafc;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .glb-vp-hud-top {

@@ -99,6 +99,7 @@ class EditorPage {
         this.render();
       },
       onAddObject: (kindOrPrimitive) => this._handleAddObject(kindOrPrimitive),
+      onAddLight: (lightType) => this._handleAddLight(lightType),
       onDeleteObject: (objectId) => this._handleDeleteObject(objectId),
       onToggleObjectVisibility: (objectId) => this._handleToggleVisibility(objectId),
       onCreateResource: (kind) => this._handleCreateResource(kind),
@@ -402,6 +403,50 @@ class EditorPage {
     this.viewportInstance?.addObject?.(newObj);
     this._markDirty();
     this.consoleDrawer.log(`Added "${newObj.name}" (${newObj.primitive || newObj.type}) to ${scene.name}.`);
+  }
+
+  _handleAddLight(lightType = "point") {
+    const scene = this.project?.getActiveScene();
+    if (!scene) return;
+
+    const supportedTypes = ["directional", "point", "spot", "ambient"];
+    const type = supportedTypes.includes(lightType) ? lightType : "point";
+    const names = {
+      directional: "Directional Light",
+      point: "Point Light",
+      spot: "Spot Light",
+      ambient: "Ambient Light"
+    };
+    const count = scene.objects.length + 1;
+    const position = type === "ambient" ? { x: 0, y: 0, z: 0 } : { x: 0, y: 3, z: 0 };
+    const light = {
+      id: `obj_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      name: `${names[type]} ${count}`,
+      type: "light",
+      visible: true,
+      transform: {
+        position,
+        rotation: { x: 0, y: 0, z: 0 },
+        scale: { x: 1, y: 1, z: 1 }
+      },
+      light: {
+        lightType: type,
+        color: "#fffbeb",
+        intensity: 1.5,
+        range: 18,
+        spotAngle: 45,
+        castShadows: true
+      },
+      scriptIds: [],
+      codeBlockIds: []
+    };
+
+    scene.objects.push(light);
+    this.selectedObjectId = light.id;
+    this.selectedNode = null;
+    this.viewportInstance?.addObject?.(light);
+    this._markDirty();
+    this.consoleDrawer.log(`Added "${light.name}" to ${scene.name}.`);
   }
 
   _handleDeleteObject(objectId) {
