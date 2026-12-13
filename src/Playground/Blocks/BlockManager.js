@@ -57,6 +57,7 @@ class BlockManager {
     this.dragInfo = null;
     this.wireDrag = null;
     this.paletteDragTypeId = null;
+    this.collapsedCategories = new Set();
     this.toastTimer = null;
 
     this._boundWindowMouseMove = this._onWindowMouseMove.bind(this);
@@ -536,7 +537,7 @@ class BlockManager {
     ].filter((it) => !query || it.title.toLowerCase().includes(query) || it.badge.includes(query));
 
     if (structuralItems.length > 0) {
-      this._appendPaletteGroup(listEl, "Containers & Routing", structuralItems);
+      this._appendPaletteGroup(listEl, "Containers & Routing", structuralItems, Boolean(query));
     }
 
     // Dynamic blocks supplied by the active editor
@@ -563,19 +564,45 @@ class BlockManager {
       listEl.appendChild(empty);
     } else {
       grouped.forEach((items, categoryName) => {
-        this._appendPaletteGroup(listEl, categoryName, items);
+        this._appendPaletteGroup(listEl, categoryName, items, Boolean(query));
       });
     }
   }
 
-  _appendPaletteGroup(listEl, groupLabel, items) {
+  _appendPaletteGroup(listEl, groupLabel, items, forceExpand = false) {
+    const isCollapsed = !forceExpand && this.collapsedCategories.has(groupLabel);
     const grpEl = document.createElement("div");
-    grpEl.className = "glb-palette-group";
+    grpEl.className = "glb-palette-group" + (isCollapsed ? " is-collapsed" : "");
 
-    const lbl = document.createElement("div");
+    const lbl = document.createElement("button");
+    lbl.type = "button";
     lbl.className = "glb-palette-group-label";
-    lbl.textContent = groupLabel;
+    lbl.setAttribute("aria-expanded", String(!isCollapsed));
+
+    const titleWrap = document.createElement("span");
+    titleWrap.className = "glb-palette-group-title";
+    const chevron = document.createElement("span");
+    chevron.className = "glb-palette-chevron";
+    chevron.textContent = isCollapsed ? "▸" : "▾";
+    titleWrap.append(chevron, document.createTextNode(groupLabel));
+
+    const countTag = document.createElement("span");
+    countTag.className = "glb-palette-group-count";
+    countTag.textContent = String(items.length);
+
+    lbl.append(titleWrap, countTag);
+    lbl.addEventListener("click", () => {
+      if (this.collapsedCategories.has(groupLabel)) {
+        this.collapsedCategories.delete(groupLabel);
+      } else {
+        this.collapsedCategories.add(groupLabel);
+      }
+      this._renderPalette();
+    });
     grpEl.appendChild(lbl);
+
+    const itemsWrap = document.createElement("div");
+    itemsWrap.className = "glb-palette-group-items";
 
     items.forEach((item) => {
       const card = document.createElement("div");
@@ -614,9 +641,10 @@ class BlockManager {
         });
       }
 
-      grpEl.appendChild(card);
+      itemsWrap.appendChild(card);
     });
 
+    grpEl.appendChild(itemsWrap);
     listEl.appendChild(grpEl);
   }
 
@@ -2413,12 +2441,54 @@ BlockManager.STYLES = `
 }
 
 .glb-palette-group-label {
+  width: 100%;
+  padding: 3px 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  font-family: inherit;
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: #64748b;
-  padding-left: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.glb-palette-group-label:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.glb-palette-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.glb-palette-chevron {
+  width: 10px;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.glb-palette-group-count {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.glb-palette-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.glb-palette-group.is-collapsed .glb-palette-group-items {
+  display: none;
 }
 
 .glb-palette-empty {
