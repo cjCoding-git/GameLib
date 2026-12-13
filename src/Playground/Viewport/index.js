@@ -1,4 +1,4 @@
-import { BlockTypes } from "../Blocks/BlockTypes/index.js";
+import { BlockTypes } from "../Blocks/BlockTypes.js";
 import { GraphCompiler } from "../Blocks/GraphCompiler.js";
 
 const ICONS = {
@@ -40,17 +40,32 @@ class Viewport {
     this.pointerState = null;
     this._screenHitBoxes = [];
 
-    // Active GameLib runtime instance & canvas
     this.runtimeCanvas = null;
     this.gameInstance = null;
+    this.gameRuntime = null;
     this._rafId = null;
     this._lastTime = 0;
+    this._elapsedTime = 0;
     this._compiledScripts = [];
     this._telemetryLastSent = new Map();
+    this._inputState = {
+      keysDown: new Set(),
+      keysPressed: new Set(),
+      mouse: { x: 0, y: 0, down: false }
+    };
 
     this._boundResize = this.resize.bind(this);
     this._boundWindowMouseMove = this._onWindowMouseMove.bind(this);
     this._boundWindowMouseUp = this._onWindowMouseUp.bind(this);
+    this._boundKeyDown = (e) => {
+      if (!this._inputState.keysDown.has(e.code)) {
+        this._inputState.keysPressed.add(e.code);
+      }
+      this._inputState.keysDown.add(e.code);
+    };
+    this._boundKeyUp = (e) => {
+      this._inputState.keysDown.delete(e.code);
+    };
   }
 
   async mount(container) {
@@ -61,7 +76,6 @@ class Viewport {
 
     container.innerHTML = `
       <div class="glb-vp-root">
-        <!-- Edit-mode HUD (automatically hidden while game is playing) -->
         <div class="glb-vp-hud-top" data-ref="editHud">
           <div class="glb-vp-pill" data-ref="modeBadge">Scene Preview</div>
           <div class="glb-vp-hud-actions">
@@ -77,8 +91,6 @@ class Viewport {
         </div>
 
         <canvas class="glb-vp-canvas" data-ref="editCanvas"></canvas>
-
-        <!-- Clean Game Runtime Host (shown during Play / Pause) -->
         <div class="glb-vp-game-stage" data-ref="gameStage" hidden></div>
       </div>
     `;
@@ -104,6 +116,8 @@ class Viewport {
     window.removeEventListener("resize", this._boundResize);
     window.removeEventListener("mousemove", this._boundWindowMouseMove);
     window.removeEventListener("mouseup", this._boundWindowMouseUp);
+    window.removeEventListener("keydown", this._boundKeyDown);
+    window.removeEventListener("keyup", this._boundKeyUp);
 
     if (this.container) {
       this.container.innerHTML = "";
@@ -137,10 +151,6 @@ class Viewport {
     }
   }
 
-  /* =========================================================================
-   * Scene Sync (Edit Mode)
-   * ========================================================================= */
-
   loadScene(scene) {
     this.selectedObjectId = scene?.objects?.[0]?.id || null;
     if (!this.isPlaying) this.renderEditPreview();
@@ -172,7 +182,7 @@ class Viewport {
   }
 
   /* =========================================================================
-   * Play / Pause / Stop — Hands Canvas Directly to GameLib
+   * Play / Pause / Stop
    * ========================================================================= */
 
   async play() {
@@ -188,8 +198,8 @@ class Viewport {
     this.stop();
     this.isPlaying = true;
     this.isPaused = false;
+    this._elapsedTime = 0;
 
-    // Hide edit HUD & edit preview, reveal clean game viewport canvas
     this.dom.editHud.hidden = true;
     this.editCanvas.hidden = true;
     this.dom.gameStage.hidden = false;
@@ -223,12 +233,16 @@ class Viewport {
     this.isPlaying = false;
     this.isPaused = false;
     this._compiledScripts = [];
+    this._inputState.keysDown.clear();
+    this._inputState.keysPressed.clear();
 
     if (this.gameInstance) {
       this.gameInstance.stop?.();
       this.gameInstance.destroy?.();
       this.gameInstance = null;
     }
+    this.gameRuntime = null;
+    delete globalThis.game;
 
     if (this.dom.gameStage) {
       this.dom.gameStage.innerHTML = "";
@@ -262,7 +276,8 @@ class Viewport {
             id: ws.id,
             name: ws.name,
             targetObjectId: ws.targetObjectId || null,
-            code: res.code
+            code: res.code,
+            tickFn: null
           });
         }
       } catch (err) {
@@ -276,7 +291,8 @@ class Viewport {
           id: sc.id,
           name: sc.name,
           targetObjectId: sc.targetObjectId || null,
-          code: sc.source
+          code: sc.source,
+          tickFn: null
         });
       }
     }
@@ -284,40 +300,96 @@ class Viewport {
 
   async _bootGameLibRuntime(canvas) {
     const is2D = this.project.engineType === "2d";
-    const scene = this.project.getActiveScene();
-    const EngineNS = is2D ? globalThis.GameLib2D : globalThis.GameLib3D;
+    const rawScene = this.project.getActiveScene();
+    const runtimeScene = structuredClone(rawScene);
 
-    // Instantiate GameLib engine on the runtime canvas if exposed by GameLib.min.js
-    if (EngineNS) {
-      const EngineCtor = EngineNS.Engine || EngineNS.Game || EngineNS.Renderer || EngineNS.Scene;
+    // Initialize runtime physics state from configured initialVelocity
+    for (const obj of runtimeScene.objects || []) {
+      const iv = obj.physics?.initialVelocity || { x: 0, y: 0, z: 0 };
+      obj._vel = { x: Number(iv.x) || 0, y: Number(iv.y) || 0, z: Number(iv.z) || 0 };
+    }
+
+    // Resolve native GameLib namespace if available
+    const GL = globalThis.GameLib || (is2D ? globalThis.GameLib2D : globalThis.GameLib3D) || null;
+    if (GL) {
+      const EngineCtor = GL.Engine || GL.Game || GL.Game2D || GL.Game3D || GL.Renderer || GL.Scene;
       if (typeof EngineCtor === "function") {
         try {
           this.gameInstance = new EngineCtor({
             canvas,
             project: this.project.toJSON(),
-            scene,
+            scene: runtimeScene,
             config: this.project.config
           });
           await this.gameInstance.init?.();
           this.gameInstance.start?.();
         } catch (err) {
-          this.onLog?.(`GameLib runtime init error: ${err.message}`, "error");
+          this.onLog?.(`GameLib init notice: ${err.message}`, "warn");
         }
       }
     }
 
-    // Bind compiled visual blocks & JS scripts to the game context
-    const ctx = canvas.getContext(is2D ? "2d" : "webgl2") || canvas.getContext("webgl") || canvas.getContext("2d");
-    this._runtimeContext = {
+    // Unified, non-null game runtime facade (prevents null.stopLoading() and exposes tick hooks)
+    const listeners = new Map();
+    const native = this.gameInstance;
+    const gameRuntime = {
+      native,
       canvas,
-      ctx,
-      engine: this.gameInstance,
-      project: this.project,
-      scene: structuredClone(scene),
+      scene: runtimeScene,
+      objects: runtimeScene.objects,
+      input: this._inputState,
+      isLoading: false,
+      dt: 0,
+      time: 0,
+      stopLoading: () => {
+        gameRuntime.isLoading = false;
+        native?.stopLoading?.();
+        native?.loader?.stopLoading?.();
+        GL?.stopLoading?.();
+      },
+      startLoading: () => {
+        gameRuntime.isLoading = true;
+        native?.startLoading?.();
+        native?.loader?.startLoading?.();
+      },
+      on: (eventName, handler) => {
+        if (typeof handler !== "function") return;
+        if (!listeners.has(eventName)) listeners.set(eventName, []);
+        listeners.get(eventName).push(handler);
+      },
+      onUpdate: (handler) => gameRuntime.on("tick", handler),
+      onTick: (handler) => gameRuntime.on("tick", handler),
+      off: (eventName, handler) => {
+        const arr = listeners.get(eventName);
+        if (!arr) return;
+        listeners.set(
+          eventName,
+          arr.filter((fn) => fn !== handler)
+        );
+      },
+      emit: (eventName, ...args) => {
+        for (const fn of listeners.get(eventName) || []) {
+          fn(...args);
+        }
+      },
+      getObject: (idOrName) =>
+        runtimeScene.objects.find((o) => o.id === idOrName || o.name === idOrName) || null,
       log: (msg) => this.onLog?.(String(msg), "info")
     };
 
+    runtimeScene.game = gameRuntime;
+    runtimeScene.stopLoading = gameRuntime.stopLoading;
+    this.gameRuntime = gameRuntime;
+    globalThis.game = gameRuntime;
+
+    const ctx = canvas.getContext("2d");
+    this._runtimeCtx = ctx;
+
     for (const script of this._compiledScripts) {
+      const targetObj = script.targetObjectId
+        ? runtimeScene.objects.find((o) => o.id === script.targetObjectId) || null
+        : null;
+
       const emitTelemetry = (nodeId, pinId, val) => {
         const key = `${script.id}:${nodeId}:${pinId}`;
         const now = performance.now();
@@ -327,63 +399,152 @@ class Viewport {
       };
 
       try {
-        const fn = new Function(
+        // Wrap compiled code so optional `onTick` / `onUpdate` functions are captured cleanly
+        const factory = new Function(
           "game",
+          "self",
           "canvas",
           "ctx",
           "scene",
+          "input",
           "__telemetry",
-          `"use strict";\n${script.code}`
+          `"use strict";\n${script.code}\nreturn { onTick: typeof onTick === "function" ? onTick : (typeof onUpdate === "function" ? onUpdate : null) };`
         );
-        script.fn = fn;
-        fn(this.gameInstance, canvas, ctx, this._runtimeContext.scene, emitTelemetry);
+        const exportsObj = factory(
+          gameRuntime,
+          targetObj,
+          canvas,
+          ctx,
+          runtimeScene,
+          this._inputState,
+          emitTelemetry
+        );
+        if (typeof exportsObj?.onTick === "function") {
+          script.tickFn = exportsObj.onTick;
+        }
       } catch (err) {
         this.onLog?.(`Runtime error in "${script.name}": ${err.message}`, "error");
       }
     }
+
+    gameRuntime.emit("start", gameRuntime);
   }
 
   _startLoop() {
     this._lastTime = performance.now();
     const step = (now) => {
       if (!this.isPlaying || this.isPaused) return;
-      const dt = Math.min(0.05, (now - this._lastTime) / 1000);
+      const dt = Math.min(0.05, Math.max(0.001, (now - this._lastTime) / 1000));
       this._lastTime = now;
+      this._elapsedTime += dt;
 
-      if (this.gameInstance?.update) {
-        this.gameInstance.update(dt);
+      if (this.gameRuntime) {
+        this.gameRuntime.dt = dt;
+        this.gameRuntime.time = this._elapsedTime;
       }
+
+      // 1. Step physics simulation using configured per-object & world physics properties
+      this._stepRuntimePhysics(dt);
+
+      // 2. Run per-tick logic graph callbacks & script onTick hooks
+      try {
+        this.gameRuntime?.emit("tick", dt, this._elapsedTime);
+        for (const script of this._compiledScripts) {
+          if (script.tickFn) {
+            script.tickFn(dt, this._elapsedTime, this.gameRuntime);
+          }
+        }
+      } catch (err) {
+        this.onLog?.(`Tick runtime error: ${err.message}`, "error");
+        this.pause();
+        return;
+      }
+
+      // 3. Render frame (delegate to native GameLib if it renders, else render runtime scene)
+      if (this.gameInstance?.update) this.gameInstance.update(dt);
       if (this.gameInstance?.render) {
         this.gameInstance.render();
+      } else if (this.runtimeCanvas && this._runtimeCtx && this.gameRuntime) {
+        this._renderSceneToCanvas(
+          this._runtimeCtx,
+          this.runtimeCanvas.width,
+          this.runtimeCanvas.height,
+          this.gameRuntime.scene,
+          false
+        );
       }
 
+      this._inputState.keysPressed.clear();
       this._rafId = requestAnimationFrame(step);
     };
+
     cancelAnimationFrame(this._rafId);
     this._rafId = requestAnimationFrame(step);
   }
 
+  _stepRuntimePhysics(dt) {
+    if (!this.project?.config?.physics?.enabled || !this.gameRuntime?.scene) return;
+    const is2D = this.project.engineType === "2d";
+    const physCfg = this.project.config.physics;
+    const grav = physCfg.gravity || { x: 0, y: is2D ? 9.81 : -9.81, z: 0 };
+
+    for (const obj of this.gameRuntime.scene.objects || []) {
+      const p = obj.physics;
+      if (!p?.enabled || p.bodyType !== "dynamic") continue;
+      if (!obj._vel) obj._vel = { x: 0, y: 0, z: 0 };
+
+      const gScale = Number(p.gravityScale ?? 1);
+      const damp = Math.max(0, 1 - (Number(p.linearDamping ?? 0.05) * dt));
+      const rest = Math.min(1, Math.max(0, Number(p.restitution ?? 0.2)));
+
+      obj._vel.x = (obj._vel.x + (grav.x || 0) * gScale * dt * (is2D ? 30 : 1)) * damp;
+      obj._vel.y = (obj._vel.y + (grav.y || 0) * gScale * dt * (is2D ? 30 : 1)) * damp;
+      obj.transform.position.x += obj._vel.x * dt;
+      obj.transform.position.y += obj._vel.y * dt;
+
+      if (!is2D) {
+        obj._vel.z = (obj._vel.z + (grav.z || 0) * gScale * dt) * damp;
+        obj.transform.position.z += obj._vel.z * dt;
+
+        // Ground plane bounce/friction at y = 0.5
+        if (!p.isTrigger && obj.transform.position.y < 0.5 && obj._vel.y < 0) {
+          obj.transform.position.y = 0.5;
+          obj._vel.y = -obj._vel.y * rest;
+          const fric = Math.max(0, 1 - Number(p.friction ?? 0.5) * 0.2);
+          obj._vel.x *= fric;
+          obj._vel.z *= fric;
+        }
+      }
+    }
+  }
+
   /* =========================================================================
-   * Edit-Mode Scene Preview Canvas
+   * Scene Canvas Renderer (Edit Preview + Runtime Fallback)
    * ========================================================================= */
 
   renderEditPreview() {
     if (!this.editCanvas || !this.editCtx || !this.project) return;
-    const width = this.editCanvas.width;
-    const height = this.editCanvas.height;
-    const ctx = this.editCtx;
     const scene = this.project.getActiveScene();
+    this._renderSceneToCanvas(
+      this.editCtx,
+      this.editCanvas.width,
+      this.editCanvas.height,
+      scene,
+      true
+    );
+  }
 
+  _renderSceneToCanvas(ctx, width, height, scene, isEditMode) {
     ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = this.project.config.viewport?.backgroundColor || "#f8fafc";
     ctx.fillRect(0, 0, width, height);
 
-    const { x: camX, y: camY, zoom } = this.cam2D;
+    const { x: camX, y: camY, zoom } = isEditMode ? this.cam2D : { x: 0, y: 0, zoom: 1 };
     ctx.save();
     ctx.translate(width / 2 - camX * zoom, height / 2 - camY * zoom);
     ctx.scale(zoom, zoom);
 
-    if (this.showGrid) {
+    if (isEditMode && this.showGrid) {
       const step = 32;
       const halfW = width / (2 * zoom) + step;
       const halfH = height / (2 * zoom) + step;
@@ -406,35 +567,121 @@ class Viewport {
       ctx.stroke();
     }
 
-    this._screenHitBoxes = [];
+    if (isEditMode) this._screenHitBoxes = [];
     const is2D = this.project.engineType === "2d";
+    const objects = scene?.objects || [];
 
-    for (const obj of scene?.objects || []) {
+    // Apply ambient/point light glow pass
+    for (const obj of objects) {
+      if (obj.visible === false || obj.type !== "light") continue;
+      const lt = obj.light || {};
+      const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
+      const px = is2D ? pos.x || 0 : (pos.x || 0) * 44;
+      const py = is2D ? pos.y || 0 : (pos.z || 0) * 44 - (pos.y || 0) * 18;
+      const radius = (Number(lt.range) || 18) * 14;
+      const alpha = Math.min(0.45, (Number(lt.intensity) || 1) * 0.14);
+
+      if (lt.lightType === "ambient") {
+        ctx.save();
+        ctx.fillStyle = lt.color || "#fffbeb";
+        ctx.globalAlpha = alpha * 0.5;
+        ctx.fillRect(camX - width / zoom, camY - height / zoom, (width * 2) / zoom, (height * 2) / zoom);
+        ctx.restore();
+      } else {
+        const grad = ctx.createRadialGradient(px, py, 2, px, py, radius);
+        grad.addColorStop(0, lt.color || "#fffbeb");
+        grad.addColorStop(1, "rgba(255, 251, 235, 0)");
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Render scene objects & light gizmos
+    for (const obj of objects) {
       if (obj.visible === false) continue;
       const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
       const scl = obj.transform?.scale || { x: 1, y: 1, z: 1 };
       const px = is2D ? pos.x || 0 : (pos.x || 0) * 44;
       const py = is2D ? pos.y || 0 : (pos.z || 0) * 44 - (pos.y || 0) * 18;
+      const isSelected = isEditMode && obj.id === this.selectedObjectId;
+
+      if (obj.type === "light") {
+        if (isEditMode) {
+          this._drawLightGizmo(ctx, obj, px, py, isSelected, zoom);
+          const sx = width / 2 + (px - camX) * zoom;
+          const sy = height / 2 + (py - camY) * zoom;
+          this._screenHitBoxes.push({
+            id: obj.id,
+            minX: sx - 16 * zoom,
+            maxX: sx + 16 * zoom,
+            minY: sy - 16 * zoom,
+            maxY: sy + 16 * zoom
+          });
+        }
+        continue;
+      }
+
       const w = is2D ? (obj.appearance?.width || 64) * (scl.x ?? 1) : (scl.x || 1) * 44;
       const h = is2D
         ? (obj.appearance?.height || 64) * (scl.y ?? 1)
         : (obj.primitive === "plane" ? scl.y || 1 : scl.z || scl.y || 1) * 44;
-
       const color = obj.appearance?.color || "#2563eb";
-      const isSelected = obj.id === this.selectedObjectId;
       const shape = is2D ? "box" : obj.primitive || "box";
 
       this._drawPreviewShape(ctx, shape, px, py, w, h, color, isSelected, zoom);
 
-      const sx = width / 2 + (px - camX) * zoom;
-      const sy = height / 2 + (py - camY) * zoom;
-      this._screenHitBoxes.push({
-        id: obj.id,
-        minX: sx - (w * zoom) / 2,
-        maxX: sx + (w * zoom) / 2,
-        minY: sy - (h * zoom) / 2,
-        maxY: sy + (h * zoom) / 2
-      });
+      if (isEditMode) {
+        const sx = width / 2 + (px - camX) * zoom;
+        const sy = height / 2 + (py - camY) * zoom;
+        this._screenHitBoxes.push({
+          id: obj.id,
+          minX: sx - (w * zoom) / 2,
+          maxX: sx + (w * zoom) / 2,
+          minY: sy - (h * zoom) / 2,
+          maxY: sy + (h * zoom) / 2
+        });
+      }
+    }
+
+    ctx.restore();
+  }
+
+  _drawLightGizmo(ctx, obj, px, py, isSelected, zoom) {
+    const lt = obj.light || {};
+    const color = lt.color || "#f59e0b";
+    ctx.save();
+
+    if (isSelected && (lt.lightType === "point" || lt.lightType === "spot")) {
+      const rangeR = (Number(lt.range) || 18) * 14;
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
+      ctx.setLineDash([4 / zoom, 4 / zoom]);
+      ctx.lineWidth = 1.2 / zoom;
+      ctx.beginPath();
+      ctx.arc(px, py, rangeR, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.fillStyle = color;
+    ctx.strokeStyle = isSelected ? "#f59e0b" : "#0f172a";
+    ctx.lineWidth = (isSelected ? 2.2 : 1.3) / zoom;
+    ctx.beginPath();
+    ctx.arc(px, py, 8 / zoom, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sun rays around bulb icon
+    for (let i = 0; i < 8; i++) {
+      const ang = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(px + Math.cos(ang) * (11 / zoom), py + Math.sin(ang) * (11 / zoom));
+      ctx.lineTo(px + Math.cos(ang) * (15 / zoom), py + Math.sin(ang) * (15 / zoom));
+      ctx.stroke();
     }
 
     ctx.restore();
@@ -453,8 +700,6 @@ class Viewport {
       ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-
-      // Specular & equator detail so sphere reads clearly as 3D
       ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
       ctx.lineWidth = 1 / zoom;
       ctx.beginPath();
@@ -466,7 +711,6 @@ class Viewport {
       const bodyH = Math.max(4, Math.abs(h) - capRy * 2);
       const topY = py - bodyH / 2;
       const botY = py + bodyH / 2;
-
       ctx.beginPath();
       ctx.ellipse(px, botY, rx, capRy, 0, 0, Math.PI);
       ctx.lineTo(px - rx, topY);
@@ -474,7 +718,6 @@ class Viewport {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-
       ctx.beginPath();
       ctx.ellipse(px, topY, rx, capRy, 0, 0, Math.PI * 2);
       ctx.stroke();
@@ -483,7 +726,6 @@ class Viewport {
       const baseRy = Math.min(Math.abs(h) * 0.2, rx * 0.42);
       const topY = py - Math.abs(h) / 2;
       const botY = py + Math.abs(h) / 2 - baseRy;
-
       ctx.beginPath();
       ctx.moveTo(px, topY);
       ctx.lineTo(px + rx, botY);
@@ -496,7 +738,6 @@ class Viewport {
       const outerRy = Math.abs(h) * 0.36;
       const innerRx = outerRx * 0.44;
       const innerRy = outerRy * 0.44;
-
       ctx.beginPath();
       ctx.ellipse(px, py, outerRx, outerRy, 0, 0, Math.PI * 2);
       ctx.ellipse(px, py, innerRx, innerRy, 0, Math.PI * 2, 0, true);
@@ -504,10 +745,8 @@ class Viewport {
       ctx.stroke();
     } else if (shape === "capsule") {
       const r = Math.min(Math.abs(w), Math.abs(h)) * 0.35;
-      const hw = Math.abs(w) / 2;
-      const hh = Math.abs(h) / 2;
       ctx.beginPath();
-      ctx.roundRect(px - hw, py - hh, Math.abs(w), Math.abs(h), r);
+      ctx.roundRect(px - Math.abs(w) / 2, py - Math.abs(h) / 2, Math.abs(w), Math.abs(h), r);
       ctx.fill();
       ctx.stroke();
     } else if (shape === "plane") {
@@ -516,7 +755,6 @@ class Viewport {
       ctx.globalAlpha = 1;
       ctx.strokeRect(px - w / 2, py - h / 2, w, h);
     } else {
-      // Cube / Box / 2D Sprite
       ctx.fillRect(px - w / 2, py - h / 2, w, h);
       ctx.strokeRect(px - w / 2, py - h / 2, w, h);
     }
@@ -532,6 +770,8 @@ class Viewport {
     window.addEventListener("resize", this._boundResize);
     window.addEventListener("mousemove", this._boundWindowMouseMove);
     window.addEventListener("mouseup", this._boundWindowMouseUp);
+    window.addEventListener("keydown", this._boundKeyDown);
+    window.addEventListener("keyup", this._boundKeyUp);
 
     this.dom.btnGrid.addEventListener("click", () => {
       this.showGrid = !this.showGrid;
@@ -568,6 +808,12 @@ class Viewport {
   }
 
   _onWindowMouseMove(e) {
+    if (this.runtimeCanvas) {
+      const rect = this.runtimeCanvas.getBoundingClientRect();
+      this._inputState.mouse.x = e.clientX - rect.left;
+      this._inputState.mouse.y = e.clientY - rect.top;
+    }
+
     if (!this.pointerState || this.isPlaying) return;
     const dx = e.clientX - this.pointerState.lastX;
     const dy = e.clientY - this.pointerState.lastY;
