@@ -156,7 +156,14 @@ class LeftSidebar {
         this.selectedPrimitive = primSel.value;
       });
       this.dom.toolbar.querySelector("[data-add-primitive]").addEventListener("click", () => {
-        this.callbacks.onAddObject?.(this.selectedPrimitive);
+        const chosenPrim = primSel.value || this.selectedPrimitive || "box";
+        this.selectedPrimitive = chosenPrim;
+        this.callbacks.onAddObject?.(chosenPrim);
+        const added = scene?.objects?.[scene.objects.length - 1];
+        if (added && added.type === "mesh3d" && added.primitive !== chosenPrim) {
+          added.primitive = chosenPrim;
+          this.update(this.lastState);
+        }
       });
 
       const lightSel = this.dom.toolbar.querySelector("[data-light-select]");
@@ -295,10 +302,30 @@ class LeftSidebar {
           const isSelected = activeResource?.kind === sec.kind && activeResource?.id === item.id;
           const row = document.createElement("div");
           row.className = "glb-ide-tree-item" + (isSelected ? " selected" : "");
-          row.innerHTML = `
-            <span class="glb-ide-tree-name">${escapeHtml(item.name)}</span>
-            <span class="glb-ide-tag">${escapeHtml(sec.badge || item.category || "file")}</span>
-          `;
+
+          const main = document.createElement("div");
+          main.className = "glb-ide-tree-main";
+          main.innerHTML = `<span class="glb-ide-tree-name">${escapeHtml(item.name)}</span>`;
+
+          const actions = document.createElement("div");
+          actions.className = "glb-ide-tree-actions";
+
+          const tag = document.createElement("span");
+          tag.className = "glb-ide-tag";
+          tag.textContent = sec.badge || item.category || "file";
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "glb-ide-mini-icon danger";
+          delBtn.title = `Delete ${item.name}`;
+          delBtn.innerHTML = ICONS.trash;
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this._deleteResource(state, sec.kind, item.id);
+          });
+
+          actions.append(tag, delBtn);
+          row.append(main, actions);
           row.addEventListener("click", () => {
             this.callbacks.onOpenResource?.(sec.kind, item.id);
           });
@@ -308,6 +335,73 @@ class LeftSidebar {
 
       this.dom.content.appendChild(group);
     });
+  }
+
+  _deleteResource(state, kind, id) {
+    if (typeof this.callbacks.onDeleteResource === "function") {
+      this.callbacks.onDeleteResource(kind, id);
+      return;
+    }
+
+    const project = state?.project;
+    if (!project || !id) return;
+
+    const detachFromObjects = (prop) => {
+      for (const sc of project.scenes || []) {
+        for (const obj of sc.objects || []) {
+          if (Array.isArray(obj[prop])) {
+            obj[prop] = obj[prop].filter((x) => x !== id);
+          }
+        }
+      }
+    };
+
+    const collectionMap = {
+      codeBlock: "codeBlocks",
+      script: "scripts",
+      shader: "shaders",
+      terrain: "terrains",
+      material: "materials",
+      model: "models",
+      asset: "assets"
+    };
+
+    const listKey = collectionMap[kind];
+    if (listKey && Array.isArray(project[listKey])) {
+      project[listKey] = project[listKey].filter((entry) => entry.id !== id);
+    }
+
+    if (kind === "codeBlock") {
+      detachFromObjects("codeBlockIds");
+      if (project.codeBlocks.length === 0 && typeof project.addCodeBlockWorkspace === "function") {
+        project.addCodeBlockWorkspace({ name: "Main Logic" });
+      }
+    } else if (kind === "script") {
+      detachFromObjects("scriptIds");
+    } else if (kind === "material" || kind === "model" || kind === "asset") {
+      for (const sc of project.scenes || []) {
+        for (const obj of sc.objects || []) {
+          if (obj.materialId === id) obj.materialId = null;
+          if (obj.modelId === id) obj.modelId = null;
+          if (obj.assetId === id) obj.assetId = null;
+        }
+      }
+    }
+
+    if (state.activeResource?.kind === kind && state.activeResource?.id === id) {
+      const next =
+        project.codeBlocks?.[0]
+          ? { kind: "codeBlock", id: project.codeBlocks[0].id }
+          : project.scripts?.[0]
+            ? { kind: "script", id: project.scripts[0].id }
+            : null;
+      if (next) {
+        this.callbacks.onOpenResource?.(next.kind, next.id);
+      }
+    }
+
+    this.callbacks.onChange?.();
+    this.update(state);
   }
 
   destroy() {
