@@ -162,7 +162,7 @@ class Material {
     return this;
   }
   setTexture(texture) {
-    this.texture = texture.texture;
+    this.texture = texture;
     return this;
   }
   setGradient(stops, options = {}) {
