@@ -3,6 +3,7 @@ import { LeftSidebar } from "./LeftSidebar.js";
 import { RightSidebar } from "./RightSidebar.js";
 import { ConsoleDrawer } from "./ConsoleDrawer.js";
 import { CustomSelect } from "./CustomSelect.js";
+import { CustomSlider } from "./CustomSlider.js";
 import { ScriptEditor } from "../ScriptEditor/index.js";
 import { ImageEditor } from "../ImageEditor/index.js";
 import { ModelEditor } from "../ModelEditor/index.js";
@@ -188,6 +189,8 @@ class EditorPage {
     await this._mountViewport();
     await this._syncCenterEditors();
     this.render();
+
+    CustomSlider.enhanceAll(this.container);
 
     this.consoleDrawer.log(
       `Loaded ${this.project.engineType.toUpperCase()} project "${this.project.metadata.name}".`
