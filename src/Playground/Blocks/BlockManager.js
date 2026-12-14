@@ -564,7 +564,6 @@ class BlockManager {
   }
 
   _appendPaletteGroup(listEl, groupLabel, items, forceExpand = false) {
-    this.collapsedCategories.add(groupLabel);
     const isCollapsed = !forceExpand && this.collapsedCategories.has(groupLabel);
     const grpEl = document.createElement("div");
     grpEl.className = "glb-palette-group" + (isCollapsed ? " is-collapsed" : "");
@@ -717,6 +716,119 @@ class BlockManager {
     this._drawViewWires({ scope, graph, surfaceEl, wiresEl, badgesEl, selectedWireId, swallowOwner });
   }
 
+  _connectWireToBoundaryCard(swallow, side) {
+    const drag = this.wireDrag;
+    if (!drag || drag.scope !== "dialog" || !swallow) {
+      this.wireDrag = null;
+      this._clearPinHighlights();
+      return;
+    }
+
+    const graph = swallow.subGraph;
+
+    if (side === "in") {
+      if (drag.dir !== "in" || drag.toNode === "__boundary_out__") {
+        this.showToast("Drag from an inner input pin to Swallow Inputs.");
+        this.wireDrag = null;
+        this._clearPinHighlights();
+        this.render();
+        return;
+      }
+
+      const targetNodeObj = graph.nodes.find((n) => n.id === drag.toNode);
+      const targetPinObj = targetNodeObj?.inputs?.find((p) => p.id === drag.toPin);
+      const pinType = drag.type !== "any" ? drag.type : (targetPinObj?.type || "any");
+      const baseLabel = targetNodeObj?.kind === "reroute"
+        ? `Input ${swallow.inputs.length + 1}`
+        : targetPinObj?.label
+          ? `${targetNodeObj.title.split(" ")[0]}: ${targetPinObj.label}`
+          : (targetNodeObj?.title || `Input ${swallow.inputs.length + 1}`);
+
+      const newPort = {
+        id: Block.uid("swin"),
+        label: baseLabel,
+        type: pinType,
+        literal: targetPinObj?.literal,
+        editable: targetPinObj ? targetPinObj.editable !== false : true,
+        innerNodeId: targetNodeObj?.kind === "reroute" ? null : drag.toNode,
+        innerPinId: targetNodeObj?.kind === "reroute" ? null : drag.toPin
+      };
+      swallow.inputs.push(newPort);
+
+      if (this._isSingleInputPin(graph, drag.toNode, drag.toPin)) {
+        graph.links = graph.links.filter((l) => !(l.toNode === drag.toNode && l.toPin === drag.toPin));
+      }
+
+      graph.links.push({
+        id: Block.uid("lnk"),
+        fromNode: "__boundary_in__",
+        fromPin: newPort.id,
+        toNode: drag.toNode,
+        toPin: drag.toPin,
+        type: pinType
+      });
+
+      if (targetNodeObj?.kind === "reroute") {
+        this._syncRerouteType(graph, targetNodeObj);
+      }
+
+      this.wireDrag = null;
+      this._clearPinHighlights();
+      this.rebuildSwallowInterface(swallow);
+      this._notifyChange("connect", { scope: "dialog" });
+      this.render();
+      return;
+    }
+
+    if (side === "out") {
+      if (drag.dir !== "out" || drag.fromNode === "__boundary_in__") {
+        this.showToast("Drag from an inner output pin to Swallow Outputs.");
+        this.wireDrag = null;
+        this._clearPinHighlights();
+        this.render();
+        return;
+      }
+
+      const srcNodeObj = graph.nodes.find((n) => n.id === drag.fromNode);
+      const srcPinObj = srcNodeObj?.outputs?.find((p) => p.id === drag.fromPin);
+      const origin = this._resolveRerouteOrigin(graph, drag.fromNode, drag.fromPin);
+      const pinType = origin?.type && origin.type !== "any" ? origin.type : drag.type;
+      const baseLabel = origin?.pin?.label
+        || origin?.node?.title
+        || srcPinObj?.label
+        || (srcNodeObj?.kind !== "reroute" ? srcNodeObj?.title : null)
+        || `Output ${swallow.outputs.length + 1}`;
+
+      const newPort = {
+        id: Block.uid("swout"),
+        label: baseLabel,
+        type: pinType,
+        innerNodeId: origin?.node?.id || null,
+        innerPinId: origin?.pin?.id || null
+      };
+      swallow.outputs.push(newPort);
+
+      if (!this._supportsMultipleOutgoingLinks(graph, drag.fromNode, drag.fromPin)) {
+        graph.links = graph.links.filter((l) => !(l.fromNode === drag.fromNode && l.fromPin === drag.fromPin));
+      }
+
+      graph.links.push({
+        id: Block.uid("lnk"),
+        fromNode: drag.fromNode,
+        fromPin: drag.fromPin,
+        toNode: "__boundary_out__",
+        toPin: newPort.id,
+        type: pinType
+      });
+
+      this.wireDrag = null;
+      this._clearPinHighlights();
+      this.rebuildSwallowInterface(swallow);
+      this._notifyChange("connect", { scope: "dialog" });
+      this.render();
+    }
+  }
+
   _renderBoundaryCards(swallowOwner, worldEl) {
     const inPos = swallowOwner.boundaryInPos || (swallowOwner.boundaryInPos = { x: 20, y: 36 });
     const outPos = swallowOwner.boundaryOutPos || (swallowOwner.boundaryOutPos = { x: 710, y: 36 });
@@ -747,6 +859,13 @@ class BlockManager {
     inCard.dataset.nodeId = "__boundary_in__";
     inCard.style.left = inPos.x + "px";
     inCard.style.top = inPos.y + "px";
+    inCard.addEventListener("mouseup", (e) => {
+      if (this.wireDrag && this.wireDrag.scope === "dialog") {
+        e.stopPropagation();
+        this._connectWireToBoundaryCard(swallowOwner, "in");
+      }
+    });
+
     const inHead = document.createElement("div");
     inHead.className = "glb-node-head head-boundary";
     inHead.textContent = "Swallow Inputs";
@@ -754,30 +873,41 @@ class BlockManager {
     const inBody = document.createElement("div");
     inBody.className = "glb-node-body";
 
-    if (swallowOwner.inputs.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "glb-swallow-well-hint";
-      empty.textContent = "No exposed inputs";
-      inBody.appendChild(empty);
-    } else {
-      swallowOwner.inputs.forEach((mIn) => {
-        const row = document.createElement("div");
-        row.className = "glb-pin-row";
-        const right = document.createElement("div");
-        right.className = "glb-pin-side";
-        right.style.marginLeft = "auto";
-        const lbl = document.createElement("span");
-        lbl.className = "glb-pin-label";
-        lbl.textContent = mIn.label;
-        const tag = document.createElement("span");
-        tag.className = "glb-type-tag";
-        tag.textContent = mIn.type;
-        const dot = this._createPinElement("dialog", "__boundary_in__", mIn.id, "out", mIn.type, true);
-        right.append(lbl, tag, dot);
-        row.appendChild(right);
-        inBody.appendChild(row);
+    swallowOwner.inputs.forEach((mIn) => {
+      const row = document.createElement("div");
+      row.className = "glb-pin-row";
+      const right = document.createElement("div");
+      right.className = "glb-pin-side";
+      right.style.marginLeft = "auto";
+      const isConnected = swallowOwner.subGraph.links.some(
+        (l) => l.fromNode === "__boundary_in__" && l.fromPin === mIn.id
+      );
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "glb-boundary-remove-btn";
+      delBtn.title = "Remove exposed input & disconnect wires";
+      delBtn.textContent = "×";
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.disconnectPin("dialog", swallowOwner.subGraph, "__boundary_in__", mIn.id, "out");
       });
-    }
+      const lbl = document.createElement("span");
+      lbl.className = "glb-pin-label";
+      lbl.textContent = mIn.label;
+      const tag = document.createElement("span");
+      tag.className = "glb-type-tag";
+      tag.textContent = mIn.type;
+      const dot = this._createPinElement("dialog", "__boundary_in__", mIn.id, "out", mIn.type, isConnected);
+      right.append(delBtn, lbl, tag, dot);
+      row.appendChild(right);
+      inBody.appendChild(row);
+    });
+
+    const inHint = document.createElement("div");
+    inHint.className = "glb-swallow-well-hint";
+    inHint.textContent = "Drop a wire from an input pin here to expose";
+    inBody.appendChild(inHint);
+
     inCard.append(inHead, inBody);
     worldEl.appendChild(inCard);
 
@@ -786,6 +916,13 @@ class BlockManager {
     outCard.dataset.nodeId = "__boundary_out__";
     outCard.style.left = outPos.x + "px";
     outCard.style.top = outPos.y + "px";
+    outCard.addEventListener("mouseup", (e) => {
+      if (this.wireDrag && this.wireDrag.scope === "dialog") {
+        e.stopPropagation();
+        this._connectWireToBoundaryCard(swallowOwner, "out");
+      }
+    });
+
     const outHead = document.createElement("div");
     outHead.className = "glb-node-head head-boundary";
     outHead.textContent = "Swallow Outputs";
@@ -793,29 +930,40 @@ class BlockManager {
     const outBody = document.createElement("div");
     outBody.className = "glb-node-body";
 
-    if (swallowOwner.outputs.length === 0) {
-      const empty = document.createElement("div");
-      empty.className = "glb-swallow-well-hint";
-      empty.textContent = "No exposed outputs";
-      outBody.appendChild(empty);
-    } else {
-      swallowOwner.outputs.forEach((mOut) => {
-        const row = document.createElement("div");
-        row.className = "glb-pin-row";
-        const left = document.createElement("div");
-        left.className = "glb-pin-side";
-        const dot = this._createPinElement("dialog", "__boundary_out__", mOut.id, "in", mOut.type, true);
-        const lbl = document.createElement("span");
-        lbl.className = "glb-pin-label";
-        lbl.textContent = mOut.label;
-        const tag = document.createElement("span");
-        tag.className = "glb-type-tag";
-        tag.textContent = mOut.type;
-        left.append(dot, lbl, tag);
-        row.appendChild(left);
-        outBody.appendChild(row);
+    swallowOwner.outputs.forEach((mOut) => {
+      const row = document.createElement("div");
+      row.className = "glb-pin-row";
+      const left = document.createElement("div");
+      left.className = "glb-pin-side";
+      const isConnected = swallowOwner.subGraph.links.some(
+        (l) => l.toNode === "__boundary_out__" && l.toPin === mOut.id
+      );
+      const dot = this._createPinElement("dialog", "__boundary_out__", mOut.id, "in", mOut.type, isConnected);
+      const lbl = document.createElement("span");
+      lbl.className = "glb-pin-label";
+      lbl.textContent = mOut.label;
+      const tag = document.createElement("span");
+      tag.className = "glb-type-tag";
+      tag.textContent = mOut.type;
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "glb-boundary-remove-btn";
+      delBtn.title = "Remove exposed output & disconnect wire";
+      delBtn.textContent = "×";
+      delBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        this.disconnectPin("dialog", swallowOwner.subGraph, "__boundary_out__", mOut.id, "in");
       });
-    }
+      left.append(dot, lbl, tag, delBtn);
+      row.appendChild(left);
+      outBody.appendChild(row);
+    });
+
+    const outHint = document.createElement("div");
+    outHint.className = "glb-swallow-well-hint";
+    outHint.textContent = "Drop a wire from an output pin here to expose";
+    outBody.appendChild(outHint);
+
     outCard.append(outHead, outBody);
     worldEl.appendChild(outCard);
   }
@@ -929,8 +1077,8 @@ class BlockManager {
         this._hideContextMenu();
         if (e.altKey || e.ctrlKey || e.metaKey) return;
 
-        // If connected (and not Shift-dragging a replacement), detach & re-drag existing source wire
-        if (isConnected && !e.shiftKey && nodeId !== "__boundary_out__") {
+        // If connected (and not Shift-dragging), detach & re-drag existing source wire (including boundary outputs)
+        if (isConnected && !e.shiftKey) {
           const swallow = this._getActiveSwallow();
           const graph = scope === "dialog" && swallow ? swallow.subGraph : this.rootGraph;
           const existingLink = graph.links.find((l) => l.toNode === nodeId && l.toPin === pinId);
@@ -938,7 +1086,6 @@ class BlockManager {
             graph.links = graph.links.filter((l) => l.id !== existingLink.id);
             const toObj = graph.nodes.find((n) => n.id === nodeId);
             if (toObj?.kind === "reroute") this._syncRerouteType(graph, toObj);
-            if (scope === "dialog" && swallow) this.rebuildSwallowInterface(swallow);
 
             this.wireDrag = {
               scope,
@@ -957,7 +1104,7 @@ class BlockManager {
           }
         }
 
-        // Start backward wire drag from left-side input pin toward an output pin
+        // Start backward wire drag from left-side input pin toward an output pin or Swallow Inputs
         this.wireDrag = {
           scope,
           dir: "in",
@@ -1415,42 +1562,17 @@ class BlockManager {
     wiresEl.innerHTML = "";
     badgesEl.innerHTML = "";
     const cam = scope === "dialog" ? this.dialogCam : this.mainCam;
-    const renderLinks = [...graph.links];
 
-    if (swallowOwner) {
-      swallowOwner.inputs.forEach((mIn) => {
-        renderLinks.push({
-          id: `b_in_${mIn.id}`,
-          fromNode: "__boundary_in__",
-          fromPin: mIn.id,
-          toNode: mIn.innerNodeId,
-          toPin: mIn.innerPinId,
-          type: mIn.type,
-          isBoundaryLink: true
-        });
-      });
-      swallowOwner.outputs.forEach((mOut) => {
-        renderLinks.push({
-          id: `b_out_${mOut.id}`,
-          fromNode: mOut.innerNodeId,
-          fromPin: mOut.innerPinId,
-          toNode: "__boundary_out__",
-          toPin: mOut.id,
-          type: mOut.type,
-          isBoundaryLink: true
-        });
-      });
-    }
-
-    renderLinks.forEach((link) => {
+    graph.links.forEach((link) => {
       const p1 = this._getEndpointCenter(scope, surfaceEl, graph, link.fromNode, link.fromPin, "out");
       const p2 = this._getEndpointCenter(scope, surfaceEl, graph, link.toNode, link.toPin, "in");
       const d = this._cubicPath(p1.x, p1.y, p2.x, p2.y);
       const typeDef = this._getPinType(link.type);
       const strokeColor = typeDef.color;
       const isWireSelected = selectedWireId === link.id;
+      const isBoundaryWire = link.fromNode === "__boundary_in__" || link.toNode === "__boundary_out__";
 
-      if (this.isRunning && !link.isBoundaryLink) {
+      if (this.isRunning && !isBoundaryWire) {
         const track = document.createElementNS("http://www.w3.org/2000/svg", "path");
         track.setAttribute("class", "glb-wire-track");
         track.setAttribute("d", d);
@@ -1479,60 +1601,55 @@ class BlockManager {
         const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
         line.setAttribute("class", "glb-wire-static" + (isWireSelected ? " selected-wire" : ""));
         line.setAttribute("d", d);
-        line.setAttribute("stroke", link.isBoundaryLink ? "#6366f1" : strokeColor);
-        if (link.isBoundaryLink) {
-          line.setAttribute("stroke-dasharray", "4 4");
-        }
+        line.setAttribute("stroke", strokeColor);
         wiresEl.appendChild(line);
       }
 
-      if (!link.isBoundaryLink) {
-        const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        hit.setAttribute("class", "glb-wire-hit");
-        hit.setAttribute("d", d);
+      const hit = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      hit.setAttribute("class", "glb-wire-hit");
+      hit.setAttribute("d", d);
 
-        hit.addEventListener("mousedown", (e) => {
-          if (e.button !== 0 || this.spacePressed) return;
-          e.stopPropagation();
-          this._hideContextMenu();
-          if (e.altKey || e.ctrlKey || e.metaKey) {
-            this._removeLink(scope, graph, link.id, swallowOwner);
-            this.showToast("Deleted wire");
-            return;
+      hit.addEventListener("mousedown", (e) => {
+        if (e.button !== 0 || this.spacePressed) return;
+        e.stopPropagation();
+        this._hideContextMenu();
+        if (e.altKey || e.ctrlKey || e.metaKey) {
+          this._removeLink(scope, graph, link.id, swallowOwner);
+          this.showToast("Deleted wire");
+          return;
+        }
+        if (scope === "main") {
+          this.selectedLinkId = link.id;
+          this.selectedNodeId = null;
+        } else {
+          this.selectedInnerLinkId = link.id;
+          this.selectedInnerNodeId = null;
+        }
+        this.render();
+      });
+
+      hit.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const sRect = surfaceEl.getBoundingClientRect();
+        const worldX = e.clientX - sRect.left - cam.x;
+        const worldY = e.clientY - sRect.top - cam.y;
+
+        this._openContextMenu(e.clientX, e.clientY, `Wire (${typeDef.label})`, [
+          {
+            label: "Insert Reroute Node",
+            action: () => this.splitWireWithReroute(graph, link, worldX, worldY)
+          },
+          { separator: true },
+          {
+            label: "Delete Wire",
+            danger: true,
+            action: () => this._removeLink(scope, graph, link.id, swallowOwner)
           }
-          if (scope === "main") {
-            this.selectedLinkId = link.id;
-            this.selectedNodeId = null;
-          } else {
-            this.selectedInnerLinkId = link.id;
-            this.selectedInnerNodeId = null;
-          }
-          this.render();
-        });
+        ]);
+      });
 
-        hit.addEventListener("contextmenu", (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          const sRect = surfaceEl.getBoundingClientRect();
-          const worldX = e.clientX - sRect.left - cam.x;
-          const worldY = e.clientY - sRect.top - cam.y;
-
-          this._openContextMenu(e.clientX, e.clientY, `Wire (${typeDef.label})`, [
-            {
-              label: "Insert Reroute Node",
-              action: () => this.splitWireWithReroute(graph, link, worldX, worldY)
-            },
-            { separator: true },
-            {
-              label: "Delete Wire",
-              danger: true,
-              action: () => this._removeLink(scope, graph, link.id, swallowOwner)
-            }
-          ]);
-        });
-
-        wiresEl.appendChild(hit);
-      }
+      wiresEl.appendChild(hit);
     });
 
     if (this.wireDrag && this.wireDrag.scope === scope) {
@@ -1595,68 +1712,101 @@ class BlockManager {
    * Swallow, Reroute & Deletion Operations
    * ========================================================================= */
 
+  _findFirstInnerTarget(subGraph, fromNode, fromPin, visited = new Set()) {
+    const key = `${fromNode}:${fromPin}`;
+    if (visited.has(key)) return null;
+    visited.add(key);
+
+    const outgoing = subGraph.links.filter((l) => l.fromNode === fromNode && l.fromPin === fromPin);
+    for (const l of outgoing) {
+      const node = subGraph.nodes.find((n) => n.id === l.toNode);
+      if (!node) continue;
+      if (node.kind === "reroute") {
+        const next = this._findFirstInnerTarget(subGraph, node.id, "out", visited);
+        if (next) return next;
+      } else {
+        return { node, pinId: l.toPin };
+      }
+    }
+    return null;
+  }
+
+  _findInnerSource(subGraph, toNode, toPin, visited = new Set()) {
+    const key = `${toNode}:${toPin}`;
+    if (visited.has(key)) return null;
+    visited.add(key);
+
+    const incoming = subGraph.links.find((l) => l.toNode === toNode && l.toPin === toPin);
+    if (!incoming) return null;
+    const node = subGraph.nodes.find((n) => n.id === incoming.fromNode);
+    if (!node) return null;
+    if (node.kind === "reroute") {
+      return this._findInnerSource(subGraph, node.id, "in", visited);
+    }
+    return { node, pinId: incoming.fromPin };
+  }
+
   rebuildSwallowInterface(swallowNode) {
     const sub = swallowNode.subGraph;
     const innerNodeIds = new Set(sub.nodes.map((n) => n.id));
-    sub.links = sub.links.filter((l) => innerNodeIds.has(l.fromNode) && innerNodeIds.has(l.toNode));
+    sub.links = sub.links.filter(
+      (l) =>
+        (innerNodeIds.has(l.fromNode) || l.fromNode === "__boundary_in__") &&
+        (innerNodeIds.has(l.toNode) || l.toNode === "__boundary_out__")
+    );
+
+    const isDraggingInDialog = this.wireDrag && this.wireDrag.scope === "dialog";
 
     const validInputs = [];
     swallowNode.inputs.forEach((mIn) => {
-      const targetNode = sub.nodes.find((n) => n.id === mIn.innerNodeId);
-      const targetPin = targetNode?.inputs.find((p) => p.id === mIn.innerPinId);
-      const occupiedInternally = sub.links.some((l) => l.toNode === mIn.innerNodeId && l.toPin === mIn.innerPinId);
-      if (targetNode && targetPin && !occupiedInternally) {
-        mIn.type = targetPin.type;
-        mIn.label = targetPin.label ? `${targetNode.title.split(" ")[0]}: ${targetPin.label}` : targetNode.title;
-        validInputs.push(mIn);
+      const connectedLinks = sub.links.filter(
+        (l) => l.fromNode === "__boundary_in__" && l.fromPin === mIn.id
+      );
+      if (connectedLinks.length === 0 && !isDraggingInDialog) {
+        return;
       }
-    });
-
-    sub.nodes.forEach((inner) => {
-      if (inner.kind === "reroute") return;
-      inner.inputs.forEach((pin) => {
-        const alreadyExposed = validInputs.some((vi) => vi.innerNodeId === inner.id && vi.innerPinId === pin.id);
-        const connectedInternally = sub.links.some((l) => l.toNode === inner.id && l.toPin === pin.id);
-        if (!alreadyExposed && !connectedInternally) {
-          validInputs.push({
-            id: Block.uid("swin"),
-            label: pin.label ? `${inner.title.split(" ")[0]}: ${pin.label}` : inner.title,
-            type: pin.type,
-            literal: pin.literal,
-            editable: pin.editable,
-            innerNodeId: inner.id,
-            innerPinId: pin.id
-          });
+      const target = this._findFirstInnerTarget(sub, "__boundary_in__", mIn.id);
+      if (target) {
+        const targetPin = target.node.inputs.find((p) => p.id === target.pinId);
+        if (targetPin) {
+          if (!mIn.type || mIn.type === "any") mIn.type = targetPin.type;
+          if (!mIn.label) {
+            mIn.label = targetPin.label ? `${target.node.title.split(" ")[0]}: ${targetPin.label}` : target.node.title;
+          }
+          mIn.innerNodeId = target.node.id;
+          mIn.innerPinId = target.pinId;
         }
+      }
+      connectedLinks.forEach((l) => {
+        l.type = mIn.type;
+        const dst = sub.nodes.find((n) => n.id === l.toNode);
+        if (dst?.kind === "reroute") this._syncRerouteType(sub, dst);
       });
+      validInputs.push(mIn);
     });
 
     const validOutputs = [];
     swallowNode.outputs.forEach((mOut) => {
-      const srcNode = sub.nodes.find((n) => n.id === mOut.innerNodeId);
-      const srcPin = srcNode?.outputs.find((p) => p.id === mOut.innerPinId);
-      if (srcNode && srcPin) {
-        mOut.type = srcPin.type;
-        mOut.label = srcPin.label || srcNode.title;
-        validOutputs.push(mOut);
+      const incoming = sub.links.find(
+        (l) => l.toNode === "__boundary_out__" && l.toPin === mOut.id
+      );
+      if (!incoming && !isDraggingInDialog) {
+        return;
       }
-    });
-
-    sub.nodes.forEach((inner) => {
-      if (inner.kind === "reroute") return;
-      inner.outputs.forEach((pin) => {
-        const alreadyExposed = validOutputs.some((vo) => vo.innerNodeId === inner.id && vo.innerPinId === pin.id);
-        const usedInternally = sub.links.some((l) => l.fromNode === inner.id && l.fromPin === pin.id);
-        if (!alreadyExposed && !usedInternally) {
-          validOutputs.push({
-            id: Block.uid("swout"),
-            label: pin.label || inner.title,
-            type: pin.type,
-            innerNodeId: inner.id,
-            innerPinId: pin.id
-          });
+      const src = this._findInnerSource(sub, "__boundary_out__", mOut.id);
+      if (src) {
+        const srcPin = src.node.outputs.find((p) => p.id === src.pinId);
+        if (srcPin) {
+          mOut.type = srcPin.type;
+          if (!mOut.label) mOut.label = srcPin.label || src.node.title;
+          mOut.innerNodeId = src.node.id;
+          mOut.innerPinId = src.pinId;
         }
-      });
+      }
+      if (incoming) {
+        incoming.type = mOut.type;
+      }
+      validOutputs.push(mOut);
     });
 
     swallowNode.inputs = validInputs;
@@ -1664,6 +1814,11 @@ class BlockManager {
 
     const inIdSet = new Set(validInputs.map((p) => p.id));
     const outIdSet = new Set(validOutputs.map((p) => p.id));
+    sub.links = sub.links.filter((l) => {
+      if (l.fromNode === "__boundary_in__" && !inIdSet.has(l.fromPin)) return false;
+      if (l.toNode === "__boundary_out__" && !outIdSet.has(l.toPin)) return false;
+      return true;
+    });
     this.rootGraph.links = this.rootGraph.links.filter((l) => {
       if (l.toNode === swallowNode.id && !inIdSet.has(l.toPin)) return false;
       if (l.fromNode === swallowNode.id && !outIdSet.has(l.fromPin)) return false;
@@ -1697,65 +1852,94 @@ class BlockManager {
       (l) => l.toNode !== nodeToSwallow.id && l.fromNode !== nodeToSwallow.id
     );
 
-    this.rebuildSwallowInterface(targetSwallowNode);
-
+    // Expose only pins that were actively wired on the main graph
     incoming.forEach((link) => {
       if (link.fromNode === targetSwallowNode.id) {
-        const mOut = targetSwallowNode.outputs.find((o) => o.id === link.fromPin);
-        if (mOut) {
+        const innerSrc = sub.links.find(
+          (l) => l.toNode === "__boundary_out__" && l.toPin === link.fromPin
+        );
+        if (innerSrc) {
           sub.links.push({
             id: Block.uid("sl"),
-            fromNode: mOut.innerNodeId,
-            fromPin: mOut.innerPinId,
+            fromNode: innerSrc.fromNode,
+            fromPin: innerSrc.fromPin,
             toNode: nodeToSwallow.id,
             toPin: link.toPin,
             type: link.type
           });
         }
       } else {
-        const mIn = targetSwallowNode.inputs.find(
-          (i) => i.innerNodeId === nodeToSwallow.id && i.innerPinId === link.toPin
-        );
-        if (mIn) {
-          this.rootGraph.links.push({
-            id: Block.uid("lnk"),
-            fromNode: link.fromNode,
-            fromPin: link.fromPin,
-            toNode: targetSwallowNode.id,
-            toPin: mIn.id,
-            type: link.type
-          });
-        }
+        const inPin = nodeToSwallow.inputs.find((p) => p.id === link.toPin);
+        const mIn = {
+          id: Block.uid("swin"),
+          label: inPin?.label ? `${nodeToSwallow.title.split(" ")[0]}: ${inPin.label}` : nodeToSwallow.title,
+          type: inPin?.type || link.type,
+          literal: inPin?.literal,
+          editable: inPin?.editable !== false,
+          innerNodeId: nodeToSwallow.id,
+          innerPinId: link.toPin
+        };
+        targetSwallowNode.inputs.push(mIn);
+        sub.links.push({
+          id: Block.uid("sl"),
+          fromNode: "__boundary_in__",
+          fromPin: mIn.id,
+          toNode: nodeToSwallow.id,
+          toPin: link.toPin,
+          type: mIn.type
+        });
+        this.rootGraph.links.push({
+          id: Block.uid("lnk"),
+          fromNode: link.fromNode,
+          fromPin: link.fromPin,
+          toNode: targetSwallowNode.id,
+          toPin: mIn.id,
+          type: mIn.type
+        });
       }
     });
 
     outgoing.forEach((link) => {
       if (link.toNode === targetSwallowNode.id) {
-        const mIn = targetSwallowNode.inputs.find((i) => i.id === link.toPin);
-        if (mIn) {
+        const innerDsts = sub.links.filter(
+          (l) => l.fromNode === "__boundary_in__" && l.fromPin === link.toPin
+        );
+        innerDsts.forEach((dst) => {
           sub.links.push({
             id: Block.uid("sl"),
             fromNode: nodeToSwallow.id,
             fromPin: link.fromPin,
-            toNode: mIn.innerNodeId,
-            toPin: mIn.innerPinId,
+            toNode: dst.toNode,
+            toPin: dst.toPin,
             type: link.type
           });
-        }
+        });
       } else {
-        const mOut = targetSwallowNode.outputs.find(
-          (o) => o.innerNodeId === nodeToSwallow.id && o.innerPinId === link.fromPin
-        );
-        if (mOut) {
-          this.rootGraph.links.push({
-            id: Block.uid("lnk"),
-            fromNode: targetSwallowNode.id,
-            fromPin: mOut.id,
-            toNode: link.toNode,
-            toPin: link.toPin,
-            type: link.type
-          });
-        }
+        const outPin = nodeToSwallow.outputs.find((p) => p.id === link.fromPin);
+        const mOut = {
+          id: Block.uid("swout"),
+          label: outPin?.label || nodeToSwallow.title,
+          type: outPin?.type || link.type,
+          innerNodeId: nodeToSwallow.id,
+          innerPinId: link.fromPin
+        };
+        targetSwallowNode.outputs.push(mOut);
+        sub.links.push({
+          id: Block.uid("sl"),
+          fromNode: nodeToSwallow.id,
+          fromPin: link.fromPin,
+          toNode: "__boundary_out__",
+          toPin: mOut.id,
+          type: mOut.type
+        });
+        this.rootGraph.links.push({
+          id: Block.uid("lnk"),
+          fromNode: targetSwallowNode.id,
+          fromPin: mOut.id,
+          toNode: link.toNode,
+          toPin: link.toPin,
+          type: mOut.type
+        });
       }
     });
 
@@ -1779,24 +1963,28 @@ class BlockManager {
     const rebuiltLinks = [];
     this.rootGraph.links.forEach((link) => {
       if (link.toNode === swallowNode.id) {
-        const mIn = swallowNode.inputs.find((p) => p.id === link.toPin);
-        if (mIn) {
+        const innerTargets = sub.links.filter(
+          (l) => l.fromNode === "__boundary_in__" && l.fromPin === link.toPin
+        );
+        innerTargets.forEach((sl) => {
           rebuiltLinks.push({
             id: Block.uid("lnk"),
             fromNode: link.fromNode,
             fromPin: link.fromPin,
-            toNode: mIn.innerNodeId,
-            toPin: mIn.innerPinId,
+            toNode: sl.toNode,
+            toPin: sl.toPin,
             type: link.type
           });
-        }
+        });
       } else if (link.fromNode === swallowNode.id) {
-        const mOut = swallowNode.outputs.find((p) => p.id === link.fromPin);
-        if (mOut) {
+        const innerSrc = sub.links.find(
+          (l) => l.toNode === "__boundary_out__" && l.toPin === link.fromPin
+        );
+        if (innerSrc) {
           rebuiltLinks.push({
             id: Block.uid("lnk"),
-            fromNode: mOut.innerNodeId,
-            fromPin: mOut.innerPinId,
+            fromNode: innerSrc.fromNode,
+            fromPin: innerSrc.fromPin,
             toNode: link.toNode,
             toPin: link.toPin,
             type: link.type
@@ -1807,7 +1995,11 @@ class BlockManager {
       }
     });
 
-    sub.links.forEach((sl) => rebuiltLinks.push({ ...sl, id: Block.uid("lnk") }));
+    sub.links.forEach((sl) => {
+      if (sl.fromNode !== "__boundary_in__" && sl.toNode !== "__boundary_out__") {
+        rebuiltLinks.push({ ...sl, id: Block.uid("lnk") });
+      }
+    });
 
     sub.nodes = [];
     sub.links = [];
@@ -1953,6 +2145,12 @@ class BlockManager {
     if (visited.has(nodeId)) return null;
     visited.add(nodeId);
 
+    if (nodeId === "__boundary_in__") {
+      const swallow = this._getActiveSwallow();
+      const mIn = swallow?.inputs.find((p) => p.id === pinId) || null;
+      return { node: null, pin: mIn, type: mIn?.type || "any" };
+    }
+
     const node = graph.nodes.find((n) => n.id === nodeId);
     if (!node) return null;
 
@@ -1965,7 +2163,7 @@ class BlockManager {
     const pin = node.getOutput?.(pinId) || node.outputs?.find((p) => p.id === pinId) || null;
     return { node, pin, type: pin?.type || "any" };
   }
-
+  
   _supportsMultipleOutgoingLinks(graph, nodeId, pinId) {
     if (nodeId === "__boundary_in__") return true;
     const origin = this._resolveRerouteOrigin(graph, nodeId, pinId);
@@ -2029,6 +2227,10 @@ class BlockManager {
       const ok = this._areTypesCompatible(sourceType, rrEl.dataset.type);
       rrEl.classList.toggle("compatible-target", ok);
     });
+    if (scope === "dialog") {
+      const boundaryId = dragDir === "in" ? "__boundary_in__" : "__boundary_out__";
+      this.dom.dialogWorld?.querySelector(`.glb-node[data-node-id="${boundaryId}"]`)?.classList.add("compatible-target");
+    }
   }
 
   _clearPinHighlights() {
@@ -2088,29 +2290,10 @@ class BlockManager {
     const resolvedType = sourceType !== "any" ? sourceType : targetType;
 
     if (scope === "dialog" && swallow) {
-      if (fromNode === "__boundary_in__") {
-        const mIn = swallow.inputs.find((p) => p.id === fromPin);
-        if (mIn && toNode !== "__boundary_out__") {
-          if (this._isSingleInputPin(graph, toNode, toPin)) {
-            graph.links = graph.links.filter((l) => !(l.toNode === toNode && l.toPin === toPin));
-          }
-          mIn.innerNodeId = toNode;
-          mIn.innerPinId = toPin;
-        }
+      if (fromNode === "__boundary_in__" && toNode === "__boundary_out__") {
+        this.showToast("Connect boundary pins through at least one node or reroute.");
         this.wireDrag = null;
         this._clearPinHighlights();
-        this.render();
-        return;
-      }
-      if (toNode === "__boundary_out__") {
-        const mOut = swallow.outputs.find((p) => p.id === toPin);
-        if (mOut) {
-          mOut.innerNodeId = fromNode;
-          mOut.innerPinId = fromPin;
-        }
-        this.wireDrag = null;
-        this._clearPinHighlights();
-        this.render();
         return;
       }
     }
@@ -2707,42 +2890,26 @@ class BlockManager {
             if (this._isSingleInputPin(graph, drag.toNode, drag.toPin)) {
               graph.links = graph.links.filter((l) => !(l.toNode === drag.toNode && l.toPin === drag.toPin));
             }
-            if (drag.scope === "dialog" && swallow && drag.toNode === "__boundary_out__") {
-              const mOut = swallow.outputs.find((p) => p.id === drag.toPin);
-              if (mOut) {
-                mOut.innerNodeId = rrNode.id;
-                mOut.innerPinId = "out";
-              }
-            } else {
-              graph.links.push({
-                id: Block.uid("lnk"),
-                fromNode: rrNode.id,
-                fromPin: "out",
-                toNode: drag.toNode,
-                toPin: drag.toPin,
-                type: drag.type
-              });
-            }
+            graph.links.push({
+              id: Block.uid("lnk"),
+              fromNode: rrNode.id,
+              fromPin: "out",
+              toNode: drag.toNode,
+              toPin: drag.toPin,
+              type: drag.type
+            });
           } else {
             if (!this._supportsMultipleOutgoingLinks(graph, drag.fromNode, drag.fromPin)) {
               graph.links = graph.links.filter((l) => !(l.fromNode === drag.fromNode && l.fromPin === drag.fromPin));
             }
-            if (drag.scope === "dialog" && swallow && drag.fromNode === "__boundary_in__") {
-              const mIn = swallow.inputs.find((p) => p.id === drag.fromPin);
-              if (mIn) {
-                mIn.innerNodeId = rrNode.id;
-                mIn.innerPinId = "in";
-              }
-            } else {
-              graph.links.push({
-                id: Block.uid("lnk"),
-                fromNode: drag.fromNode,
-                fromPin: drag.fromPin,
-                toNode: rrNode.id,
-                toPin: "in",
-                type: drag.type
-              });
-            }
+            graph.links.push({
+              id: Block.uid("lnk"),
+              fromNode: drag.fromNode,
+              fromPin: drag.fromPin,
+              toNode: rrNode.id,
+              toPin: "in",
+              type: drag.type
+            });
           }
 
           this._syncRerouteType(graph, rrNode);
@@ -2753,7 +2920,11 @@ class BlockManager {
             this.selectedNodeId = rrNode.id;
           }
           this._notifyChange("insertReroute", { reroute: rrNode });
+        } else if (drag.scope === "dialog" && swallow) {
+          this.rebuildSwallowInterface(swallow);
         }
+      } else if (drag.scope === "dialog" && swallow) {
+        this.rebuildSwallowInterface(swallow);
       }
 
       this.render();
@@ -3256,6 +3427,35 @@ svg.glb-wires {
   max-width: 360px;
   border: 1.5px dashed #4f46e5;
   background: #fafaff;
+}
+
+.glb-node.is-boundary.compatible-target {
+  border-style: solid;
+  border-color: #059669;
+  background: #f0fdf4;
+  box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.24), 0 8px 20px rgba(5, 150, 105, 0.14);
+}
+
+.glb-boundary-remove-btn {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.glb-boundary-remove-btn:hover {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #dc2626;
 }
 
 .glb-node-head {
