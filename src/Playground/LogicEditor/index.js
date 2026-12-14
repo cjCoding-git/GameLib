@@ -271,7 +271,7 @@ const EXTRA_LOGIC_BLOCKS = [
     ],
     outputs: [{ id: "next", label: "After", type: "exec" }],
     compile: (n, c) =>
-      `setTimeout(() => {\n${indentBlob(body("next"))}\n}, Math.max(0, Number(${readIn(c, n, "seconds", "1")}) * 1000));\n`
+      `setTimeout(() => {\n${indentBlock(body("next"))}\n}, Math.max(0, Number(${readIn(c, n, "seconds", "1")}) * 1000));\n`
   },
 
   // --- Input & Transform / Physics / Scene Actions ---
