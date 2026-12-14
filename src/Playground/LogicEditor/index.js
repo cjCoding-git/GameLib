@@ -10,13 +10,29 @@ const ICONS = {
 };
 
 function readIn(ctx, node, id, fallback = "0") {
-  if (typeof ctx?.getInput === "function") return ctx.getInput(node, id) ?? fallback;
-  if (typeof ctx?.input === "function") return ctx.input(node, id) ?? fallback;
-  if (typeof ctx?.readInput === "function") return ctx.readInput(node, id) ?? fallback;
+  let raw;
+  if (typeof ctx?.getInput === "function") raw = ctx.getInput(node, id);
+  else if (typeof ctx?.input === "function") raw = ctx.input(node, id);
+  else if (typeof ctx?.readInput === "function") raw = ctx.readInput(node, id);
+
+  if (raw !== undefined && raw !== null && String(raw).trim() !== "") {
+    return String(raw);
+  }
+
   const pin = node.inputs?.find((p) => p.id === id);
-  if (!pin || pin.literal === undefined) return fallback;
-  if (typeof pin.literal === "object" && pin.literal !== null) return JSON.stringify(pin.literal);
+  if (!pin || pin.literal === undefined || pin.literal === null || pin.literal === "") {
+    return fallback;
+  }
+  if (typeof pin.literal === "object") return JSON.stringify(pin.literal);
   return typeof pin.literal === "string" ? JSON.stringify(pin.literal) : String(pin.literal);
+}
+
+function readTarget(ctx, node, id = "target") {
+  const raw = readIn(ctx, node, id, "self");
+  if (!raw || raw === "self" || raw === '""' || raw === "null" || raw === "undefined") {
+    return "self";
+  }
+  return `((_t) => (typeof _t === "string" ? (game.getObject(_t) || self) : (_t || self)))(${raw})`;
 }
 
 function readExec(ctx, node, id) {
@@ -117,8 +133,12 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "y", label: "Y", type: "number", literal: 0 }
     ],
     outputs: [{ id: "vec", label: "Vec2", type: "vec2" }],
-    compile: (n, c) => ({ vec: `({ x: Number(${readIn(c, n, "x", "0")}), y: Number(${readIn(c, n, "y", "0")}) })` }),
-    evaluate: (c) => ({ vec: { x: Number(c.getInput("x")) || 0, y: Number(c.getInput("y")) || 0 } })
+    compile: (n, c) => ({
+      vec: `({ x: Number(${readIn(c, n, "x", "0")}), y: Number(${readIn(c, n, "y", "0")}) })`
+    }),
+    evaluate: (c) => ({
+      vec: { x: Number(c.getInput("x")) || 0, y: Number(c.getInput("y")) || 0 }
+    })
   },
   {
     typeId: "logic.const.vec3",
@@ -136,7 +156,11 @@ const EXTRA_LOGIC_BLOCKS = [
       vec: `({ x: Number(${readIn(c, n, "x", "0")}), y: Number(${readIn(c, n, "y", "0")}), z: Number(${readIn(c, n, "z", "0")}) })`
     }),
     evaluate: (c) => ({
-      vec: { x: Number(c.getInput("x")) || 0, y: Number(c.getInput("y")) || 0, z: Number(c.getInput("z")) || 0 }
+      vec: {
+        x: Number(c.getInput("x")) || 0,
+        y: Number(c.getInput("y")) || 0,
+        z: Number(c.getInput("z")) || 0
+      }
     })
   },
   {
@@ -184,7 +208,11 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "dt", label: "Delta Time (dt)", type: "number" },
       { id: "time", label: "Elapsed Time", type: "number" }
     ],
-    compile: (n, c) => `game.onTick((dt, time) => {\n${indentBlock(readExec(c, n, "exec"))}\n});\n`
+    compile: (n, c) => {
+      c?.setOutput?.(n, "dt", "dt");
+      c?.setOutput?.(n, "time", "time");
+      return `game.onTick((dt, time) => {\n${indentBlock(readExec(c, n, "exec"))}\n});\n`;
+    }
   },
   {
     typeId: "gamelib.event.onKeyDown",
@@ -217,7 +245,8 @@ const EXTRA_LOGIC_BLOCKS = [
     compile: (n, c) => {
       const k = readIn(c, n, "name", '"var"');
       const v = readIn(c, n, "value", "0");
-      return `game.vars[${k}] = ${v};\n${readExec(c, n, "next")}`;
+      c?.setOutput?.(n, "value", `(game.vars?.[${k}])`);
+      return `(game.vars = game.vars || {})[${k}] = ${v};\n${readExec(c, n, "next")}`;
     }
   },
   {
@@ -228,7 +257,7 @@ const EXTRA_LOGIC_BLOCKS = [
     color: "#7c3aed",
     inputs: [{ id: "name", label: "Name", type: "string", literal: "score" }],
     outputs: [{ id: "value", label: "Value", type: "any" }],
-    compile: (n, c) => ({ value: `game.vars[${readIn(c, n, "name", '"var"')}]` })
+    compile: (n, c) => ({ value: `(game.vars?.[${readIn(c, n, "name", '"var"')}])` })
   },
   {
     typeId: "logic.flow.delay",
@@ -240,9 +269,9 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "exec", label: "Exec", type: "exec" },
       { id: "seconds", label: "Seconds", type: "number", literal: 1 }
     ],
-    outputs: [{ id: "exec", label: "After", type: "exec" }],
-    compile: (n, c, { body }) =>
-      `setTimeout(() => {\n${indentBlock(body("next"))}\n}, Math.max(0, Number(${readIn(c, n, "seconds", "1")}) * 1000));\n`
+    outputs: [{ id: "next", label: "After", type: "exec" }],
+    compile: (n, c) =>
+      `setTimeout(() => {\n${indentBlob(body("next"))}\n}, Math.max(0, Number(${readIn(c, n, "seconds", "1")}) * 1000));\n`
   },
 
   // --- Input & Transform / Physics / Scene Actions ---
@@ -254,7 +283,7 @@ const EXTRA_LOGIC_BLOCKS = [
     color: "#059669",
     inputs: [{ id: "key", label: "Key", type: "string", options: KEY_OPTIONS, literal: "KeyW" }],
     outputs: [{ id: "pressed", label: "Is Down", type: "boolean" }],
-    compile: (n, c) => ({ pressed: `game.isKeyDown(${readIn(c, n, "key", '"KeyW"')})` })
+    compile: (n, c) => ({ pressed: `Boolean(game.isKeyDown(${readIn(c, n, "key", '"KeyW"')}))` })
   },
   {
     typeId: "gamelib.object.move",
@@ -264,14 +293,14 @@ const EXTRA_LOGIC_BLOCKS = [
     color: "#2563eb",
     inputs: [
       { id: "exec", label: "Exec", type: "exec" },
-      { id: "target", label: "Object", type: "object", literal: "" },
+      { id: "target", label: "Object", type: "object" },
       { id: "dx", label: "Delta X", type: "number", literal: 0 },
       { id: "dy", label: "Delta Y", type: "number", literal: 0 },
       { id: "dz", label: "Delta Z", type: "number", literal: 0 }
     ],
     outputs: [{ id: "next", label: "Next", type: "exec" }],
     compile: (n, c) =>
-      `game.move(${readIn(c, n, "target", "self")}, ${readIn(c, n, "dx", "0")}, ${readIn(c, n, "dy", "0")}, ${readIn(c, n, "dz", "0")});\n${readExec(c, n, "next")}`
+      `game.move(${readTarget(c, n, "target")}, Number(${readIn(c, n, "dx", "0")}), Number(${readIn(c, n, "dy", "0")}), Number(${readIn(c, n, "dz", "0")}));\n${readExec(c, n, "next")}`
   },
   {
     typeId: "gamelib.object.setPosition",
@@ -281,14 +310,14 @@ const EXTRA_LOGIC_BLOCKS = [
     color: "#2563eb",
     inputs: [
       { id: "exec", label: "Exec", type: "exec" },
-      { id: "target", label: "Object", type: "object", literal: "" },
+      { id: "target", label: "Object", type: "object" },
       { id: "x", label: "X", type: "number", literal: 0 },
       { id: "y", label: "Y", type: "number", literal: 0 },
       { id: "z", label: "Z", type: "number", literal: 0 }
     ],
     outputs: [{ id: "next", label: "Next", type: "exec" }],
     compile: (n, c) =>
-      `game.setPosition(${readIn(c, n, "target", "self")}, ${readIn(c, n, "x", "0")}, ${readIn(c, n, "y", "0")}, ${readIn(c, n, "z", "0")});\n${readExec(c, n, "next")}`
+      `game.setPosition(${readTarget(c, n, "target")}, Number(${readIn(c, n, "x", "0")}), Number(${readIn(c, n, "y", "0")}), Number(${readIn(c, n, "z", "0")}));\n${readExec(c, n, "next")}`
   },
   {
     typeId: "gamelib.object.rotate",
@@ -298,14 +327,14 @@ const EXTRA_LOGIC_BLOCKS = [
     color: "#2563eb",
     inputs: [
       { id: "exec", label: "Exec", type: "exec" },
-      { id: "target", label: "Object", type: "object", literal: "" },
+      { id: "target", label: "Object", type: "object" },
       { id: "rx", label: "Rot X", type: "number", literal: 0 },
       { id: "ry", label: "Rot Y", type: "number", literal: 45 },
       { id: "rz", label: "Rot Z", type: "number", literal: 0 }
     ],
     outputs: [{ id: "next", label: "Next", type: "exec" }],
     compile: (n, c) =>
-      `game.rotate(${readIn(c, n, "target", "self")}, ${readIn(c, n, "rx", "0")}, ${readIn(c, n, "ry", "0")}, ${readIn(c, n, "rz", "0")});\n${readExec(c, n, "next")}`
+      `game.rotate(${readTarget(c, n, "target")}, Number(${readIn(c, n, "rx", "0")}), Number(${readIn(c, n, "ry", "0")}), Number(${readIn(c, n, "rz", "0")}));\n${readExec(c, n, "next")}`
   },
   {
     typeId: "gamelib.physics.setVelocity",
@@ -315,14 +344,14 @@ const EXTRA_LOGIC_BLOCKS = [
     color: "#0891b2",
     inputs: [
       { id: "exec", label: "Exec", type: "exec" },
-      { id: "target", label: "Object", type: "object", literal: "" },
+      { id: "target", label: "Object", type: "object" },
       { id: "vx", label: "VX", type: "number", literal: 0 },
       { id: "vy", label: "VY", type: "number", literal: 5 },
       { id: "vz", label: "VZ", type: "number", literal: 0 }
     ],
     outputs: [{ id: "next", label: "Next", type: "exec" }],
     compile: (n, c) =>
-      `game.setVelocity(${readIn(c, n, "target", "self")}, ${readIn(c, n, "vx", "0")}, ${readIn(c, n, "vy", "0")}, ${readIn(c, n, "vz", "0")});\n${readExec(c, n, "next")}`
+      `game.setVelocity(${readTarget(c, n, "target")}, Number(${readIn(c, n, "vx", "0")}), Number(${readIn(c, n, "vy", "0")}), Number(${readIn(c, n, "vz", "0")}));\n${readExec(c, n, "next")}`
   },
   {
     typeId: "gamelib.scene.load",
@@ -335,8 +364,10 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "sceneId", label: "Scene", type: "scene", literal: "" }
     ],
     outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c) =>
-      `game.loadScene(${readIn(c, n, "sceneId", '""')});\n${readExec(c, n, "next")}`
+    compile: (n, c) => {
+      const sid = readIn(c, n, "sceneId", '""');
+      return `if (${sid}) game.loadScene(${sid});\n${readExec(c, n, "next")}`;
+    }
   }
 ];
 
@@ -422,7 +453,6 @@ class LogicEditor {
     this._registerEngineBlocks();
     this.blockManager.mount(this.dom.canvasHost);
 
-    // Ensure canvas always resizes & renders when panel becomes visible or split toggles
     if (typeof ResizeObserver === "function") {
       this._resizeObserver = new ResizeObserver(() => {
         this.blockManager.resize?.();
@@ -524,12 +554,16 @@ class LogicEditor {
 
     this.defMap = new Map(baseDefs.map((d) => [d.typeId, d]));
 
-    // Add extra action/event nodes without overwriting native definitions
     const extraNormalized = BlockTypes.normalizeBlocks({
-      getAll: () => EXTRA_LOGIC_BLOCKS.filter((b) => !b.typeId.startsWith("logic.const."))
+      getAll: () => EXTRA_LOGIC_BLOCKS
     });
+    const rawExtraMap = new Map(EXTRA_LOGIC_BLOCKS.map((b) => [b.typeId, b]));
+
     for (const def of extraNormalized) {
       if (!this.defMap.has(def.typeId)) {
+        const raw = rawExtraMap.get(def.typeId);
+        if (raw?.compile) def.compile = raw.compile;
+        if (raw?.evaluate) def.evaluate = raw.evaluate;
         this.defMap.set(def.typeId, def);
       }
     }
