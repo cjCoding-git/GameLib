@@ -49,6 +49,43 @@ class Block {
         nodes: (rawSub.nodes || []).map((n) => (n instanceof Block ? n : new Block(n))),
         links: (rawSub.links || []).map((l) => ({ ...l }))
       };
+
+      // Migrate any legacy implicit innerNodeId/innerPinId bindings into explicit subGraph.links
+      this.inputs.forEach((mIn) => {
+        if (mIn.innerNodeId && mIn.innerPinId) {
+          const exists = this.subGraph.links.some(
+            (l) => l.fromNode === "__boundary_in__" && l.fromPin === mIn.id
+          );
+          if (!exists) {
+            this.subGraph.links.push({
+              id: Block.uid("sl"),
+              fromNode: "__boundary_in__",
+              fromPin: mIn.id,
+              toNode: mIn.innerNodeId,
+              toPin: mIn.innerPinId,
+              type: mIn.type || "any"
+            });
+          }
+        }
+      });
+
+      this.outputs.forEach((mOut) => {
+        if (mOut.innerNodeId && mOut.innerPinId) {
+          const exists = this.subGraph.links.some(
+            (l) => l.toNode === "__boundary_out__" && l.toPin === mOut.id
+          );
+          if (!exists) {
+            this.subGraph.links.push({
+              id: Block.uid("sl"),
+              fromNode: mOut.innerNodeId,
+              fromPin: mOut.innerPinId,
+              toNode: "__boundary_out__",
+              toPin: mOut.id,
+              type: mOut.type || "any"
+            });
+          }
+        }
+      });
     } else {
       this.boundaryInPos = null;
       this.boundaryOutPos = null;
