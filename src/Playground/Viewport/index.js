@@ -1,3 +1,4 @@
+import requestOverrides from "../Include/RequestOverrides.include"
 import { BlockTypes } from "../Blocks/BlockTypes/index.js";
 import { GraphCompiler } from "../Blocks/GraphCompiler.js";
 
@@ -1070,6 +1071,7 @@ class Viewport {
 
     lines.push(`// --- Embedded Project Assets ---`);
     lines.push(`const EMBEDDED_ASSETS = ${JSON.stringify(embeddedAssets, null, 2)};`);
+    lines.push(requestOverrides);
     lines.push(``);
 
     if (is2D) {
