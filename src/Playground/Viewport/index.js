@@ -1,8 +1,6 @@
 import { BlockTypes } from "../Blocks/BlockTypes/index.js";
 import { GraphCompiler } from "../Blocks/GraphCompiler.js";
 
-const GAMELIB_CDN_URL = "https://cdn.jsdelivr.net/npm/@cjcoding-git/gamelib@latest";
-
 const ICONS = {
   resetCam: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`,
   grid: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>`
@@ -957,7 +955,6 @@ class Viewport {
     const lines = [];
     lines.push(`// ============================================================================`);
     lines.push(`// Generated Standalone Game Code — "${project.metadata?.name || "Untitled"}" (${project.engineType.toUpperCase()})`);
-    lines.push(`// Engine CDN: ${GAMELIB_CDN_URL}`);
     lines.push(`// ============================================================================`);
     lines.push(`const canvas = document.getElementById("game-canvas");`);
     lines.push(`canvas.width = ${Number(vp.width || 1280)};`);
@@ -1402,7 +1399,7 @@ class Viewport {
       outline: none;
     }
   </style>
-  <script src="${GAMELIB_CDN_URL}"><\/script>
+  <script id="engine">${document.getElementById("engine").textContent}<\/script>
 </head>
 <body>
   <canvas id="game-canvas" tabindex="0"></canvas>
