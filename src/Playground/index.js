@@ -1,4 +1,3 @@
-import "../../dist/GameLib.min.js";
 import { MainUI } from "./MainUI/index.js";
 import { Blocks } from "./Blocks/index.js";
 import { LogicEditor } from "./LogicEditor/index.js";
