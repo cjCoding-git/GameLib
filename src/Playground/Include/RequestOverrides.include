@@ -1,0 +1,232 @@
+const assetByKey = new Map();
+for (const [key, asset] of Object.entries(EMBEDDED_ASSETS)) {
+  assetByKey.set(key, asset);
+  if (asset.id) assetByKey.set(asset.id, asset);
+  if (asset.name) assetByKey.set(asset.name, asset);
+}
+
+/**
+ * Matches a URL, path, filename, or asset ID against EMBEDDED_ASSETS.
+ * Returns the full matching asset struct or null.
+ */
+function findEmbeddedAsset(input) {
+  if (typeof input !== 'string' || !input) return null;
+  if (input.startsWith('data:') || input.startsWith('blob:')) return null;
+
+  // Strip query string and hash, normalize slashes
+  const clean = input.split(/[?#]/)[0].replace(/\\/g, '/');
+  if (assetByKey.has(clean)) return assetByKey.get(clean);
+
+  // Match by basename (e.g., "/assets/textures/texture_1.png" -> "texture_1.png")
+  const filename = clean.split('/').pop();
+  if (filename && assetByKey.has(filename)) return assetByKey.get(filename);
+
+  return null;
+}
+
+function rewriteAssetUrl(url) {
+  const asset = findEmbeddedAsset(url);
+  return asset ? asset.dataUrl : url;
+}
+
+function rewriteSrcset(srcset) {
+  if (typeof srcset !== 'string') return srcset;
+  return srcset
+    .split(/,\s+/)
+    .map((candidate) => {
+      const parts = candidate.trim().split(/\s+/);
+      if (!parts[0]) return candidate;
+      parts[0] = rewriteAssetUrl(parts[0]);
+      return parts.join(' ');
+    })
+    .join(', ');
+}
+
+function rewriteCssUrls(cssValue) {
+  if (typeof cssValue !== 'string' || !cssValue.includes('url(')) return cssValue;
+  return cssValue.replace(/url\(\s*(['"]?)(.*?)\1\s*\)/g, (match, quote, rawUrl) => {
+    const rewritten = rewriteAssetUrl(rawUrl);
+    return rewritten === rawUrl ? match : `url("${rewritten}")`;
+  });
+}
+
+function dataUrlToResponse(dataUrl, fallbackMime) {
+  const commaIdx = dataUrl.indexOf(',');
+  const header = dataUrl.slice(0, commaIdx);
+  const payload = dataUrl.slice(commaIdx + 1);
+  const mimeMatch = header.match(/:(.*?)(;|$)/);
+  const mime = mimeMatch ? mimeMatch[1] : fallbackMime || 'application/octet-stream';
+
+  let bytes;
+  if (header.includes(';base64')) {
+    const binary = atob(payload);
+    bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  } else {
+    bytes = new TextEncoder().encode(decodeURIComponent(payload));
+  }
+
+  return new Response(bytes, {
+    status: 200,
+    statusText: 'OK',
+    headers: {
+      'Content-Type': mime,
+      'Content-Length': String(bytes.byteLength),
+    },
+  });
+}
+
+// ============================================================================
+// 2. DOM Element Prototypes (Image, Audio, Video, Source, Script, Link)
+// ============================================================================
+
+function patchUrlProperty(proto, prop, transformer = rewriteAssetUrl) {
+  if (!proto) return;
+  const desc = Object.getOwnPropertyDescriptor(proto, prop);
+  if (!desc || !desc.set) return;
+
+  Object.defineProperty(proto, prop, {
+    get() {
+      return desc.get.call(this);
+    },
+    set(value) {
+      desc.set.call(this, typeof value === 'string' ? transformer(value) : value);
+    },
+    configurable: true,
+    enumerable: desc.enumerable,
+  });
+}
+
+patchUrlProperty(HTMLImageElement.prototype, 'src', rewriteAssetUrl);
+patchUrlProperty(HTMLImageElement.prototype, 'srcset', rewriteSrcset);
+patchUrlProperty(HTMLMediaElement.prototype, 'src', rewriteAssetUrl); // Covers <audio> & <video>
+patchUrlProperty(HTMLSourceElement.prototype, 'src', rewriteAssetUrl);
+patchUrlProperty(HTMLSourceElement.prototype, 'srcset', rewriteSrcset);
+patchUrlProperty(HTMLScriptElement.prototype, 'src', rewriteAssetUrl);
+patchUrlProperty(HTMLLinkElement.prototype, 'href', rewriteAssetUrl);
+
+// Override `new Audio(url)` constructor (bypasses HTMLMediaElement.prototype.src)
+if (typeof window.Audio === 'function') {
+  const OrigAudio = window.Audio;
+  window.Audio = function Audio(src) {
+    return new OrigAudio(typeof src === 'string' ? rewriteAssetUrl(src) : src);
+  };
+  window.Audio.prototype = OrigAudio.prototype;
+}
+
+// Override setAttribute & setAttributeNS (covers SVG <image href="...">, <use>, etc.)
+const URL_ATTRS = new Set(['src', 'href', 'xlink:href', 'poster']);
+
+const origSetAttribute = Element.prototype.setAttribute;
+Element.prototype.setAttribute = function (name, value) {
+  if (typeof value === 'string') {
+    const lower = name.toLowerCase();
+    if (URL_ATTRS.has(lower)) value = rewriteAssetUrl(value);
+    else if (lower === 'srcset') value = rewriteSrcset(value);
+    else if (lower === 'style') value = rewriteCssUrls(value);
+  }
+  return origSetAttribute.call(this, name, value);
+};
+
+const origSetAttributeNS = Element.prototype.setAttributeNS;
+Element.prototype.setAttributeNS = function (ns, name, value) {
+  if (typeof value === 'string') {
+    const localName = name.includes(':') ? name.split(':').pop().toLowerCase() : name.toLowerCase();
+    if (URL_ATTRS.has(localName)) value = rewriteAssetUrl(value);
+    else if (localName === 'srcset') value = rewriteSrcset(value);
+  }
+  return origSetAttributeNS.call(this, ns, name, value);
+};
+
+// ============================================================================
+// 3. Network APIs (fetch & XMLHttpRequest)
+// ============================================================================
+
+const origFetch = window.fetch.bind(window);
+window.fetch = function (input, init) {
+  const rawUrl =
+    typeof input === 'string'
+      ? input
+      : input instanceof URL
+      ? input.href
+      : input && typeof input.url === 'string'
+      ? input.url
+      : null;
+
+  const asset = findEmbeddedAsset(rawUrl);
+  if (asset) {
+    return Promise.resolve(dataUrlToResponse(asset.dataUrl, asset.mimeType));
+  }
+  return origFetch(input, init);
+};
+
+const origXhrOpen = XMLHttpRequest.prototype.open;
+XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+  const rawUrl = url instanceof URL ? url.href : String(url);
+  const rewritten = rewriteAssetUrl(rawUrl);
+  return origXhrOpen.call(this, method, rewritten, ...rest);
+};
+
+// ============================================================================
+// 4. WebGL Texture Loading (WebGL1 & WebGL2)
+// ============================================================================
+
+function patchWebGLContext(WebGLProto) {
+  if (!WebGLProto) return;
+
+  for (const fnName of ['texImage2D', 'texSubImage2D']) {
+    const origFn = WebGLProto[fnName];
+    if (!origFn) continue;
+
+    WebGLProto[fnName] = function (...args) {
+      // Source argument is the last parameter in 6-arg (texImage2D) or 7-arg (texSubImage2D) overloads
+      const sourceIdx = args.length - 1;
+      const source = args[sourceIdx];
+
+      // If an un-rewritten <img> (e.g. from static HTML) is passed directly, swap its src
+      if (source instanceof HTMLImageElement) {
+        const asset = findEmbeddedAsset(source.getAttribute('src') || source.src);
+        if (asset && source.src !== asset.dataUrl) {
+          source.src = asset.dataUrl;
+        }
+      }
+
+      return origFn.apply(this, args);
+    };
+  }
+}
+
+patchWebGLContext(window.WebGLRenderingContext?.prototype);
+patchWebGLContext(window.WebGL2RenderingContext?.prototype);
+
+// ============================================================================
+// 5. Inline CSS Styles & Static HTML Parser Fallback
+// ============================================================================
+
+const origSetProperty = CSSStyleDeclaration.prototype.setProperty;
+CSSStyleDeclaration.prototype.setProperty = function (prop, value, priority) {
+  if (typeof value === 'string') value = rewriteCssUrls(value);
+  return origSetProperty.call(this, prop, value, priority);
+};
+
+for (const cssProp of ['background', 'backgroundImage', 'maskImage', 'webkitMaskImage']) {
+  patchUrlProperty(CSSStyleDeclaration.prototype, cssProp, rewriteCssUrls);
+}
+
+// Catch static HTML tags parsed before scripts execute
+const observer = new MutationObserver((mutations) => {
+  for (const m of mutations) {
+    for (const node of m.addedNodes) {
+      if (node.nodeType !== Node.ELEMENT_NODE) continue;
+      const elements = [node, ...node.querySelectorAll('[src], [srcset], [href], [style]')];
+      for (const el of elements) {
+        if (el.hasAttribute('src')) el.setAttribute('src', el.getAttribute('src'));
+        if (el.hasAttribute('srcset')) el.setAttribute('srcset', el.getAttribute('srcset'));
+        if (el.hasAttribute('href')) el.setAttribute('href', el.getAttribute('href'));
+        if (el.hasAttribute('style')) el.setAttribute('style', el.getAttribute('style'));
+      }
+    }
+  }
+});
+
+observer.observe(document.documentElement, { childList: true, subtree: true });
