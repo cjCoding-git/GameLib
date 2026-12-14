@@ -155,7 +155,7 @@ class Material {
     }
     return this.program;
   }
-  setColor(color) {e
+  setColor(color) {
     this.color = Material.normalizeColor(color);
     this.hasColor = true;
     this.gradient = null;
