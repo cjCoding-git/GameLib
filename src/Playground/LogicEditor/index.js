@@ -490,6 +490,7 @@ class LogicEditor {
       cam: { ...this.blockManager.mainCam }
     };
     ws.blocks = exported.nodes;
+    ws.links = exported.links;
     ws.updatedAt = Date.now();
 
     try {
