@@ -1,5 +1,6 @@
 class UIObject {
   constructor(gameLib, scene, x, y, width, height, color) {
+    this._noRemove = false;
     this._gameLib = gameLib;
     this.scene = scene;
     this.x = x;
