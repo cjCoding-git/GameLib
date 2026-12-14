@@ -8,6 +8,214 @@ const ICONS = {
 
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
+const KNOWN_PRIMITIVES = new Set([
+  "box",
+  "cube",
+  "sphere",
+  "cylinder",
+  "cone",
+  "pyramid",
+  "torus",
+  "capsule",
+  "plane"
+]);
+
+function resolveObjectPrimitive(obj) {
+  if (!obj) return "box";
+  const candidates = [
+    obj.primitive,
+    obj.shape,
+    obj.geometry,
+    obj.meshType,
+    obj.subType,
+    obj.mesh?.primitive,
+    obj.appearance?.primitive,
+    obj.appearance?.shape,
+    obj.type
+  ];
+  for (const val of candidates) {
+    if (typeof val !== "string") continue;
+    const norm = val.trim().toLowerCase();
+    if (norm === "cube") return "box";
+    if (KNOWN_PRIMITIVES.has(norm)) return norm;
+  }
+  return "box";
+}
+
+function generatePrimitiveBuffers(prim) {
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+
+  const pushVert = (x, y, z, nx, ny, nz, u, v) => {
+    positions.push(x, y, z);
+    normals.push(nx, ny, nz);
+    uvs.push(u, v);
+    return positions.length / 3 - 1;
+  };
+
+  if (prim === "plane") {
+    const a = pushVert(-0.5, 0, -0.5, 0, 1, 0, 0, 0);
+    const b = pushVert(0.5, 0, -0.5, 0, 1, 0, 1, 0);
+    const c = pushVert(0.5, 0, 0.5, 0, 1, 0, 1, 1);
+    const d = pushVert(-0.5, 0, 0.5, 0, 1, 0, 0, 1);
+    indices.push(a, c, b, a, d, c);
+  } else if (prim === "sphere") {
+    const r = 0.5;
+    const rings = 20;
+    const sectors = 28;
+    for (let y = 0; y <= rings; y++) {
+      const v = y / rings;
+      const phi = v * Math.PI;
+      for (let x = 0; x <= sectors; x++) {
+        const u = x / sectors;
+        const theta = u * Math.PI * 2;
+        const nx = Math.cos(theta) * Math.sin(phi);
+        const ny = Math.cos(phi);
+        const nz = Math.sin(theta) * Math.sin(phi);
+        pushVert(nx * r, ny * r, nz * r, nx, ny, nz, u, 1 - v);
+      }
+    }
+    const row = sectors + 1;
+    for (let y = 0; y < rings; y++) {
+      for (let x = 0; x < sectors; x++) {
+        const i0 = y * row + x;
+        const i1 = i0 + 1;
+        const i2 = i0 + row;
+        const i3 = i2 + 1;
+        indices.push(i0, i2, i1, i1, i2, i3);
+      }
+    }
+  } else if (prim === "cylinder" || prim === "cone" || prim === "pyramid") {
+    const radialSegs = prim === "pyramid" ? 4 : 28;
+    const rTop = prim === "cylinder" ? 0.5 : 0.0001;
+    const rBot = 0.5;
+    const halfH = 0.5;
+    const slope = rBot - rTop;
+    const slopeLen = Math.hypot(1, slope) || 1;
+
+    for (let i = 0; i <= radialSegs; i++) {
+      const u = i / radialSegs;
+      const theta = u * Math.PI * 2 + (prim === "pyramid" ? Math.PI / 4 : 0);
+      const cos = Math.cos(theta);
+      const sin = Math.sin(theta);
+      const nx = cos / slopeLen;
+      const ny = slope / slopeLen;
+      const nz = sin / slopeLen;
+
+      pushVert(cos * rTop, halfH, sin * rTop, nx, ny, nz, u, 1);
+      pushVert(cos * rBot, -halfH, sin * rBot, nx, ny, nz, u, 0);
+    }
+
+    for (let i = 0; i < radialSegs; i++) {
+      const t0 = i * 2;
+      const b0 = t0 + 1;
+      const t1 = t0 + 2;
+      const b1 = t0 + 3;
+      indices.push(t0, b0, t1, t1, b0, b1);
+    }
+
+    // Top cap (cylinder)
+    if (rTop > 0.001) {
+      const topCenter = pushVert(0, halfH, 0, 0, 1, 0, 0.5, 0.5);
+      const topStart = positions.length / 3;
+      for (let i = 0; i <= radialSegs; i++) {
+        const theta = (i / radialSegs) * Math.PI * 2;
+        const cos = Math.cos(theta);
+        const sin = Math.sin(theta);
+        pushVert(cos * rTop, halfH, sin * rTop, 0, 1, 0, cos * 0.5 + 0.5, sin * 0.5 + 0.5);
+      }
+      for (let i = 0; i < radialSegs; i++) {
+        indices.push(topCenter, topStart + i, topStart + i + 1);
+      }
+    }
+
+    // Bottom cap
+    const botCenter = pushVert(0, -halfH, 0, 0, -1, 0, 0.5, 0.5);
+    const botStart = positions.length / 3;
+    for (let i = 0; i <= radialSegs; i++) {
+      const theta = (i / radialSegs) * Math.PI * 2 + (prim === "pyramid" ? Math.PI / 4 : 0);
+      const cos = Math.cos(theta);
+      const sin = Math.sin(theta);
+      pushVert(cos * rBot, -halfH, sin * rBot, 0, -1, 0, cos * 0.5 + 0.5, sin * 0.5 + 0.5);
+    }
+    for (let i = 0; i < radialSegs; i++) {
+      indices.push(botCenter, botStart + i + 1, botStart + i);
+    }
+  } else if (prim === "torus") {
+    const R = 0.36;
+    const r = 0.14;
+    const majorSegs = 28;
+    const minorSegs = 16;
+    for (let j = 0; j <= majorSegs; j++) {
+      const u = j / majorSegs;
+      const theta = u * Math.PI * 2;
+      const cosT = Math.cos(theta);
+      const sinT = Math.sin(theta);
+      for (let i = 0; i <= minorSegs; i++) {
+        const v = i / minorSegs;
+        const phi = v * Math.PI * 2;
+        const cosP = Math.cos(phi);
+        const sinP = Math.sin(phi);
+        const px = (R + r * cosP) * cosT;
+        const py = r * sinP;
+        const pz = (R + r * cosP) * sinT;
+        pushVert(px, py, pz, cosP * cosT, sinP, cosP * sinT, u, v);
+      }
+    }
+    const row = minorSegs + 1;
+    for (let j = 0; j < majorSegs; j++) {
+      for (let i = 0; i < minorSegs; i++) {
+        const a = j * row + i;
+        const b = a + row;
+        const c = b + 1;
+        const d = a + 1;
+        indices.push(a, b, d, b, c, d);
+      }
+    }
+  } else if (prim === "capsule") {
+    const r = 0.32;
+    const cylHalfH = 0.25;
+    const hemiRings = 8;
+    const sectors = 24;
+    const totalRings = hemiRings * 2 + 1;
+    for (let y = 0; y <= totalRings; y++) {
+      const isTop = y <= hemiRings;
+      const ringIdx = isTop ? y : y - 1;
+      const phi = (ringIdx / (hemiRings * 2)) * Math.PI;
+      const yOffset = isTop ? cylHalfH : -cylHalfH;
+      const sinP = Math.sin(phi);
+      const cosP = Math.cos(phi);
+      for (let x = 0; x <= sectors; x++) {
+        const u = x / sectors;
+        const theta = u * Math.PI * 2;
+        const nx = Math.cos(theta) * sinP;
+        const ny = cosP;
+        const nz = Math.sin(theta) * sinP;
+        pushVert(nx * r, ny * r + yOffset, nz * r, nx, ny, nz, u, 1 - y / totalRings);
+      }
+    }
+    const row = sectors + 1;
+    for (let y = 0; y < totalRings; y++) {
+      for (let x = 0; x < sectors; x++) {
+        const i0 = y * row + x;
+        const i1 = i0 + 1;
+        const i2 = i0 + row;
+        const i3 = i2 + 1;
+        indices.push(i0, i2, i1, i1, i2, i3);
+      }
+    }
+  }
+
+  return {
+    positions: new Float32Array(positions),
+    normals: new Float32Array(normals),
+    uvs: new Float32Array(uvs),
+    indices: new Uint16Array(indices)
+  };
+}
+
 class Viewport {
   static async init() {
     return true;
@@ -392,7 +600,7 @@ class Viewport {
     return new EngineCtor(canvas, gl, { ...engineOptions, webGL2 });
   }
 
-  _attachRuntimeHelpers(game, is2D, hydratedById, hydratedByName, runtimeScene) {
+  _attachRuntimeHelpers(game, hydratedById, hydratedByName, runtimeScene) {
     if (!game) return;
     if (!game.vars) game.vars = {};
     if (typeof game.stopLoading !== "function") game.stopLoading = () => {};
@@ -424,9 +632,7 @@ class Viewport {
 
     if (typeof game.isKeyDown !== "function") {
       game.isKeyDown = (code) =>
-        Boolean(
-          game.inputManager?.isKeyDown?.(code) || this._inputState.keysDown.has(code)
-        );
+        Boolean(game.inputManager?.isKeyDown?.(code) || this._inputState.keysDown.has(code));
     }
 
     if (typeof game.getObject !== "function") {
@@ -579,7 +785,7 @@ class Viewport {
       game = this._createFallbackRuntime(canvas, runtimeScene);
     }
 
-    this._attachRuntimeHelpers(game, is2D, hydratedById, hydratedByName, runtimeScene);
+    this._attachRuntimeHelpers(game, hydratedById, hydratedByName, runtimeScene);
     globalThis.game = game;
 
     const gl = is2D
@@ -681,6 +887,72 @@ class Viewport {
     game.inputManager?._keyBindCallbacks && (game.inputManager._keyBindCallbacks = {});
   }
 
+  _create3DGeometry(GL3D, prim) {
+    const G = GL3D.Geometry;
+    if (!G) return null;
+
+    if (prim === "sphere") {
+      if (typeof G.Sphere === "function") return new G.Sphere(0.5, 24, 24);
+      if (typeof G.createSphere === "function") return G.createSphere(0.5, 24, 24);
+    } else if (prim === "cone") {
+      if (typeof G.Cone === "function") return new G.Cone(0.5, 1, 24);
+      if (typeof G.createCone === "function") return G.createCone(0.5, 1, 24);
+    } else if (prim === "pyramid") {
+      if (typeof G.Pyramid === "function") return new G.Pyramid(1, 1, 1, 4);
+      if (typeof G.createPyramid === "function") return G.createPyramid(1, 1, 1, 4);
+    } else if (prim === "cylinder") {
+      if (typeof G.Cylinder === "function") return new G.Cylinder(0.5, 1, 24);
+      if (typeof G.createCylinder === "function") return G.createCylinder(0.5, 1, 24);
+    } else if (prim === "torus") {
+      if (typeof G.Torus === "function") return new G.Torus(0.4, 0.15, 16, 24);
+      if (typeof G.createTorus === "function") return G.createTorus(0.4, 0.15, 16, 24);
+    } else if (prim === "capsule") {
+      if (typeof G.Capsule === "function") return new G.Capsule(0.35, 1, 16);
+      if (typeof G.createCapsule === "function") return G.createCapsule(0.35, 1, 16);
+    } else if (prim === "plane") {
+      if (typeof G.Plane === "function") return new G.Plane(1, 1);
+      if (typeof G.Quad === "function") return new G.Quad(1, 1);
+      if (typeof G.createPlane === "function") return G.createPlane(1, 1);
+    }
+
+    // Procedural fallback when GL3D.Geometry only exposes Box or a raw Geometry buffer class
+    if (prim !== "box") {
+      const buffers = generatePrimitiveBuffers(prim);
+      if (typeof G === "function") {
+        try {
+          const geom =
+            G.length >= 3
+              ? new G(buffers.positions, buffers.normals, buffers.uvs, buffers.indices)
+              : new G(buffers);
+          if (!geom.positions && !geom.vertices) {
+            geom.positions = buffers.positions;
+            geom.vertices = buffers.positions;
+            geom.normals = buffers.normals;
+            geom.uvs = buffers.uvs;
+            geom.texCoords = buffers.uvs;
+            geom.indices = buffers.indices;
+          }
+          return geom;
+        } catch {
+          // Fall through to Box buffer replacement
+        }
+      }
+
+      if (typeof G.Box === "function") {
+        const boxGeom = new G.Box(1, 1, 1);
+        if ("positions" in boxGeom) boxGeom.positions = buffers.positions;
+        if ("vertices" in boxGeom) boxGeom.vertices = buffers.positions;
+        if ("normals" in boxGeom) boxGeom.normals = buffers.normals;
+        if ("uvs" in boxGeom) boxGeom.uvs = buffers.uvs;
+        if ("texCoords" in boxGeom) boxGeom.texCoords = buffers.uvs;
+        if ("indices" in boxGeom) boxGeom.indices = buffers.indices;
+        return boxGeom;
+      }
+    }
+
+    return typeof G.Box === "function" ? new G.Box(1, 1, 1) : null;
+  }
+
   _hydrate3DScene(game, runtimeScene, hydratedById, hydratedByName) {
     const GL3D = globalThis.GameLib3D;
     if (!GL3D) return;
@@ -759,25 +1031,13 @@ class Viewport {
         continue;
       }
 
-      if (obj.type === "mesh3d" && GL3D.Geometry && GL3D.Material && GL3D.Mesh) {
+      const rawType = String(obj.type || "").toLowerCase();
+      const isMesh = rawType === "mesh3d" || KNOWN_PRIMITIVES.has(rawType);
+      if (isMesh && GL3D.Geometry && GL3D.Material && GL3D.Mesh) {
         try {
-          const prim = obj.primitive || "box";
-          let geom = null;
-          if (prim === "sphere" && GL3D.Geometry.Sphere) {
-            geom = new GL3D.Geometry.Sphere(0.5, 24, 24);
-          } else if (prim === "cone" && GL3D.Geometry.Cone) {
-            geom = new GL3D.Geometry.Cone(0.5, 1, 24);
-          } else if (prim === "pyramid" && GL3D.Geometry.Pyramid) {
-            geom = new GL3D.Geometry.Pyramid(1, 1, 1, 4);
-          } else if (prim === "cylinder" && GL3D.Geometry.Cylinder) {
-            geom = new GL3D.Geometry.Cylinder(0.5, 1, 24);
-          } else if (prim === "torus" && GL3D.Geometry.Torus) {
-            geom = new GL3D.Geometry.Torus(0.4, 0.15, 16, 24);
-          } else if (prim === "capsule" && GL3D.Geometry.Capsule) {
-            geom = new GL3D.Geometry.Capsule(0.35, 1, 16);
-          } else {
-            geom = new GL3D.Geometry.Box(1, 1, 1);
-          }
+          const prim = resolveObjectPrimitive(obj);
+          const geom = this._create3DGeometry(GL3D, prim);
+          if (!geom) continue;
 
           const rgba = this._hexToRgba(obj.appearance?.color || "#2563eb");
           const mat = new GL3D.Material(game).setColor(rgba);
@@ -880,7 +1140,7 @@ class Viewport {
   }
 
   _createFallbackRuntime(canvas, runtimeScene) {
-    const fallback = {
+    return {
       canvas,
       scene: runtimeScene,
       objects: runtimeScene.objects,
@@ -899,7 +1159,6 @@ class Viewport {
         runtimeScene.objects.find((o) => o.id === idOrName || o.name === idOrName) || null,
       log: (msg) => this.onLog?.(String(msg), "info")
     };
-    return fallback;
   }
 
   _runTickHandlers(dt) {
@@ -1118,12 +1377,12 @@ class Viewport {
         continue;
       }
 
+      const shape = is2D ? "box" : resolveObjectPrimitive(obj);
       const w = is2D ? (obj.appearance?.width || 64) * (scl.x ?? 1) : (scl.x || 1) * 44;
       const h = is2D
         ? (obj.appearance?.height || 64) * (scl.y ?? 1)
-        : (obj.primitive === "plane" ? scl.y || 1 : scl.z || scl.y || 1) * 44;
+        : (shape === "plane" ? scl.y || 1 : scl.z || scl.y || 1) * 44;
       const color = obj.appearance?.color || "#2563eb";
-      const shape = is2D ? "box" : obj.primitive || "box";
 
       this._drawPreviewShape(ctx, shape, px, py, w, h, color, isSelected, zoom);
 
@@ -1212,7 +1471,7 @@ class Viewport {
       ctx.beginPath();
       ctx.ellipse(px, topY, rx, capRy, 0, 0, Math.PI * 2);
       ctx.stroke();
-    } else if (shape === "cone") {
+    } else if (shape === "cone" || shape === "pyramid") {
       const rx = Math.abs(w) / 2;
       const baseRy = Math.min(Math.abs(h) * 0.2, rx * 0.42);
       const topY = py - Math.abs(h) / 2;
@@ -1220,7 +1479,12 @@ class Viewport {
       ctx.beginPath();
       ctx.moveTo(px, topY);
       ctx.lineTo(px + rx, botY);
-      ctx.ellipse(px, botY, rx, baseRy, 0, 0, Math.PI);
+      if (shape === "pyramid") {
+        ctx.lineTo(px, botY + baseRy);
+        ctx.lineTo(px - rx, botY);
+      } else {
+        ctx.ellipse(px, botY, rx, baseRy, 0, 0, Math.PI);
+      }
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
