@@ -16,7 +16,7 @@ class GameLib2DBlocks {
     compile: (_n, _inp, { body }) => `${body("exec")}`
   };
 
-  static STOP_LOADING_2D {
+  static STOP_LOADING_2D = {
     id: "2d.lifecycle.stopLoading",
     category: "Lifecycle",
     label: "Stop Loading",
