@@ -270,7 +270,7 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "seconds", label: "Seconds", type: "number", literal: 1 }
     ],
     outputs: [{ id: "next", label: "After", type: "exec" }],
-    compile: (n, c) =>
+    compile: (n, c, { body }) =>
       `setTimeout(() => {\n${indentBlock(body("next"))}\n}, Math.max(0, Number(${readIn(c, n, "seconds", "1")}) * 1000));\n`
   },
 
