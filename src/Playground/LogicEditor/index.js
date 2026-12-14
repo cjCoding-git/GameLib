@@ -9,13 +9,6 @@ const ICONS = {
   target: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`
 };
 
-function indentBlock(code) {
-  return String(code || "")
-    .split("\n")
-    .map((line) => (line ? `  ${line}` : line))
-    .join("\n");
-}
-
 function resolveTarget(targetExpr) {
   if (!targetExpr || targetExpr === '""' || targetExpr === "null" || targetExpr === "undefined") {
     return "self";
@@ -37,6 +30,15 @@ const KEY_OPTIONS = [
   "Enter",
   "Escape"
 ];
+
+// Maps node typeId -> renamed branch output pin ID so existing saved graphs keep their wires
+const MIGRATED_EXEC_OUT_PINS = {
+  "logic.flow.delay": "after",
+  "3d.lifecycle.onUpdate": "body",
+  "gamelib.event.onStart": "body",
+  "gamelib.event.onTick": "body",
+  "gamelib.event.onKeyDown": "body"
+};
 
 function buildExtraLogicBlocks(PinTypes) {
   const EXEC = PinTypes.EXEC || "exec";
@@ -130,6 +132,34 @@ function buildExtraLogicBlocks(PinTypes) {
       expr: (_n, inp) => `String(${inp.key})`
     },
 
+    // --- 3D Lifecycle Overrides (prevent duplicate exec traversal) ---
+    {
+      id: "3d.lifecycle.onStart",
+      category: "Lifecycle",
+      label: "On Start",
+      isEvent: true,
+      inputs: [],
+      outputs: [{ id: "exec", label: "", type: EXEC }],
+      compile: () => ""
+    },
+    {
+      id: "3d.lifecycle.onUpdate",
+      category: "Lifecycle",
+      label: "On Update",
+      isEvent: true,
+      inputs: [
+        {
+          id: "phase",
+          label: "Phase",
+          type: STRING,
+          defaultValue: "pre-update",
+          options: ["pre-update", "post-update", "pre-render", "post-render"]
+        }
+      ],
+      outputs: [{ id: "body", label: "", type: EXEC }],
+      compile: (_n, inp, { body }) => `game.addHook(${inp.phase}, () => {\n${body("body")}\n});`
+    },
+
     // --- Events ---
     {
       id: "gamelib.event.onStart",
@@ -137,8 +167,8 @@ function buildExtraLogicBlocks(PinTypes) {
       label: "On Game Start",
       isEvent: true,
       inputs: [],
-      outputs: [{ id: "exec", label: "", type: EXEC }],
-      compile: (_n, _inp, { body }) => `game.onStart(() => {\n${indentBlock(body("exec"))}\n});`
+      outputs: [{ id: "body", label: "", type: EXEC }],
+      compile: (_n, _inp, { body }) => `game.onStart(() => {\n${body("body")}\n});`
     },
     {
       id: "gamelib.event.onTick",
@@ -147,12 +177,11 @@ function buildExtraLogicBlocks(PinTypes) {
       isEvent: true,
       inputs: [],
       outputs: [
-        { id: "exec", label: "", type: EXEC },
+        { id: "body", label: "", type: EXEC },
         { id: "dt", label: "Delta Time (dt)", type: NUMBER },
         { id: "time", label: "Elapsed Time", type: NUMBER }
       ],
-      compile: (_n, _inp, { body }) =>
-        `game.onTick((dt, time) => {\n${indentBlock(body("exec"))}\n});`
+      compile: (_n, _inp, { body }) => `game.onTick((dt, time) => {\n${body("body")}\n});`
     },
     {
       id: "gamelib.event.onKeyDown",
@@ -160,9 +189,8 @@ function buildExtraLogicBlocks(PinTypes) {
       label: "On Key Pressed",
       isEvent: true,
       inputs: [{ id: "key", label: "Key", type: STRING, options: KEY_OPTIONS, defaultValue: "Space" }],
-      outputs: [{ id: "exec", label: "", type: EXEC }],
-      compile: (_n, inp, { body }) =>
-        `game.onKeyDown(${inp.key}, () => {\n${indentBlock(body("exec"))}\n});`
+      outputs: [{ id: "body", label: "", type: EXEC }],
+      compile: (_n, inp, { body }) => `game.onKeyDown(${inp.key}, () => {\n${body("body")}\n});`
     },
 
     // --- Variables & Flow ---
@@ -198,9 +226,9 @@ function buildExtraLogicBlocks(PinTypes) {
         { id: "exec", label: "", type: EXEC },
         { id: "seconds", label: "Seconds", type: NUMBER, defaultValue: 1 }
       ],
-      outputs: [{ id: "exec", label: "After", type: EXEC }],
+      outputs: [{ id: "after", label: "After", type: EXEC }],
       compile: (_n, inp, { body }) =>
-        `setTimeout(() => {\n${indentBlock(body("exec"))}\n}, Math.max(0, Number(${inp.seconds}) * 1000));`
+        `setTimeout(() => {\n${body("after")}\n}, Math.max(0, Number(${inp.seconds}) * 1000));`
     },
 
     // --- Input & Transform / Physics / Scene Actions ---
@@ -284,6 +312,25 @@ function buildExtraLogicBlocks(PinTypes) {
       compile: (_n, inp) => `game.loadScene(${inp.sceneId});`
     }
   ];
+}
+
+function migrateGraphLinks(graph) {
+  if (!graph || !Array.isArray(graph.nodes) || !Array.isArray(graph.links)) return graph;
+  const nodeTypeById = new Map(graph.nodes.map((n) => [n.id, n.typeId]));
+  const links = graph.links.map((link) => {
+    const srcNodeId = link.fromNode ?? link.sourceNode ?? link.from;
+    const srcPin = link.fromPin ?? link.sourcePin ?? link.output;
+    const mappedPin = MIGRATED_EXEC_OUT_PINS[nodeTypeById.get(srcNodeId)];
+    if (mappedPin && srcPin === "exec") {
+      const updated = { ...link };
+      if ("fromPin" in updated) updated.fromPin = mappedPin;
+      if ("sourcePin" in updated) updated.sourcePin = mappedPin;
+      if ("output" in updated) updated.output = mappedPin;
+      return updated;
+    }
+    return link;
+  });
+  return { ...graph, links };
 }
 
 class LogicEditor {
@@ -473,28 +520,7 @@ class LogicEditor {
       getAll: () => buildExtraLogicBlocks(BlockTypes.PinTypes)
     });
     for (const def of extraNormalized) {
-      if (!this.defMap.has(def.typeId)) {
-        this.defMap.set(def.typeId, def);
-      }
-    }
-
-    // Surface the exact failing block typeId if any BlockTypes definition references `body`
-    for (const [typeId, def] of this.defMap.entries()) {
-      if (typeof def.compile === "function") {
-        const origCompile = def.compile;
-        def.compile = function wrappedCompile(node, inp, helpers) {
-          try {
-            return origCompile.call(this, node, inp, helpers);
-          } catch (err) {
-            if (err instanceof ReferenceError && /\bbody\b/.test(err.message)) {
-              throw new Error(
-                `Block "${typeId}" references undefined "body" in its compile() function.`
-              );
-            }
-            throw err;
-          }
-        };
-      }
+      this.defMap.set(def.typeId, def);
     }
 
     this.blockManager.registerBlockTypes(Array.from(this.defMap.values()));
@@ -523,10 +549,11 @@ class LogicEditor {
     if (!ws) return;
 
     this._isHydrating = true;
-    const savedGraph = ws.state?.graph || {
+    const rawGraph = ws.state?.graph || {
       nodes: Array.isArray(ws.blocks) ? ws.blocks : [],
       links: Array.isArray(ws.links) ? ws.links : []
     };
+    const savedGraph = migrateGraphLinks(rawGraph);
     const savedCam = ws.state?.cam || { x: 0, y: 0 };
 
     this.blockManager.mainCam = { ...savedCam };
