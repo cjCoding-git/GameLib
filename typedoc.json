@@ -16,6 +16,7 @@
   "exclude": [
     "src/index.js",
     "src/**/index.js",
-    "src/Lib/**/*"
+    "src/Lib/**/*",
+    "src/Playground/**/*"
   ]
 }
