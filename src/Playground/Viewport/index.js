@@ -478,7 +478,6 @@ class Viewport {
     }
 
     globalThis.game = game;
-    if (this.gameInstance) game.setScene?.("init");
 
     const gl = is2D
       ? null
