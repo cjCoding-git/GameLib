@@ -38,8 +38,8 @@ class BlockManager {
     this.telemetryValues = new Map(); // `${graphId}:${fromNode}:${fromPin}` -> display string
 
     // Camera state
-    this.mainCam = { x: 0, y: 0 };
-    this.dialogCam = { x: 0, y: 0 };
+    this.mainCam = { x: 0, y: 0, zoom: 1 };
+    this.dialogCam = { x: 0, y: 0, zoom: 1 };
 
     // UI & Interaction state
     this.container = null;
@@ -314,8 +314,13 @@ class BlockManager {
             <svg class="glb-wires" data-ref="mainWires"></svg>
             <div data-ref="mainBadges"></div>
             <div class="glb-camera-hud">
-              <span data-ref="mainCamLabel">Camera: 0, 0</span>
-              <button type="button" class="glb-hud-btn" data-ref="btnResetMainCam">Reset View</button>
+              <span data-ref="mainCamLabel">0, 0</span>
+              <div class="glb-zoom-controls">
+                <button type="button" class="glb-hud-btn glb-zoom-step" data-ref="btnMainZoomOut" title="Zoom Out">−</button>
+                <span class="glb-zoom-readout" data-ref="mainZoomLabel">100%</span>
+                <button type="button" class="glb-hud-btn glb-zoom-step" data-ref="btnMainZoomIn" title="Zoom In">+</button>
+              </div>
+              <button type="button" class="glb-hud-btn" data-ref="btnResetMainCam">Reset</button>
             </div>
           </div>
         </div>
@@ -340,8 +345,13 @@ class BlockManager {
               <svg class="glb-wires" data-ref="dialogWires"></svg>
               <div data-ref="dialogBadges"></div>
               <div class="glb-camera-hud">
-                <span data-ref="dialogCamLabel">Camera: 0, 0</span>
-                <button type="button" class="glb-hud-btn" data-ref="btnResetDialogCam">Reset View</button>
+                <span data-ref="dialogCamLabel">0, 0</span>
+                <div class="glb-zoom-controls">
+                  <button type="button" class="glb-hud-btn glb-zoom-step" data-ref="btnDialogZoomOut" title="Zoom Out">−</button>
+                  <span class="glb-zoom-readout" data-ref="dialogZoomLabel">100%</span>
+                  <button type="button" class="glb-hud-btn glb-zoom-step" data-ref="btnDialogZoomIn" title="Zoom In">+</button>
+                </div>
+                <button type="button" class="glb-hud-btn" data-ref="btnResetDialogCam">Reset</button>
               </div>
             </div>
           </div>
@@ -395,14 +405,22 @@ class BlockManager {
     this.dom.paletteSearch.addEventListener("input", () => this._renderPalette());
 
     this.dom.btnResetMainCam.addEventListener("click", () => {
-      this.mainCam = { x: 0, y: 0 };
+      this.mainCam = { x: 0, y: 0, zoom: 1 };
       this.render();
     });
 
     this.dom.btnResetDialogCam.addEventListener("click", () => {
-      this.dialogCam = { x: 0, y: 0 };
+      this.dialogCam = { x: 0, y: 0, zoom: 1 };
       this._renderDialog();
     });
+
+    this.dom.btnMainZoomIn.addEventListener("click", () => this._zoomSurfaceCenter("main", 1.15));
+    this.dom.btnMainZoomOut.addEventListener("click", () => this._zoomSurfaceCenter("main", 1 / 1.15));
+    this.dom.btnDialogZoomIn.addEventListener("click", () => this._zoomSurfaceCenter("dialog", 1.15));
+    this.dom.btnDialogZoomOut.addEventListener("click", () => this._zoomSurfaceCenter("dialog", 1 / 1.15));
+
+    this.dom.mainSurface.addEventListener("wheel", (e) => this._onSurfaceWheel("main", e), { passive: false });
+    this.dom.dialogSurface.addEventListener("wheel", (e) => this._onSurfaceWheel("dialog", e), { passive: false });
 
     this.dom.dialogNameInput.addEventListener("input", () => {
       const swallow = this._getActiveSwallow();
@@ -655,12 +673,13 @@ class BlockManager {
     }
 
     const rect = surface.getBoundingClientRect();
+    const zoom = cam.zoom || 1;
     const x = typeof worldX === "number"
       ? Math.round(worldX)
-      : Math.round(rect.width * 0.42 - cam.x + (Math.random() * 40 - 20));
+      : Math.round((rect.width * 0.42 - cam.x) / zoom + (Math.random() * 40 - 20));
     const y = typeof worldY === "number"
       ? Math.round(worldY)
-      : Math.round(rect.height * 0.35 - cam.y + (Math.random() * 40 - 20));
+      : Math.round((rect.height * 0.35 - cam.y) / zoom + (Math.random() * 40 - 20));
 
     const block = this.createBlockInstance(typeId, x, y);
     if (!block) return;
@@ -1133,16 +1152,14 @@ class BlockManager {
     const resolvedType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
     const typeDef = this._getPinType(resolvedType);
 
-    // Outer 360° ring: drag from any side (top/bottom/left/right) to pull out a wire
-    const ring = document.createElement("div");
-    ring.className = "glb-reroute-dot" + (isSelected ? " selected" : "");
-    ring.style.left = node.x + "px";
-    ring.style.top = node.y + "px";
-    ring.style.color = typeDef.color;
-    ring.dataset.scope = scope;
-    ring.dataset.node = node.id;
-    ring.dataset.type = resolvedType;
-    ring.title = `Reroute (${typeDef.label}) — Drag center dot to move, drag outer ring to branch wire, Alt+Click to disconnect`;
+    const wrap = document.createElement("div");
+    wrap.className = "glb-reroute-dot" + (isSelected ? " selected" : "");
+    wrap.style.left = node.x + "px";
+    wrap.style.top = node.y + "px";
+    wrap.style.color = typeDef.color;
+    wrap.dataset.scope = scope;
+    wrap.dataset.node = node.id;
+    wrap.dataset.type = resolvedType;
 
     const startWireFromReroute = (e) => {
       const curType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
@@ -1160,26 +1177,25 @@ class BlockManager {
       this._highlightCompatiblePins(scope, curType, "out");
     };
 
-    ring.addEventListener("mousedown", (e) => {
-      if (e.button !== 0 || this.spacePressed) return;
-      e.stopPropagation();
-      this._hideContextMenu();
-      startWireFromReroute(e);
-    });
-
-    ring.addEventListener("mouseup", (e) => {
-      if (this.wireDrag && this.wireDrag.scope === scope && this.wireDrag.fromNode !== node.id && this.wireDrag.toNode !== node.id) {
+    const completeDropOnReroute = (e) => {
+      if (
+        this.wireDrag &&
+        this.wireDrag.scope === scope &&
+        this.wireDrag.fromNode !== node.id &&
+        this.wireDrag.toNode !== node.id
+      ) {
         e.stopPropagation();
         const targetDir = this.wireDrag.dir === "in" ? "out" : "in";
         this._completeWireConnection(scope, node.id, targetDir, resolvedType, targetDir);
       }
-    });
+    };
 
-    // Inner core dot: drag to reposition the reroute point
-    const core = document.createElement("div");
-    core.className = "glb-reroute-core";
+    // 1. Dedicated Move Grip (centered on waypoint coordinates)
+    const moveGrip = document.createElement("div");
+    moveGrip.className = "glb-reroute-move";
+    moveGrip.title = `Move Reroute (${typeDef.label}) — Drag to reposition, Alt+Click to disconnect`;
 
-    core.addEventListener("click", (e) => {
+    moveGrip.addEventListener("click", (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) {
         e.stopPropagation();
         graph.links = graph.links.filter((l) => l.fromNode !== node.id && l.toNode !== node.id);
@@ -1189,7 +1205,7 @@ class BlockManager {
       }
     });
 
-    core.addEventListener("mousedown", (e) => {
+    moveGrip.addEventListener("mousedown", (e) => {
       if (e.button !== 0 || this.spacePressed) return;
       e.stopPropagation();
       this._hideContextMenu();
@@ -1220,17 +1236,26 @@ class BlockManager {
       this.render();
     });
 
-    core.addEventListener("mouseup", (e) => {
-      if (this.wireDrag && this.wireDrag.scope === scope && this.wireDrag.fromNode !== node.id && this.wireDrag.toNode !== node.id) {
-        e.stopPropagation();
-        const targetDir = this.wireDrag.dir === "in" ? "out" : "in";
-        this._completeWireConnection(scope, node.id, targetDir, resolvedType, targetDir);
-      }
+    moveGrip.addEventListener("mouseup", completeDropOnReroute);
+
+    // 2. Dedicated Connect Socket (distinct right-hand output port for branching wires)
+    const connectPort = document.createElement("div");
+    connectPort.className = "glb-reroute-connect";
+    connectPort.title = `Connect From Reroute (${typeDef.label}) — Drag to pull out wire(s)`;
+
+    connectPort.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || this.spacePressed) return;
+      e.stopPropagation();
+      this._hideContextMenu();
+      startWireFromReroute(e);
     });
 
-    ring.appendChild(core);
+    connectPort.addEventListener("mouseup", completeDropOnReroute);
+    wrap.addEventListener("mouseup", completeDropOnReroute);
 
-    ring.addEventListener("contextmenu", (e) => {
+    wrap.append(moveGrip, connectPort);
+
+    wrap.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       e.stopPropagation();
       const curType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
@@ -1261,7 +1286,7 @@ class BlockManager {
       ]);
     });
 
-    worldEl.appendChild(ring);
+    worldEl.appendChild(wrap);
   }
 
   _renderNodeCard(scope, graph, node, worldEl, isSelected) {
@@ -1537,9 +1562,10 @@ class BlockManager {
 
   _getEndpointCenter(scope, surfaceEl, graph, nodeId, pinId, dir) {
     const cam = scope === "dialog" ? this.dialogCam : this.mainCam;
+    const zoom = cam.zoom || 1;
     const node = graph.nodes.find((n) => n.id === nodeId);
     if (node && node.kind === "reroute") {
-      return { x: node.x + cam.x, y: node.y + cam.y };
+      return { x: cam.x + node.x * zoom, y: cam.y + node.y * zoom };
     }
     const el = surfaceEl.querySelector(
       `.glb-pin[data-scope="${scope}"][data-node="${nodeId}"][data-pin="${pinId}"][data-dir="${dir}"]`
@@ -1553,8 +1579,8 @@ class BlockManager {
     };
   }
 
-  _cubicPath(x1, y1, x2, y2) {
-    const dx = Math.max(40, Math.abs(x2 - x1) * 0.48);
+  _cubicPath(x1, y1, x2, y2, zoom = 1) {
+    const dx = Math.max(40 * zoom, Math.abs(x2 - x1) * 0.48);
     return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
   }
 
@@ -1562,11 +1588,12 @@ class BlockManager {
     wiresEl.innerHTML = "";
     badgesEl.innerHTML = "";
     const cam = scope === "dialog" ? this.dialogCam : this.mainCam;
+    const zoom = cam.zoom || 1;
 
     graph.links.forEach((link) => {
       const p1 = this._getEndpointCenter(scope, surfaceEl, graph, link.fromNode, link.fromPin, "out");
       const p2 = this._getEndpointCenter(scope, surfaceEl, graph, link.toNode, link.toPin, "in");
-      const d = this._cubicPath(p1.x, p1.y, p2.x, p2.y);
+      const d = this._cubicPath(p1.x, p1.y, p2.x, p2.y, zoom);
       const typeDef = this._getPinType(link.type);
       const strokeColor = typeDef.color;
       const isWireSelected = selectedWireId === link.id;
@@ -1632,8 +1659,8 @@ class BlockManager {
         e.preventDefault();
         e.stopPropagation();
         const sRect = surfaceEl.getBoundingClientRect();
-        const worldX = e.clientX - sRect.left - cam.x;
-        const worldY = e.clientY - sRect.top - cam.y;
+        const worldX = (e.clientX - sRect.left - cam.x) / zoom;
+        const worldY = (e.clientY - sRect.top - cam.y) / zoom;
 
         this._openContextMenu(e.clientX, e.clientY, `Wire (${typeDef.label})`, [
           {
@@ -1663,7 +1690,7 @@ class BlockManager {
         ? this._getEndpointCenter(scope, surfaceEl, graph, this.wireDrag.toNode, this.wireDrag.toPin, "in")
         : { x: this.wireDrag.mouseX - sRect.left, y: this.wireDrag.mouseY - sRect.top };
       const preview = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      preview.setAttribute("d", this._cubicPath(p1.x, p1.y, p2.x, p2.y));
+      preview.setAttribute("d", this._cubicPath(p1.x, p1.y, p2.x, p2.y, zoom));
       preview.setAttribute("fill", "none");
       preview.setAttribute("stroke", typeDef.color);
       preview.setAttribute("stroke-width", "2.25");
@@ -1675,10 +1702,10 @@ class BlockManager {
       if (guide.scope !== scope) continue;
       const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
       line.setAttribute("class", "glb-snap-guide");
-      line.setAttribute("x1", String(guide.x1 + cam.x));
-      line.setAttribute("y1", String(guide.y1 + cam.y));
-      line.setAttribute("x2", String(guide.x2 + cam.x));
-      line.setAttribute("y2", String(guide.y2 + cam.y));
+      line.setAttribute("x1", String(cam.x + guide.x1 * zoom));
+      line.setAttribute("y1", String(cam.y + guide.y1 * zoom));
+      line.setAttribute("x2", String(cam.x + guide.x2 * zoom));
+      line.setAttribute("y2", String(cam.y + guide.y2 * zoom));
       wiresEl.appendChild(line);
     }
   }
@@ -2018,6 +2045,7 @@ class BlockManager {
   openSwallowDialog(swallowId) {
     const swallow = this.rootGraph.nodes.find((n) => n.id === swallowId && n.kind === "swallow");
     if (!swallow) return;
+    this.dialogCam = { x: 0, y: 0, zoom: 1 };
     this.renamingSwallowId = null;
     this.activeSwallowId = swallow.id;
     this.selectedInnerNodeId = null;
@@ -2132,13 +2160,88 @@ class BlockManager {
 
   _applyCameraTransform(scope) {
     const cam = scope === "dialog" ? this.dialogCam : this.mainCam;
+    const zoom = cam.zoom || 1;
     const surface = scope === "dialog" ? this.dom.dialogSurface : this.dom.mainSurface;
     const world = scope === "dialog" ? this.dom.dialogWorld : this.dom.mainWorld;
     const label = scope === "dialog" ? this.dom.dialogCamLabel : this.dom.mainCamLabel;
+    const zoomLabel = scope === "dialog" ? this.dom.dialogZoomLabel : this.dom.mainZoomLabel;
 
-    if (world) world.style.transform = `translate(${cam.x}px, ${cam.y}px)`;
-    if (surface) surface.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
-    if (label) label.textContent = `Camera: ${Math.round(cam.x)}, ${Math.round(cam.y)}`;
+    if (world) world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${zoom})`;
+    if (surface) {
+      const gridSize = 20 * zoom;
+      surface.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
+      surface.style.backgroundSize = `${gridSize}px ${gridSize}px`;
+    }
+    if (label) label.textContent = `${Math.round(cam.x)}, ${Math.round(cam.y)}`;
+    if (zoomLabel) zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+  }
+
+  _setSurfaceZoom(scope, nextZoom, focalClientX, focalClientY) {
+    const surface = scope === "dialog" ? this.dom.dialogSurface : this.dom.mainSurface;
+    if (!surface) return;
+    const cam = scope === "dialog" ? this.dialogCam : this.mainCam;
+    const oldZoom = cam.zoom || 1;
+    const clampedZoom = Math.min(2.5, Math.max(0.25, Number(nextZoom.toFixed(4))));
+    if (Math.abs(clampedZoom - oldZoom) < 0.0001) return;
+
+    const rect = surface.getBoundingClientRect();
+    const sx = focalClientX - rect.left;
+    const sy = focalClientY - rect.top;
+    const wx = (sx - cam.x) / oldZoom;
+    const wy = (sy - cam.y) / oldZoom;
+
+    cam.zoom = clampedZoom;
+    cam.x = sx - wx * clampedZoom;
+    cam.y = sy - wy * clampedZoom;
+
+    this._applyCameraTransform(scope);
+
+    if (scope === "main") {
+      this._drawViewWires({
+        scope: "main",
+        graph: this.rootGraph,
+        surfaceEl: this.dom.mainSurface,
+        wiresEl: this.dom.mainWires,
+        badgesEl: this.dom.mainBadges,
+        selectedWireId: this.selectedLinkId,
+        swallowOwner: null
+      });
+    } else {
+      const swallow = this._getActiveSwallow();
+      if (swallow) {
+        this._drawViewWires({
+          scope: "dialog",
+          graph: swallow.subGraph,
+          surfaceEl: this.dom.dialogSurface,
+          wiresEl: this.dom.dialogWires,
+          badgesEl: this.dom.dialogBadges,
+          selectedWireId: this.selectedInnerLinkId,
+          swallowOwner: swallow
+        });
+      }
+    }
+  }
+
+  _onSurfaceWheel(scope, e) {
+    e.preventDefault();
+    this._hideContextMenu();
+    const cam = scope === "dialog" ? this.dialogCam : this.mainCam;
+    const clampedDelta = Math.max(-120, Math.min(120, e.deltaY));
+    const factor = Math.pow(1.0018, -clampedDelta);
+    this._setSurfaceZoom(scope, (cam.zoom || 1) * factor, e.clientX, e.clientY);
+  }
+
+  _zoomSurfaceCenter(scope, factor) {
+    const surface = scope === "dialog" ? this.dom.dialogSurface : this.dom.mainSurface;
+    if (!surface) return;
+    const cam = scope === "dialog" ? this.dialogCam : this.mainCam;
+    const rect = surface.getBoundingClientRect();
+    this._setSurfaceZoom(
+      scope,
+      (cam.zoom || 1) * factor,
+      rect.left + rect.width / 2,
+      rect.top + rect.height / 2
+    );
   }
 
   _resolveRerouteOrigin(graph, nodeId, pinId = "out", visited = new Set()) {
@@ -2354,8 +2457,9 @@ class BlockManager {
       e.preventDefault();
       const rect = surfaceEl.getBoundingClientRect();
       const cam = getCam();
-      const worldX = e.clientX - rect.left - cam.x;
-      const worldY = e.clientY - rect.top - cam.y;
+      const zoom = cam.zoom || 1;
+      const worldX = (e.clientX - rect.left - cam.x) / zoom;
+      const worldY = (e.clientY - rect.top - cam.y) / zoom;
       this.paletteDragTypeId = null;
       this._spawnFromPalette(typeId, worldX, worldY);
     });
@@ -2411,9 +2515,10 @@ class BlockManager {
 
     e.preventDefault();
     const cam = scope === "dialog" ? this.dialogCam : this.mainCam;
+    const zoom = cam.zoom || 1;
     const sRect = surfaceEl.getBoundingClientRect();
-    const x = Math.round(e.clientX - sRect.left - cam.x);
-    const y = Math.round(e.clientY - sRect.top - cam.y);
+    const x = Math.round((e.clientX - sRect.left - cam.x) / zoom);
+    const y = Math.round((e.clientY - sRect.top - cam.y) / zoom);
 
     const items = [];
     if (scope === "main") {
@@ -2446,10 +2551,10 @@ class BlockManager {
         label: "Reset Camera View",
         action: () => {
           if (scope === "dialog") {
-            this.dialogCam = { x: 0, y: 0 };
+            this.dialogCam = { x: 0, y: 0, zoom: 1 };
             this._renderDialog();
           } else {
-            this.mainCam = { x: 0, y: 0 };
+            this.mainCam = { x: 0, y: 0, zoom: 1 };
             this.render();
           }
         }
@@ -2520,7 +2625,8 @@ class BlockManager {
     if (bypassSnap) return { x: rawX, y: rawY };
 
     const cam = scope === "dialog" ? this.dialogCam : this.mainCam;
-    const SNAP_PX = 9;
+    const zoom = cam.zoom || 1;
+    const SNAP_PX = 9 / zoom;
 
     // 1. Straight-line snapping for reroute waypoints (aligns horizontally/vertically with connected pins & reroutes)
     if (!info.isBoundary && info.node.kind === "reroute") {
@@ -2528,11 +2634,11 @@ class BlockManager {
       graph.links.forEach((l) => {
         if (l.toNode === info.node.id) {
           const pt = this._getEndpointCenter(scope, surfaceEl, graph, l.fromNode, l.fromPin, "out");
-          anchors.push({ x: pt.x - cam.x, y: pt.y - cam.y });
+          anchors.push({ x: (pt.x - cam.x) / zoom, y: (pt.y - cam.y) / zoom });
         }
         if (l.fromNode === info.node.id) {
           const pt = this._getEndpointCenter(scope, surfaceEl, graph, l.toNode, l.toPin, "in");
-          anchors.push({ x: pt.x - cam.x, y: pt.y - cam.y });
+          anchors.push({ x: (pt.x - cam.x) / zoom, y: (pt.y - cam.y) / zoom });
         }
       });
 
@@ -2709,8 +2815,9 @@ class BlockManager {
     }
 
     if (this.dragInfo) {
-      const rawX = this.dragInfo.startNodeX + (e.clientX - this.dragInfo.startClientX);
-      const rawY = this.dragInfo.startNodeY + (e.clientY - this.dragInfo.startClientY);
+      const zoom = (this.dragInfo.scope === "dialog" ? this.dialogCam.zoom : this.mainCam.zoom) || 1;
+      const rawX = this.dragInfo.startNodeX + (e.clientX - this.dragInfo.startClientX) / zoom;
+      const rawY = this.dragInfo.startNodeY + (e.clientY - this.dragInfo.startClientY) / zoom;
       const isMain = this.dragInfo.scope === "main";
       const swallow = isMain ? null : this._getActiveSwallow();
       const graph = isMain ? this.rootGraph : swallow?.subGraph;
@@ -2879,8 +2986,9 @@ class BlockManager {
           e.clientY <= sRect.bottom;
 
         if (insideSurface) {
-          const worldX = Math.round(e.clientX - sRect.left - cam.x);
-          const worldY = Math.round(e.clientY - sRect.top - cam.y);
+          const zoom = cam.zoom || 1;
+          const worldX = Math.round((e.clientX - sRect.left - cam.x) / zoom);
+          const worldY = Math.round((e.clientY - sRect.top - cam.y) / zoom);
           const rrNode = this.createBlockInstance("__reroute__", worldX, worldY, {
             pinType: drag.type
           });
@@ -3328,6 +3436,27 @@ svg.glb-wires {
   background: #eff6ff;
 }
 
+.glb-zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.glb-hud-btn.glb-zoom-step {
+  width: 20px;
+  padding: 2px 0;
+  text-align: center;
+  line-height: 1;
+}
+
+.glb-zoom-readout {
+  min-width: 36px;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #334155;
+}
+
 .glb-pin {
   width: 12px;
   height: 12px;
@@ -3635,71 +3764,93 @@ svg.glb-wires {
 .glb-reroute-dot {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: transparent;
-  cursor: crosshair;
+  width: 18px;
+  height: 18px;
   z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  overflow: visible;
 }
 
-.glb-reroute-dot::before {
-  content: "";
+.glb-reroute-move {
   position: absolute;
-  inset: 1px;
-  border-radius: 50%;
-  border: 2px dashed currentColor;
-  background: rgba(255, 255, 255, 0.72);
-  opacity: 0;
-  transform: scale(0.75);
-  transition: opacity 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
-  pointer-events: none;
-}
-
-.glb-reroute-dot:hover::before,
-.glb-reroute-dot.selected::before {
-  opacity: 0.95;
-  transform: scale(1);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
-}
-
-.glb-reroute-dot.compatible-target::before {
-  opacity: 1;
-  transform: scale(1.12);
-  border-style: solid;
-  box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.28);
-}
-
-.glb-reroute-core {
-  position: relative;
-  z-index: 2;
-  width: 14px;
-  height: 14px;
+  inset: 0;
   border-radius: 50%;
   background: #ffffff;
   border: 2.5px solid currentColor;
   box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
   cursor: move;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-.glb-reroute-core::after {
+.glb-reroute-move::after {
   content: "";
-  position: absolute;
-  inset: 2px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: currentColor;
-  opacity: 0.9;
   pointer-events: none;
 }
 
-.glb-reroute-core:hover,
-.glb-reroute-dot.selected .glb-reroute-core {
-  transform: scale(1.12);
+.glb-reroute-move:hover,
+.glb-reroute-dot.selected .glb-reroute-move {
+  transform: scale(1.14);
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.24);
+}
+
+.glb-reroute-dot.compatible-target .glb-reroute-move {
+  transform: scale(1.22);
+  box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.3);
+}
+
+.glb-reroute-connect {
+  position: absolute;
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid currentColor;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+  cursor: crosshair;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.1s ease, background-color 0.1s ease, box-shadow 0.1s ease;
+}
+
+.glb-reroute-connect::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  width: 4px;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.glb-reroute-connect::after {
+  content: "+";
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  color: currentColor;
+  pointer-events: none;
+}
+
+.glb-reroute-connect:hover {
+  transform: translateY(-50%) scale(1.2);
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22);
+}
+
+.glb-reroute-connect:hover::after {
+  color: #ffffff;
 }
 
 .glb-dialog-backdrop {
