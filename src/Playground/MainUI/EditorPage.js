@@ -3,6 +3,7 @@ import { LeftSidebar } from "./LeftSidebar.js";
 import { RightSidebar } from "./RightSidebar.js";
 import { ConsoleDrawer } from "./ConsoleDrawer.js";
 import { CustomSelect } from "./CustomSelect.js";
+import { ScriptEditor } from "../ScriptEditor/index.js";
 
 class EditorPage {
   static ensureStyles() {
@@ -82,7 +83,7 @@ class EditorPage {
       onToggleSplit: () => {
         this.splitView = !this.splitView;
         if (this.splitView && this.activeWorkspace === "scene") {
-          this.activeWorkspace = "logic";
+          this.activeWorkspace = this.project?.scriptingMode === "text" ? "text" : "logic";
         }
         this._syncCenterEditors();
         this.render();
@@ -273,7 +274,8 @@ class EditorPage {
 
     if (!showEditor) return;
 
-    const targetKind = this.activeWorkspace === "scene" ? "logic" : this.activeWorkspace;
+    const defaultScriptingKind = this.project?.scriptingMode === "text" ? "text" : "logic";
+    const targetKind = this.activeWorkspace === "scene" ? defaultScriptingKind : this.activeWorkspace;
     this._ensureDefaultResourceFor(targetKind);
 
     if (this.mountedEditorKind === targetKind && this.activeEditorInstance) {
@@ -289,7 +291,7 @@ class EditorPage {
 
     const EditorMap = {
       logic: globalThis.Playground?.LogicEditor,
-      text: globalThis.Playground?.TextEditor,
+      text: globalThis.Playground?.TextEditor || ScriptEditor,
       shader: globalThis.Playground?.ShaderEditor,
       terrain: globalThis.Playground?.TerrainEditor
     };
@@ -305,6 +307,14 @@ class EditorPage {
           }
           this._markDirty();
         },
+        onRun: () => {
+          if (this.transportMode !== "running") {
+            this.setTransportMode("running");
+          }
+        },
+        onSave: () => {
+          this.saveProject();
+        },
         onSelectNode: (node, blockDef) => {
           this.selectedNode = node;
           this.activeBlockDef = blockDef || null;
@@ -313,13 +323,6 @@ class EditorPage {
         onLog: (msg, level) => this.consoleDrawer.log(msg, level)
       });
       await this.activeEditorInstance.mount(this.dom.editorHost);
-    } else {
-      this.dom.editorHost.innerHTML = `
-        <div class="glb-ide-placeholder">
-          <div class="glb-ide-placeholder-badge">${targetKind.toUpperCase()} Editor</div>
-          <p>Editor module for "${targetKind}" is not implemented yet.</p>
-        </div>
-      `;
     }
   }
 
@@ -331,7 +334,21 @@ class EditorPage {
       this.activeResource = { kind: "codeBlock", id: entry.id };
     } else if (kind === "text") {
       if (this.activeResource?.kind === "script") return;
-      const entry = this.project.scripts[0] || this.project.addScript({ name: "main.js" });
+      const entry =
+        this.project.scripts[0] ||
+        this.project.addScript({
+          name: "main.js",
+          source: [
+            "game.onStart(() => {",
+            "  // Runs once when the scene starts",
+            "});",
+            "",
+            "game.onTick((dt) => {",
+            "  // Runs every frame (dt = delta time in seconds)",
+            "});",
+            ""
+          ].join("\n")
+        });
       this.activeResource = { kind: "script", id: entry.id };
     } else if (kind === "shader" && this.project.engineType === "3d") {
       if (this.activeResource?.kind === "shader") return;
