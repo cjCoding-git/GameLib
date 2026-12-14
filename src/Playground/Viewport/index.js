@@ -213,6 +213,7 @@ class Viewport {
     // Popup preview window state
     this._previewWindow = null;
     this._popupPollTimer = null;
+    this._popupInitialized = false;
 
     this._boundResize = this.resize.bind(this);
     this._boundWindowMouseMove = this._onWindowMouseMove.bind(this);
@@ -589,9 +590,9 @@ class Viewport {
         else if (prim === "cone" && G.Cone) geom = new G.Cone(0.5, 1, 24);
         else if (prim === "pyramid" && G.Pyramid) geom = new G.Pyramid(1, 1, 1, 4);
         else if (prim === "cylinder" && G.Cylinder) geom = new G.Cylinder(0.5, 1, 24);
-        else if (prim === "torus" && G.Torus) geom = new G.Torus(0.4, 0.15, 16, 24);
-        else if (prim === "capsule" && G.Capsule) geom = new G.Capsule(0.35, 1, 16);
-        else if (prim === "plane" && (G.Plane || G.Quad)) geom = new (G.Plane || G.Quad)(1, 1);
+        else if (prim === "torus" && G.Torus) geom = new G.Torus(0.35, 0.15, 16, 24);
+        else if (prim === "capsule" && G.Capsule) geom = new G.Capsule(0.3, 1, 8, 24);
+        else if (prim === "plane" && G.Plane) geom = new G.Plane(1, 1);
         else geom = new G.Box(1, 1, 1);
 
         const rgba = hexToRgba(obj.appearance?.color || "#2563eb");
@@ -1156,6 +1157,9 @@ class Viewport {
         const y = obj.transform?.position?.y || 0;
         lines.push(`const ${varName} = new GameLib2D.Sprite(new GameLib2D.Coord(${x}, ${y}), new GameLib2D.Size(${w}, ${h}), "init");`);
         lines.push(`${varName}.fillColor = ${JSON.stringify(obj.appearance?.color || "#2563eb")};`);
+        if (typeof obj.transform?.rotation === "number" && obj.transform.rotation !== 0) {
+          lines.push(`if (${varName}.transform) ${varName}.transform.rotation = ${((obj.transform.rotation * Math.PI) / 180).toFixed(6)};`);
+        }
         lines.push(`sceneObjects.set(${JSON.stringify(obj.id)}, ${varName});`);
         lines.push(`sceneObjectsByName.set(${JSON.stringify(obj.name)}, ${varName});`);
         lines.push(``);
@@ -1203,11 +1207,11 @@ class Viewport {
                 : prim === "cylinder"
                   ? "new GameLib3D.Geometry.Cylinder(0.5, 1, 24)"
                   : prim === "torus"
-                    ? "new GameLib3D.Geometry.Torus(0.4, 0.15, 16, 24)"
+                    ? "new GameLib3D.Geometry.Torus(0.35, 0.15, 16, 24)"
                     : prim === "capsule"
-                      ? "new GameLib3D.Geometry.Capsule(0.35, 1, 16)"
+                      ? "new GameLib3D.Geometry.Capsule(0.3, 1, 8, 24)"
                       : prim === "plane"
-                        ? "new (GameLib3D.Geometry.Plane || GameLib3D.Geometry.Quad || GameLib3D.Geometry.Box)(1, 1, 0.02)"
+                        ? "new GameLib3D.Geometry.Plane(1, 1)"
                         : "new GameLib3D.Geometry.Box(1, 1, 1)";
 
         const linkedMat = project.materials?.find((m) => m.id === obj.appearance?.materialId);
@@ -1368,6 +1372,7 @@ class Viewport {
     if (popup.closed) return;
 
     this._previewWindow = popup;
+    this._popupInitialized = false;
     this.isPlaying = true;
     this.isPaused = false;
 
@@ -1406,6 +1411,7 @@ class Viewport {
   <script>
     window.__glbPreviewActive = true;
     (function () {
+      let initialized = false;
       const sendToIde = (payload) => {
         try {
           if (window.opener && !window.opener.closed) {
@@ -1460,7 +1466,10 @@ class Viewport {
         sendToIde({ type: "telemetry", workspaceId, nodeId, pinId, value });
       };
 
-      const notifyClosed = () => sendToIde({ type: "closed" });
+      const notifyClosed = () => {
+        if (!initialized) return;
+        sendToIde({ type: "closed" });
+      };
       window.addEventListener("pagehide", notifyClosed);
       window.addEventListener("beforeunload", notifyClosed);
 
@@ -1468,6 +1477,8 @@ class Viewport {
       const compiledSource = ${safeCodeJson};
 
       window.addEventListener("load", async () => {
+        initialized = true;
+        sendToIde({ type: "ready" });
         const canvas = document.getElementById("game-canvas");
         canvas?.focus();
         try {
@@ -1506,6 +1517,7 @@ class Viewport {
   _closePopupWindow() {
     clearInterval(this._popupPollTimer);
     this._popupPollTimer = null;
+    this._popupInitialized = false;
 
     if (this._previewWindow) {
       try {
@@ -1523,12 +1535,7 @@ class Viewport {
     clearInterval(this._popupPollTimer);
     this._popupPollTimer = setInterval(() => {
       const win = this._previewWindow;
-      if (!win) {
-        this._handlePopupExited();
-        return;
-      }
-
-      if (win.closed) {
+      if (!win || win.closed) {
         this._handlePopupExited();
         return;
       }
@@ -1557,25 +1564,16 @@ class Viewport {
     const data = event.data;
     if (!data || data.source !== "gamelib-preview") return;
 
-    if (data.type === "console") {
+    if (data.type === "ready") {
+      this._popupInitialized = true;
+    } else if (data.type === "console") {
       this.onLog?.(data.message, data.level || "info");
     } else if (data.type === "telemetry") {
       this.onTelemetry?.(data.workspaceId, data.nodeId, data.pinId, data.value);
     } else if (data.type === "closed") {
-      // Defer 1 tick to distinguish initial document.write unload from actual close/navigation
+      if (!this._popupInitialized) return;
       setTimeout(() => {
-        const win = this._previewWindow;
-        if (!win || win.closed) {
-          this._handlePopupExited();
-          return;
-        }
-        try {
-          if (win.__glbPreviewActive !== true) {
-            this._handlePopupExited();
-          }
-        } catch {
-          this._handlePopupExited();
-        }
+        this._handlePopupExited();
       }, 60);
     }
   }
