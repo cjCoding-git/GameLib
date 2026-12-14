@@ -24,7 +24,7 @@ function createDefaultConfig(engineType, overrides = {}) {
     viewport: {
       width: 1280,
       height: 720,
-      backgroundColor: "#f8fafc",
+      backgroundColor: "#000000",
       pixelRatio: 1,
       antialias: true,
       targetFps: 60
