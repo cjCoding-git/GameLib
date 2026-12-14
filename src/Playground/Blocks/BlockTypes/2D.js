@@ -24,7 +24,7 @@ class GameLib2DBlocks {
       { id: "exec", label: "", type: PinTypes.EXEC }
     ],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
-    compile: (_n, inp, { body }) => `game.stopLoading();\n${body("exec")}`
+    compile: (_n, inp, { body }) => `game.stopLoading();`
   }
 
   static ON_HOOK_2D = {
