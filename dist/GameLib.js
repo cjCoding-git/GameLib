@@ -7145,6 +7145,9 @@ ${nodesText}`;
       this._scene = scene;
       if (this._scene === "loading") this.analytics._reportGlobalEvent("loadStarted");
     }
+    getScene() {
+      return this._scene;
+    }
     listen(type, callback) {
       if (!this._listeners[type]) this._listeners[type] = [];
       this._listeners[type].push(callback);
