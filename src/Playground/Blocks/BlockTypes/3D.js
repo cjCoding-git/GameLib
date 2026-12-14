@@ -305,7 +305,7 @@ class GameLib3DBlocks {
         `    right: [GameLibCore.InputManager.KEYS.D],`,
         `    up: [GameLibCore.InputManager.KEYS.SPACE],`,
         `    down: [GameLibCore.InputManager.KEYS.SHIFT]`,
-        `  }`,
+        `  },`,
         `  clickToLock: ${inp.clickToLock}`,
         `});`
       ].join("\n");
