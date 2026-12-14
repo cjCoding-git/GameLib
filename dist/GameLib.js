@@ -5795,7 +5795,7 @@ ${nodesText}`;
       return this._uiObjects;
     }
     removeObject(id) {
-      this._uiObjects = this._uiObjects.filter((object) => object.id !== id);
+      this._uiObjects = this._uiObjects.filter((object) => object.id !== id || object._noRemove);
     }
     _initialize() {
       if (this._program) return true;
@@ -5878,6 +5878,7 @@ ${nodesText}`;
   // src/3D/UI/UIObject.js
   var UIObject = class {
     constructor(gameLib, scene, x, y, width, height, color) {
+      this._noRemove = false;
       this._gameLib = gameLib;
       this.scene = scene;
       this.x = x;
@@ -5899,6 +5900,7 @@ ${nodesText}`;
       var width = gameLib._canvas.width;
       var height = gameLib._canvas.height;
       super(gameLib, "loading", x, y, width, height, [1, 1, 1, 1]);
+      this._noRemove = true;
       this.isTexturedUI = true;
       this.source = document.createElement("canvas");
       this.source.width = width;
