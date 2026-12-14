@@ -2247,6 +2247,9 @@ class BlockManager {
           this.showToast("Blocked: Swallow nodes cannot swallow other swallow nodes.");
         }
       }
+      if (info.node.x !== info.startNodeX || info.node.y !== info.startNodeY) {
+        this._notifyChange("moveNode", { block: info.node });
+      }
       this.render();
     }
 
