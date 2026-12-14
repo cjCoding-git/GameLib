@@ -1,10 +1,12 @@
-import { BlockTypes } from "../Blocks/BlockTypes/index.js";
 import { GraphCompiler } from "../Blocks/GraphCompiler.js";
+import { buildLogicDefMap, migrateGraphLinks } from "../LogicEditor/index.js";
 
 const ICONS = {
   resetCam: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`,
   grid: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>`
 };
+
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 class Viewport {
   static async init() {
@@ -51,7 +53,9 @@ class Viewport {
     this._lastTime = 0;
     this._elapsedTime = 0;
     this._compiledScripts = [];
+    this._startHandlers = [];
     this._tickHandlers = [];
+    this._runtimeKeyListeners = [];
     this._telemetryLastSent = new Map();
     this._inputState = {
       keysDown: new Set(),
@@ -278,9 +282,15 @@ class Viewport {
     this.isPlaying = false;
     this.isPaused = false;
     this._compiledScripts = [];
+    this._startHandlers = [];
     this._tickHandlers = [];
     this._inputState.keysDown.clear();
     this._inputState.keysPressed.clear();
+
+    for (const fn of this._runtimeKeyListeners) {
+      window.removeEventListener("keydown", fn);
+    }
+    this._runtimeKeyListeners = [];
 
     if (this.gameInstance && this._nativeEngine) {
       this.gameInstance.setActive?.(false);
@@ -314,24 +324,25 @@ class Viewport {
 
   _compileProjectCode() {
     this._compiledScripts = [];
-    const is2D = this.project.engineType === "2d";
-    const defs = [
-      ...BlockTypes.normalizeBlocks(BlockTypes.LogicBlocks),
-      ...BlockTypes.normalizeBlocks(BlockTypes.GameLibCoreBlocks),
-      ...BlockTypes.normalizeBlocks(is2D ? BlockTypes.GameLib2DBlocks : BlockTypes.GameLib3DBlocks)
-    ];
-    const defMap = new Map(defs.map((d) => [d.typeId, d]));
+    const defMap = buildLogicDefMap(this.project.engineType);
 
     for (const ws of this.project.codeBlocks) {
-      const graph = ws.state?.graph || { nodes: ws.blocks || [], links: [] };
+      const rawGraph = ws.state?.graph || { nodes: ws.blocks || [], links: [] };
+      const graph = migrateGraphLinks(rawGraph);
       try {
         const res = GraphCompiler.compileJS(graph, defMap, { instrumentTelemetry: true });
-        if (res.code && res.code.trim()) {
+        const compiledCode =
+          res.code && res.code.trim()
+            ? res.code
+            : ws.compiledJs && !ws.compiledJs.startsWith("// Connect an Event block")
+              ? ws.compiledJs
+              : "";
+        if (compiledCode && compiledCode.trim()) {
           this._compiledScripts.push({
             id: ws.id,
             name: ws.name,
             targetObjectId: ws.targetObjectId || null,
-            code: res.code,
+            code: compiledCode,
             tickFn: null
           });
         }
@@ -381,11 +392,119 @@ class Viewport {
     return new EngineCtor(canvas, gl, { ...engineOptions, webGL2 });
   }
 
+  _attachRuntimeHelpers(game, is2D, hydratedById, hydratedByName, runtimeScene) {
+    if (!game) return;
+    if (!game.vars) game.vars = {};
+    if (typeof game.stopLoading !== "function") game.stopLoading = () => {};
+    if (typeof game.startLoading !== "function") game.startLoading = () => {};
+
+    if (typeof game.onStart !== "function") {
+      game.onStart = (fn) => {
+        if (typeof fn === "function") this._startHandlers.push(fn);
+      };
+    }
+
+    const registerTick = (fn) => {
+      if (typeof fn === "function") this._tickHandlers.push(fn);
+    };
+    if (typeof game.onUpdate !== "function") game.onUpdate = registerTick;
+    if (typeof game.onTick !== "function") game.onTick = registerTick;
+
+    if (typeof game.onKeyDown !== "function") {
+      game.onKeyDown = (code, fn) => {
+        if (typeof fn !== "function") return;
+        const handler = (e) => {
+          if (!this.isPlaying || this.isPaused) return;
+          if (!code || e.code === code || e.key === code) fn(e);
+        };
+        window.addEventListener("keydown", handler);
+        this._runtimeKeyListeners.push(handler);
+      };
+    }
+
+    if (typeof game.isKeyDown !== "function") {
+      game.isKeyDown = (code) =>
+        Boolean(
+          game.inputManager?.isKeyDown?.(code) || this._inputState.keysDown.has(code)
+        );
+    }
+
+    if (typeof game.getObject !== "function") {
+      game.getObject = (idOrName) =>
+        hydratedById.get(idOrName) ||
+        hydratedByName.get(idOrName) ||
+        runtimeScene.objects?.find((o) => o.id === idOrName || o.name === idOrName) ||
+        null;
+    }
+
+    if (typeof game.move !== "function") {
+      game.move = (target, dx = 0, dy = 0, dz = 0) => {
+        if (!target) return;
+        if (target.transform?.position) {
+          target.transform.position.x += Number(dx) || 0;
+          target.transform.position.y += Number(dy) || 0;
+          target.transform.position.z += Number(dz) || 0;
+        } else if (typeof target.x === "number" && typeof target.y === "number") {
+          target.x += Number(dx) || 0;
+          target.y += Number(dy) || 0;
+        }
+      };
+    }
+
+    if (typeof game.setPosition !== "function") {
+      game.setPosition = (target, x = 0, y = 0, z = 0) => {
+        if (!target) return;
+        if (target.transform?.position) {
+          target.transform.position.x = Number(x) || 0;
+          target.transform.position.y = Number(y) || 0;
+          target.transform.position.z = Number(z) || 0;
+        } else if (typeof target.x === "number" && typeof target.y === "number") {
+          target.x = Number(x) || 0;
+          target.y = Number(y) || 0;
+        }
+      };
+    }
+
+    if (typeof game.rotate !== "function") {
+      game.rotate = (target, rx = 0, ry = 0, rz = 0) => {
+        if (!target) return;
+        const rad = Math.PI / 180;
+        if (target.transform?.rotation) {
+          target.transform.rotation.x += (Number(rx) || 0) * rad;
+          target.transform.rotation.y += (Number(ry) || 0) * rad;
+          target.transform.rotation.z += (Number(rz) || 0) * rad;
+        } else if (typeof target.rotation === "number") {
+          target.rotation += (Number(rz || ry || rx) || 0) * rad;
+        }
+      };
+    }
+
+    if (typeof game.setVelocity !== "function") {
+      game.setVelocity = (target, vx = 0, vy = 0, vz = 0) => {
+        if (!target) return;
+        if (target.rigidBody?.velocity) {
+          target.rigidBody.velocity.x = Number(vx) || 0;
+          target.rigidBody.velocity.y = Number(vy) || 0;
+          target.rigidBody.velocity.z = Number(vz) || 0;
+        } else {
+          target._vel = { x: Number(vx) || 0, y: Number(vy) || 0, z: Number(vz) || 0 };
+        }
+      };
+    }
+
+    if (typeof game.loadScene !== "function") {
+      game.loadScene = (sceneId) => {
+        if (typeof game.setScene === "function") game.setScene(sceneId);
+      };
+    }
+  }
+
   async _bootGameLibRuntime(canvas) {
     const is2D = this.project.engineType === "2d";
     const rawScene = this.project.getActiveScene();
     const runtimeScene = structuredClone(rawScene);
     this._runtimeScene = runtimeScene;
+    this._startHandlers = [];
     this._tickHandlers = [];
 
     const EngineCtor = this._resolveEngineConstructor(is2D);
@@ -436,38 +555,21 @@ class Viewport {
     const hydratedByName = new Map();
 
     if (game) {
-      // Ensure standard engine hooks exist on the real engine instance
-      if (typeof game.stopLoading !== "function") game.stopLoading = () => {};
-      if (typeof game.startLoading !== "function") game.startLoading = () => {};
-
-      // Bridge per-frame tick/update registration onto the real engine
-      const registerTick = (fn) => {
-        if (typeof fn === "function") this._tickHandlers.push(fn);
-      };
-      if (typeof game.onUpdate !== "function") game.onUpdate = registerTick;
-      if (typeof game.onTick !== "function") game.onTick = registerTick;
-
-      if (typeof game.update === "function") {
+      if (typeof game.update === "function" && !game._glbTickWrapped) {
         const origUpdate = game.update.bind(game);
         game.update = (dt, ...rest) => {
           this._runTickHandlers(dt ?? 0.016);
           return origUpdate(dt, ...rest);
         };
+        game._glbTickWrapped = true;
       }
 
-      // Hydrate the editor scene's objects, lights, camera, and clear color into the real engine
       if (is2D) {
         this._hydrate2DScene(game, runtimeScene, hydratedById, hydratedByName);
       } else {
         this._hydrate3DScene(game, runtimeScene, hydratedById, hydratedByName);
       }
-
-      if (typeof game.getObject !== "function") {
-        game.getObject = (idOrName) =>
-          hydratedById.get(idOrName) || hydratedByName.get(idOrName) || null;
-      }
     } else {
-      // Only touch 2D context when native engine is unavailable
       this.usingFallbackRenderer = true;
       for (const obj of runtimeScene.objects || []) {
         const iv = obj.physics?.initialVelocity || { x: 0, y: 0, z: 0 };
@@ -477,6 +579,7 @@ class Viewport {
       game = this._createFallbackRuntime(canvas, runtimeScene);
     }
 
+    this._attachRuntimeHelpers(game, is2D, hydratedById, hydratedByName, runtimeScene);
     globalThis.game = game;
 
     const gl = is2D
@@ -494,12 +597,8 @@ class Viewport {
       }
     }
 
-    // Execute user logic graphs & scripts against the real game engine instance
-    await new Promise(function(resolve, reject) {
-      setTimeout(function() {
-        resolve();
-      }, 250);
-    });
+    await new Promise((resolve) => setTimeout(resolve, 250));
+
     for (const script of this._compiledScripts) {
       const targetObj = script.targetObjectId
         ? hydratedById.get(script.targetObjectId) ||
@@ -516,7 +615,7 @@ class Viewport {
       };
 
       try {
-        const factory = new Function(
+        const factory = new AsyncFunction(
           "game",
           "gl",
           "self",
@@ -529,7 +628,7 @@ class Viewport {
           "__telemetry",
           `"use strict";\n${script.code}\nreturn { onTick: typeof onTick === "function" ? onTick : (typeof onUpdate === "function" ? onUpdate : null) };`
         );
-        const exportsObj = factory(
+        const exportsObj = await factory(
           game,
           gl,
           targetObj,
@@ -546,6 +645,14 @@ class Viewport {
         }
       } catch (err) {
         this.onLog?.(`Runtime error in "${script.name}": ${err.message}`, "error");
+      }
+    }
+
+    for (const startFn of this._startHandlers) {
+      try {
+        await startFn(game);
+      } catch (err) {
+        this.onLog?.(`Start hook error: ${err.message}`, "error");
       }
     }
 
@@ -568,6 +675,7 @@ class Viewport {
     }
     if (Array.isArray(game.physics?.bodies)) game.physics.bodies.length = 0;
     game._hooks = {};
+    game.vars = {};
     game.inputManager?.clearKeys?.();
     game.inputManager?._keyBinds && (game.inputManager._keyBinds = {});
     game.inputManager?._keyBindCallbacks && (game.inputManager._keyBindCallbacks = {});
@@ -587,7 +695,6 @@ class Viewport {
       }
     }
 
-    // Ensure a default 3D camera is active if the engine doesn't already have one
     if (typeof GL3D.Camera === "function" && !game.camera && !game.activeCamera) {
       try {
         const cam = new GL3D.Camera(game, 60, 0.1, 1000);
@@ -710,7 +817,6 @@ class Viewport {
       }
     }
 
-    // Add default lighting if scene has no light objects so 3D meshes are lit
     if (!hasLight && GL3D.Lighting) {
       try {
         if (GL3D.Lighting.AmbientLight) {
@@ -809,7 +915,6 @@ class Viewport {
 
   _startLoop() {
     this._lastTime = performance.now();
-    // Check if native engine runs its own RAF loop via start()/run()
     const engineSelfDriven = this._nativeEngine;
 
     const step = (now) => {
