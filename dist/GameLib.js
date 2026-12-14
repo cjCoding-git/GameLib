@@ -8032,6 +8032,200 @@ ${nodesText}`;
     }
   };
 
+  // src/3D/Geometry/Capsule.js
+  var Capsule = class {
+    constructor(radius = 0.3, height = 1, capSegments = 8, radialSegments = 24) {
+      var positions = [];
+      var normals = [];
+      var uv = [];
+      var indices = [];
+      var cylHeight = Math.max(0, height - 2 * radius);
+      var halfCyl = cylHeight / 2;
+      var totalHeight = cylHeight + 2 * radius;
+      var totalRings = capSegments * 2 + 1;
+      for (var ring = 0; ring <= totalRings; ring++) {
+        var isTop = ring <= capSegments;
+        var lat = isTop ? ring : ring - 1;
+        var theta = lat * Math.PI / (capSegments * 2);
+        var sinTheta = Math.sin(theta);
+        var cosTheta = Math.cos(theta);
+        var yOffset = isTop ? halfCyl : -halfCyl;
+        var y = radius * cosTheta + yOffset;
+        var v = 1 - (y + totalHeight / 2) / totalHeight;
+        for (var lon = 0; lon <= radialSegments; lon++) {
+          var phi = lon * 2 * Math.PI / radialSegments;
+          var nx = Math.cos(phi) * sinTheta;
+          var ny = cosTheta;
+          var nz = Math.sin(phi) * sinTheta;
+          normals.push(nx, ny, nz);
+          uv.push(1 - lon / radialSegments, v);
+          positions.push(radius * nx, y, radius * nz);
+        }
+      }
+      var row = radialSegments + 1;
+      for (var ring = 0; ring < totalRings; ring++) {
+        for (var lon = 0; lon < radialSegments; lon++) {
+          var first = ring * row + lon;
+          var second = first + row;
+          indices.push(first, first + 1, second);
+          indices.push(second, first + 1, second + 1);
+        }
+      }
+      this.positions = positions;
+      this.normals = normals;
+      this.uv = uv;
+      this.indices = indices;
+    }
+  };
+
+  // src/3D/Geometry/Cylinder.js
+  var Cylinder = class {
+    constructor(radius = 0.5, height = 1, segments = 24) {
+      var positions = [];
+      var normals = [];
+      var uv = [];
+      var indices = [];
+      var halfH = height / 2;
+      for (var i2 = 0; i2 <= segments; i2++) {
+        var angle = i2 * 2 * Math.PI / segments;
+        var x = Math.sin(angle);
+        var z = Math.cos(angle);
+        var u = i2 / segments;
+        positions.push(radius * x, halfH, radius * z);
+        normals.push(x, 0, z);
+        uv.push(u, 1);
+        positions.push(radius * x, -halfH, radius * z);
+        normals.push(x, 0, z);
+        uv.push(u, 0);
+      }
+      for (var i2 = 0; i2 < segments; i2++) {
+        var t0 = i2 * 2;
+        var b0 = t0 + 1;
+        var t1 = t0 + 2;
+        var b1 = t0 + 3;
+        indices.push(t0, b0, t1, t1, b0, b1);
+      }
+      var topCenterIdx = positions.length / 3;
+      positions.push(0, halfH, 0);
+      normals.push(0, 1, 0);
+      uv.push(0.5, 0.5);
+      var topStartIdx = positions.length / 3;
+      for (var i2 = 0; i2 <= segments; i2++) {
+        var angle = i2 * 2 * Math.PI / segments;
+        var cos = Math.cos(angle);
+        var sin = Math.sin(angle);
+        positions.push(radius * cos, halfH, radius * sin);
+        normals.push(0, 1, 0);
+        uv.push(0.5 + 0.5 * cos, 0.5 + 0.5 * sin);
+      }
+      for (var i2 = 0; i2 < segments; i2++) {
+        indices.push(topCenterIdx, topStartIdx + i2 + 1, topStartIdx + i2);
+      }
+      var baseCenterIdx = positions.length / 3;
+      positions.push(0, -halfH, 0);
+      normals.push(0, -1, 0);
+      uv.push(0.5, 0.5);
+      var baseStartIdx = positions.length / 3;
+      for (var i2 = 0; i2 <= segments; i2++) {
+        var angle = i2 * 2 * Math.PI / segments;
+        var cos = Math.cos(angle);
+        var sin = Math.sin(angle);
+        positions.push(radius * cos, -halfH, radius * sin);
+        normals.push(0, -1, 0);
+        uv.push(0.5 + 0.5 * cos, 0.5 + 0.5 * sin);
+      }
+      for (var i2 = 0; i2 < segments; i2++) {
+        indices.push(baseCenterIdx, baseStartIdx + i2, baseStartIdx + i2 + 1);
+      }
+      this.positions = positions;
+      this.normals = normals;
+      this.uv = uv;
+      this.indices = indices;
+    }
+  };
+
+  // src/3D/Geometry/Plane.js
+  var Plane = class {
+    constructor(width = 1, height = 1, widthSegments = 1, heightSegments = 1) {
+      var positions = [];
+      var normals = [];
+      var uv = [];
+      var indices = [];
+      var segX = Math.max(1, Math.floor(widthSegments));
+      var segY = Math.max(1, Math.floor(heightSegments));
+      var halfW = width / 2;
+      var halfH = height / 2;
+      for (var iy = 0; iy <= segY; iy++) {
+        var v = iy / segY;
+        var y = v * height - halfH;
+        for (var ix = 0; ix <= segX; ix++) {
+          var u = ix / segX;
+          var x = u * width - halfW;
+          positions.push(x, y, 0);
+          normals.push(0, 0, 1);
+          uv.push(u, v);
+        }
+      }
+      var row = segX + 1;
+      for (var iy = 0; iy < segY; iy++) {
+        for (var ix = 0; ix < segX; ix++) {
+          var a = iy * row + ix;
+          var b = a + 1;
+          var c = a + row + 1;
+          var d = a + row;
+          indices.push(a, b, c, a, c, d);
+        }
+      }
+      this.positions = positions;
+      this.normals = normals;
+      this.uv = uv;
+      this.indices = indices;
+    }
+  };
+
+  // src/3D/Geometry/Torus.js
+  var Torus = class {
+    constructor(radius = 0.35, tube = 0.15, radialSegments = 16, tubularSegments = 24) {
+      var positions = [];
+      var normals = [];
+      var uv = [];
+      var indices = [];
+      for (var j = 0; j <= tubularSegments; j++) {
+        var u = j / tubularSegments;
+        var theta = u * 2 * Math.PI;
+        var cosTheta = Math.cos(theta);
+        var sinTheta = Math.sin(theta);
+        for (var i2 = 0; i2 <= radialSegments; i2++) {
+          var v = i2 / radialSegments;
+          var phi = v * 2 * Math.PI;
+          var cosPhi = Math.cos(phi);
+          var sinPhi = Math.sin(phi);
+          var x = (radius + tube * cosPhi) * cosTheta;
+          var y = (radius + tube * cosPhi) * sinTheta;
+          var z = tube * sinPhi;
+          positions.push(x, y, z);
+          normals.push(cosPhi * cosTheta, cosPhi * sinTheta, sinPhi);
+          uv.push(u, v);
+        }
+      }
+      var row = radialSegments + 1;
+      for (var j = 0; j < tubularSegments; j++) {
+        for (var i2 = 0; i2 < radialSegments; i2++) {
+          var a = j * row + i2;
+          var b = (j + 1) * row + i2;
+          var c = (j + 1) * row + (i2 + 1);
+          var d = j * row + (i2 + 1);
+          indices.push(a, b, d);
+          indices.push(b, c, d);
+        }
+      }
+      this.positions = positions;
+      this.normals = normals;
+      this.uv = uv;
+      this.indices = indices;
+    }
+  };
+
   // src/3D/Geometry/Sphere.js
   var Sphere = class {
     constructor(radius = 1, latBands = 24, longBands = 24) {
@@ -8767,6 +8961,10 @@ ${nodesText}`;
       throw new GameLibCore2.Error("Class Geometry may not be constructed!");
     }
     static Box = Box3;
+    static Capsule = Capsule;
+    static Cylinder = Cylinder;
+    static Plane = Plane;
+    static Torus = Torus;
     static Sphere = Sphere;
     static Cone = Cone;
     static Pyramid = Pyramid;
