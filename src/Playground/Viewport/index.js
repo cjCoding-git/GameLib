@@ -1,12 +1,12 @@
 import { BlockTypes } from "../Blocks/BlockTypes/index.js";
 import { GraphCompiler } from "../Blocks/GraphCompiler.js";
 
+const GAMELIB_CDN_URL = "https://cdn.jsdelivr.net/npm/@cjcoding-git/gamelib@latest";
+
 const ICONS = {
   resetCam: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`,
   grid: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>`
 };
-
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 
 const PRIMITIVE_NAMES = new Set([
   "box",
@@ -27,171 +27,26 @@ function resolvePrimitive(obj) {
   return PRIMITIVE_NAMES.has(norm) ? norm : "box";
 }
 
-function generatePrimitiveBuffers(prim) {
-  const positions = [];
-  const normals = [];
-  const uvs = [];
-  const indices = [];
+function hexToRgba(hex) {
+  if (Array.isArray(hex)) return hex;
+  const clean = String(hex || "#ffffff").replace("#", "");
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean.padEnd(6, "0");
+  const num = parseInt(full.slice(0, 6), 16);
+  if (Number.isNaN(num)) return [1, 1, 1, 1];
+  return [((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255, 1];
+}
 
-  const pushVert = (x, y, z, nx, ny, nz, u, v) => {
-    positions.push(x, y, z);
-    normals.push(nx, ny, nz);
-    uvs.push(u, v);
-    return positions.length / 3 - 1;
-  };
-
-  if (prim === "plane") {
-    const a = pushVert(-0.5, 0, -0.5, 0, 1, 0, 0, 0);
-    const b = pushVert(0.5, 0, -0.5, 0, 1, 0, 1, 0);
-    const c = pushVert(0.5, 0, 0.5, 0, 1, 0, 1, 1);
-    const d = pushVert(-0.5, 0, 0.5, 0, 1, 0, 0, 1);
-    indices.push(a, c, b, a, d, c);
-  } else if (prim === "sphere") {
-    const r = 0.5;
-    const rings = 20;
-    const sectors = 28;
-    for (let y = 0; y <= rings; y++) {
-      const v = y / rings;
-      const phi = v * Math.PI;
-      for (let x = 0; x <= sectors; x++) {
-        const u = x / sectors;
-        const theta = u * Math.PI * 2;
-        const nx = Math.cos(theta) * Math.sin(phi);
-        const ny = Math.cos(phi);
-        const nz = Math.sin(theta) * Math.sin(phi);
-        pushVert(nx * r, ny * r, nz * r, nx, ny, nz, u, 1 - v);
-      }
-    }
-    const row = sectors + 1;
-    for (let y = 0; y < rings; y++) {
-      for (let x = 0; x < sectors; x++) {
-        const i0 = y * row + x;
-        const i1 = i0 + 1;
-        const i2 = i0 + row;
-        const i3 = i2 + 1;
-        indices.push(i0, i2, i1, i1, i2, i3);
-      }
-    }
-  } else if (prim === "cylinder" || prim === "cone" || prim === "pyramid") {
-    const radialSegs = prim === "pyramid" ? 4 : 28;
-    const rTop = prim === "cylinder" ? 0.5 : 0.0001;
-    const rBot = 0.5;
-    const halfH = 0.5;
-    const slope = rBot - rTop;
-    const slopeLen = Math.hypot(1, slope) || 1;
-
-    for (let i = 0; i <= radialSegs; i++) {
-      const u = i / radialSegs;
-      const theta = u * Math.PI * 2 + (prim === "pyramid" ? Math.PI / 4 : 0);
-      const cos = Math.cos(theta);
-      const sin = Math.sin(theta);
-      const nx = cos / slopeLen;
-      const ny = slope / slopeLen;
-      const nz = sin / slopeLen;
-
-      pushVert(cos * rTop, halfH, sin * rTop, nx, ny, nz, u, 1);
-      pushVert(cos * rBot, -halfH, sin * rBot, nx, ny, nz, u, 0);
-    }
-
-    for (let i = 0; i < radialSegs; i++) {
-      const t0 = i * 2;
-      const b0 = t0 + 1;
-      const t1 = t0 + 2;
-      const b1 = t0 + 3;
-      indices.push(t0, b0, t1, t1, b0, b1);
-    }
-
-    if (rTop > 0.001) {
-      const topCenter = pushVert(0, halfH, 0, 0, 1, 0, 0.5, 0.5);
-      const topStart = positions.length / 3;
-      for (let i = 0; i <= radialSegs; i++) {
-        const theta = (i / radialSegs) * Math.PI * 2;
-        const cos = Math.cos(theta);
-        const sin = Math.sin(theta);
-        pushVert(cos * rTop, halfH, sin * rTop, 0, 1, 0, cos * 0.5 + 0.5, sin * 0.5 + 0.5);
-      }
-      for (let i = 0; i < radialSegs; i++) {
-        indices.push(topCenter, topStart + i, topStart + i + 1);
-      }
-    }
-
-    const botCenter = pushVert(0, -halfH, 0, 0, -1, 0, 0.5, 0.5);
-    const botStart = positions.length / 3;
-    for (let i = 0; i <= radialSegs; i++) {
-      const theta = (i / radialSegs) * Math.PI * 2 + (prim === "pyramid" ? Math.PI / 4 : 0);
-      const cos = Math.cos(theta);
-      const sin = Math.sin(theta);
-      pushVert(cos * rBot, -halfH, sin * rBot, 0, -1, 0, cos * 0.5 + 0.5, sin * 0.5 + 0.5);
-    }
-    for (let i = 0; i < radialSegs; i++) {
-      indices.push(botCenter, botStart + i + 1, botStart + i);
-    }
-  } else if (prim === "torus") {
-    const R = 0.36;
-    const r = 0.14;
-    const majorSegs = 28;
-    const minorSegs = 16;
-    for (let j = 0; j <= majorSegs; j++) {
-      const u = j / majorSegs;
-      const theta = u * Math.PI * 2;
-      const cosT = Math.cos(theta);
-      const sinT = Math.sin(theta);
-      for (let i = 0; i <= minorSegs; i++) {
-        const v = i / minorSegs;
-        const phi = v * Math.PI * 2;
-        const cosP = Math.cos(phi);
-        const sinP = Math.sin(phi);
-        const px = (R + r * cosP) * cosT;
-        const py = r * sinP;
-        const pz = (R + r * cosP) * sinT;
-        pushVert(px, py, pz, cosP * cosT, sinP, cosP * sinT, u, v);
-      }
-    }
-    const row = minorSegs + 1;
-    for (let j = 0; j < majorSegs; j++) {
-      for (let i = 0; i < minorSegs; i++) {
-        const a = j * row + i;
-        const b = a + row;
-        const c = b + 1;
-        const d = a + 1;
-        indices.push(a, b, d, b, c, d);
-      }
-    }
-  } else if (prim === "capsule") {
-    const r = 0.32;
-    const cylHalfH = 0.25;
-    const hemiRings = 8;
-    const sectors = 24;
-    const totalRings = hemiRings * 2 + 1;
-    for (let y = 0; y <= totalRings; y++) {
-      const isTop = y <= hemiRings;
-      const ringIdx = isTop ? y : y - 1;
-      const phi = (ringIdx / (hemiRings * 2)) * Math.PI;
-      const yOffset = isTop ? cylHalfH : -cylHalfH;
-      const sinP = Math.sin(phi);
-      const cosP = Math.cos(phi);
-      for (let x = 0; x <= sectors; x++) {
-        const u = x / sectors;
-        const theta = u * Math.PI * 2;
-        const nx = Math.cos(theta) * sinP;
-        const ny = cosP;
-        const nz = Math.sin(theta) * sinP;
-        pushVert(nx * r, ny * r + yOffset, nz * r, nx, ny, nz, u, 1 - y / totalRings);
-      }
-    }
-    const row = sectors + 1;
-    for (let y = 0; y < totalRings; y++) {
-      for (let x = 0; x < sectors; x++) {
-        const i0 = y * row + x;
-        const i1 = i0 + 1;
-        const i2 = i0 + row;
-        const i3 = i2 + 1;
-        indices.push(i0, i2, i1, i1, i2, i3);
-      }
-    }
-  }
-
-  return { positions, normals, uvs, indices };
+function sanitizeIdent(raw, fallback = "item") {
+  const cleaned = String(raw || fallback)
+    .replace(/[^a-zA-Z0-9_$]/g, "_")
+    .replace(/^(\d)/, "_$1");
+  return cleaned || fallback;
 }
 
 const MIGRATED_EXEC_OUT_PINS = {
@@ -266,6 +121,37 @@ function buildExtraLogicBlockDefs() {
   });
 }
 
+function projectPoint3D(point, viewProj, width, height) {
+  const x = point[0];
+  const y = point[1];
+  const z = point[2];
+  const cx = viewProj[0] * x + viewProj[4] * y + viewProj[8] * z + viewProj[12];
+  const cy = viewProj[1] * x + viewProj[5] * y + viewProj[9] * z + viewProj[13];
+  const cw = viewProj[3] * x + viewProj[7] * y + viewProj[11] * z + viewProj[15];
+  if (cw <= 0.001) return null;
+  const ndcX = cx / cw;
+  const ndcY = cy / cw;
+  return {
+    x: (ndcX * 0.5 + 0.5) * width,
+    y: (-ndcY * 0.5 + 0.5) * height,
+    w: cw
+  };
+}
+
+function multiplyMat4(out, a, b) {
+  for (let col = 0; col < 4; col++) {
+    const b0 = b[col * 4];
+    const b1 = b[col * 4 + 1];
+    const b2 = b[col * 4 + 2];
+    const b3 = b[col * 4 + 3];
+    out[col * 4] = a[0] * b0 + a[4] * b1 + a[8] * b2 + a[12] * b3;
+    out[col * 4 + 1] = a[1] * b0 + a[5] * b1 + a[9] * b2 + a[13] * b3;
+    out[col * 4 + 2] = a[2] * b0 + a[6] * b1 + a[10] * b2 + a[14] * b3;
+    out[col * 4 + 3] = a[3] * b0 + a[7] * b1 + a[11] * b2 + a[15] * b3;
+  }
+  return out;
+}
+
 class Viewport {
   static async init() {
     return true;
@@ -283,56 +169,55 @@ class Viewport {
   constructor(options = {}) {
     this.project = options.project || null;
     this.onSelectObject = typeof options.onSelectObject === "function" ? options.onSelectObject : null;
+    this.onObjectChanged = typeof options.onObjectChanged === "function" ? options.onObjectChanged : null;
     this.onLog = typeof options.onLog === "function" ? options.onLog : null;
     this.onTelemetry = typeof options.onTelemetry === "function" ? options.onTelemetry : null;
+    this.onCompiledCode = typeof options.onCompiledCode === "function" ? options.onCompiledCode : null;
+    this.onStop = typeof options.onStop === "function" ? options.onStop : null;
 
     this.container = null;
     this.dom = {};
-    this.editCanvas = null;
-    this.editCtx = null;
+    this.engineCanvas = null;
+    this.overlayCanvas = null;
+    this.overlayCtx = null;
+
+    // Patched edit-mode GameLib instance (updating & terrain disabled)
+    this.editGame = null;
+    this.editCamera = null;
+    this._editEngineType = null;
+    this._editObjectMap = new Map();
+    this._screenHitBoxes = [];
 
     this.selectedObjectId = null;
     this.showGrid = true;
     this.isPlaying = false;
     this.isPaused = false;
 
+    // 2D & 3D editor camera states
     this.cam2D = { x: 0, y: 0, zoom: 1 };
-    this.pointerState = null;
-    this._screenHitBoxes = [];
+    this.cam3D = { target: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: -0.35, distance: 12 };
 
-    this.runtimeCanvas = null;
-    this._nativeEngine = false;
-    this._nativeEngineType = null;
-    this.gameInstance = null;
-    this.usingFallbackRenderer = false;
-    this._runtimeScene = null;
-    this._runtimeCtx = null;
-    this._rafId = null;
-    this._lastTime = 0;
-    this._elapsedTime = 0;
-    this._compiledScripts = [];
-    this._startHandlers = [];
-    this._tickHandlers = [];
-    this._runtimeKeyListeners = [];
-    this._telemetryLastSent = new Map();
-    this._inputState = {
-      keysDown: new Set(),
-      keysPressed: new Set(),
-      mouse: { x: 0, y: 0, down: false }
-    };
+    this.pointerState = null;
+    this._editorKeysDown = new Set();
+    this._editorFlyRaf = null;
+    this._editorLastFlyTime = 0;
+
+    // Popup preview window state
+    this._previewWindow = null;
+    this._popupPollTimer = null;
 
     this._boundResize = this.resize.bind(this);
     this._boundWindowMouseMove = this._onWindowMouseMove.bind(this);
     this._boundWindowMouseUp = this._onWindowMouseUp.bind(this);
-    this._boundKeyDown = (e) => {
-      if (!this._inputState.keysDown.has(e.code)) {
-        this._inputState.keysPressed.add(e.code);
-      }
-      this._inputState.keysDown.add(e.code);
+    this._boundEditorKeyDown = (e) => {
+      if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      this._editorKeysDown.add(e.code);
     };
-    this._boundKeyUp = (e) => {
-      this._inputState.keysDown.delete(e.code);
+    this._boundEditorKeyUp = (e) => {
+      this._editorKeysDown.delete(e.code);
     };
+    this._boundPopupMessage = this._onPopupMessage.bind(this);
+    this._boundBeforeUnload = () => this._closePopupWindow();
   }
 
   async mount(container) {
@@ -341,35 +226,36 @@ class Viewport {
     this.destroy();
     this.container = container;
 
+    const is2D = this.project?.engineType === "2d";
+
     container.innerHTML = `
       <div class="glb-vp-root">
         <div class="glb-vp-hud-top" data-ref="editHud">
-          <div class="glb-vp-pill" data-ref="modeBadge">Scene Preview</div>
+          <div class="glb-vp-pill" data-ref="modeBadge">
+            ${is2D ? "2D Scene Editor (GameLib2D)" : "3D Scene Editor (GameLib3D)"}
+          </div>
           <div class="glb-vp-hud-actions">
             <button type="button" class="glb-vp-btn active" data-ref="btnGrid" title="Toggle Grid">
               ${ICONS.grid}
               <span>Grid</span>
             </button>
-            <button type="button" class="glb-vp-btn" data-ref="btnResetCam" title="Reset View">
+            <button type="button" class="glb-vp-btn" data-ref="btnResetCam" title="Reset Camera">
               ${ICONS.resetCam}
               <span>Reset</span>
             </button>
           </div>
         </div>
 
-        <canvas class="glb-vp-canvas" data-ref="editCanvas"></canvas>
-        <aside class="glb-vp-playtest-sidebar" data-ref="playtestInfo" aria-label="Playtest information" hidden>
-          <div class="glb-vp-playtest-heading">Playtest</div>
-          <div class="glb-vp-playtest-row">
-            <span>Scene</span>
-            <strong data-ref="playtestScene"></strong>
-          </div>
-          <div class="glb-vp-playtest-row">
-            <span>Engine</span>
-            <strong data-ref="playtestEngine"></strong>
-          </div>
-        </aside>
-        <div class="glb-vp-game-stage" data-ref="gameStage" hidden></div>
+        <canvas class="glb-vp-canvas" data-ref="engineCanvas"></canvas>
+        <canvas class="glb-vp-overlay" data-ref="overlayCanvas"></canvas>
+
+        <div class="glb-vp-hint" data-ref="controlsHint">
+          ${
+            is2D
+              ? "Drag object: Move · Drag canvas: Pan · Wheel: Zoom"
+              : "Left-drag: Orbit · Right-drag: Pan (+ WASD Fly) · Wheel: Zoom"
+          }
+        </div>
       </div>
     `;
 
@@ -378,491 +264,267 @@ class Viewport {
       this.dom[el.dataset.ref] = el;
     });
 
-    this.editCanvas = this.dom.editCanvas;
-    this.editCtx = this.editCanvas.getContext("2d");
+    this.engineCanvas = this.dom.engineCanvas;
+    this.overlayCanvas = this.dom.overlayCanvas;
+    this.overlayCtx = this.overlayCanvas.getContext("2d");
 
     const scene = this.project?.getActiveScene();
     this.selectedObjectId = scene?.objects?.[0]?.id || null;
+
     this._resetCamera();
     this._bindEvents();
+    this._bootEditEngine();
     this.resize();
+    this.compileProjectCode();
     return this;
   }
 
   destroy() {
     this.stop();
+    cancelAnimationFrame(this._editorFlyRaf);
     window.removeEventListener("resize", this._boundResize);
     window.removeEventListener("mousemove", this._boundWindowMouseMove);
     window.removeEventListener("mouseup", this._boundWindowMouseUp);
-    window.removeEventListener("keydown", this._boundKeyDown);
-    window.removeEventListener("keyup", this._boundKeyUp);
+    window.removeEventListener("keydown", this._boundEditorKeyDown);
+    window.removeEventListener("keyup", this._boundEditorKeyUp);
+    window.removeEventListener("message", this._boundPopupMessage);
+    window.removeEventListener("beforeunload", this._boundBeforeUnload);
+
+    this._destroyEditEngine();
 
     if (this.container) {
       this.container.innerHTML = "";
       this.container = null;
     }
-    this.editCanvas = null;
-    this.editCtx = null;
+    this.engineCanvas = null;
+    this.overlayCanvas = null;
+    this.overlayCtx = null;
     this.dom = {};
   }
 
   resize() {
     if (!this.container) return;
     const rect = this.container.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return;
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
 
-    if (this.editCanvas) {
-      this.editCanvas.width = Math.floor(rect.width);
-      this.editCanvas.height = Math.floor(rect.height);
+    if (this.engineCanvas) {
+      this.engineCanvas.width = w;
+      this.engineCanvas.height = h;
+      this.editGame?.resize?.(w, h);
+    }
+    if (this.overlayCanvas) {
+      this.overlayCanvas.width = w;
+      this.overlayCanvas.height = h;
     }
 
-    if (this.runtimeCanvas && this.project) {
-      const targetW = this.project.config.viewport?.width || Math.floor(rect.width);
-      const targetH = this.project.config.viewport?.height || Math.floor(rect.height);
-      const scale = Math.min(rect.width / targetW, rect.height / targetH, 1);
-      const cssW = Math.floor(targetW * scale);
-      const cssH = Math.floor(targetH * scale);
-      this.runtimeCanvas.style.width = `${cssW}px`;
-      this.runtimeCanvas.style.height = `${cssH}px`;
-      this.gameInstance?.resize?.(targetW, targetH);
-    }
-
-    if (!this.isPlaying) {
-      this.renderEditPreview();
-    }
+    this.renderEditPreview();
   }
 
   loadScene(scene) {
     this.selectedObjectId = scene?.objects?.[0]?.id || null;
-    if (!this.isPlaying) this.renderEditPreview();
+    this._syncEditEngineScene();
+    this.renderEditPreview();
+    this.compileProjectCode();
   }
 
   selectObject(objectId) {
     this.selectedObjectId = objectId;
-    if (!this.isPlaying) this.renderEditPreview();
+    this._renderEditorOverlay();
   }
 
   syncObject() {
-    if (!this.isPlaying) this.renderEditPreview();
+    this._syncEditEngineScene();
+    this.renderEditPreview();
+    this.compileProjectCode();
   }
 
   syncSceneSettings() {
-    if (!this.isPlaying) this.renderEditPreview();
+    this._syncEditEngineScene();
+    this.renderEditPreview();
+    this.compileProjectCode();
   }
 
   addObject(obj) {
     this.selectedObjectId = obj?.id || this.selectedObjectId;
-    if (!this.isPlaying) this.renderEditPreview();
+    this._syncEditEngineScene();
+    this.renderEditPreview();
+    this.compileProjectCode();
   }
 
   removeObject(objectId) {
     if (this.selectedObjectId === objectId) {
       this.selectedObjectId = null;
     }
-    if (!this.isPlaying) this.renderEditPreview();
+    this._syncEditEngineScene();
+    this.renderEditPreview();
+    this.compileProjectCode();
   }
 
   /* =========================================================================
-   * Play / Pause / Stop
+   * Patched Edit-Mode GameLib Instance (3D & 2D Variants)
    * ========================================================================= */
 
-  async play() {
-    if (!this.project || !this.dom.gameStage) return;
+  _destroyEditEngine() {
+    if (this.editGame) {
+      try {
+        this.editGame.setActive?.(false);
+        this.editGame.setRendering?.(false);
+        this.editGame.stop?.();
+        this.editGame.destroy?.();
+      } catch {
+        // Ignore cleanup errors on edit instance
+      }
+    }
+    this.editGame = null;
+    this.editCamera = null;
+    this._editEngineType = null;
+    this._editObjectMap.clear();
+  }
 
-    if (this.isPlaying && this.isPaused) {
-      this.isPaused = false;
-      this.gameInstance?.resume?.();
-      this.gameInstance?.setActive?.(true);
-      this.gameInstance?.setRendering?.(true);
-      this.gameInstance?.inputManager?.setActive?.(true);
-      this._startLoop();
+  _bootEditEngine() {
+    if (!this.project || !this.engineCanvas) return;
+    const is2D = this.project.engineType === "2d";
+    const EngineCtor = is2D ? globalThis.GameLib2D?.GameLib : globalThis.GameLib3D?.GameLib;
+    if (!EngineCtor) {
+      this.onLog?.(
+        `${is2D ? "GameLib2D" : "GameLib3D"} not found on global scope. Ensure the GameLib CDN script is loaded.`,
+        "warn"
+      );
       return;
     }
 
-    this.stop();
-    this.isPlaying = true;
-    this.isPaused = false;
-    this._elapsedTime = 0;
+    const rect = this.container.getBoundingClientRect();
+    const width = Math.max(1, Math.floor(rect.width) || 960);
+    const height = Math.max(1, Math.floor(rect.height) || 540);
+    this.engineCanvas.width = width;
+    this.engineCanvas.height = height;
 
-    this.dom.editHud.hidden = true;
-    this.editCanvas.hidden = true;
-    this.dom.gameStage.hidden = false;
-    this.dom.gameStage.innerHTML = "";
-    const activeScene = this.project.getActiveScene();
-    this.dom.playtestScene.textContent = activeScene?.name || "Untitled Scene";
-    this.dom.playtestEngine.textContent = this.project.engineType.toUpperCase();
-    this.dom.playtestInfo.hidden = false;
-
-    const vpCfg = this.project.config.viewport || {};
-    const is2D = this.project.engineType === "2d";
-    const EngineCtor = this._resolveEngineConstructor(is2D);
-    const sharedEngine = EngineCtor?._instance;
-    if (!this.runtimeCanvas && sharedEngine) {
-      this.runtimeCanvas = is2D ? sharedEngine._viewportCanvas : sharedEngine._canvas;
-      if (this.runtimeCanvas) {
-        this.gameInstance = sharedEngine;
-        this._nativeEngine = true;
-        this._nativeEngineType = this.project.engineType;
-      }
-    }
-
-    let canvas = this.runtimeCanvas;
-    if (!canvas) {
-      canvas = document.createElement("canvas");
-      canvas.id = "glb-runtime-canvas";
-      canvas.className = "glb-vp-runtime-canvas";
-      canvas.width = vpCfg.width || 1280;
-      canvas.height = vpCfg.height || 720;
-      canvas.tabIndex = 0;
-      this.runtimeCanvas = canvas;
-    }
-    this.dom.gameStage.appendChild(canvas);
-    this.resize();
-    canvas.focus();
-
-    this._compileProjectCode();
-    await this._bootGameLibRuntime(canvas);
-    this._startLoop();
-  }
-
-  pause() {
-    if (!this.isPlaying) return;
-    this.isPaused = true;
-    cancelAnimationFrame(this._rafId);
-    this.gameInstance?.pause?.();
-    this.gameInstance?.setActive?.(false);
-    this.gameInstance?.setRendering?.(false);
-    this.gameInstance?.inputManager?.setActive?.(false);
-  }
-
-  stop() {
-    cancelAnimationFrame(this._rafId);
-    this.isPlaying = false;
-    this.isPaused = false;
-    this._compiledScripts = [];
-    this._startHandlers = [];
-    this._tickHandlers = [];
-    for (const fn of this._runtimeKeyListeners) {
-      window.removeEventListener("keydown", fn);
-    }
-    this._runtimeKeyListeners = [];
-    this._inputState.keysDown.clear();
-    this._inputState.keysPressed.clear();
-
-    if (this.gameInstance && this._nativeEngine) {
-      this.gameInstance.setActive?.(false);
-      this.gameInstance.setRendering?.(false);
-      this.gameInstance.inputManager?.setActive?.(false);
-    } else if (this.gameInstance) {
-      try {
-        this.gameInstance.stop?.();
-        this.gameInstance.destroy?.();
-      } catch {
-        // Ignore cleanup errors from user engine instance
-      }
-      this.gameInstance = null;
-    }
-    this.usingFallbackRenderer = false;
-    this._runtimeScene = null;
-    this._runtimeCtx = null;
-    delete globalThis.game;
-
-    if (this.dom.gameStage) {
-      this.dom.gameStage.innerHTML = "";
-      this.dom.gameStage.hidden = true;
-    }
-    if (this.dom.playtestInfo) this.dom.playtestInfo.hidden = true;
-    if (this.dom.editHud) this.dom.editHud.hidden = false;
-    if (this.editCanvas) {
-      this.editCanvas.hidden = false;
-      this.resize();
-    }
-  }
-
-  _compileProjectCode() {
-    this._compiledScripts = [];
-    const is2D = this.project.engineType === "2d";
-    const defs = [
-      ...BlockTypes.normalizeBlocks(BlockTypes.LogicBlocks),
-      ...BlockTypes.normalizeBlocks(BlockTypes.GameLibCoreBlocks),
-      ...BlockTypes.normalizeBlocks(is2D ? BlockTypes.GameLib2DBlocks : BlockTypes.GameLib3DBlocks),
-      ...buildExtraLogicBlockDefs()
-    ];
-    const defMap = new Map(defs.map((d) => [d.typeId, d]));
-
-    for (const ws of this.project.codeBlocks) {
-      const graph = migrateGraphLinks(ws.state?.graph || { nodes: ws.blocks || [], links: [] });
-      try {
-        const res = GraphCompiler.compileJS(graph, defMap, { instrumentTelemetry: true });
-        const code =
-          res.code && res.code.trim()
-            ? res.code
-            : ws.compiledJs && !ws.compiledJs.startsWith("// Connect an Event block")
-              ? ws.compiledJs
-              : "";
-        if (code && code.trim()) {
-          this._compiledScripts.push({
-            id: ws.id,
-            name: ws.name,
-            targetObjectId: ws.targetObjectId || null,
-            code,
-            tickFn: null
-          });
+    try {
+      let game = null;
+      if (is2D) {
+        const renderCanvas = document.createElement("canvas");
+        renderCanvas.width = width;
+        renderCanvas.height = height;
+        const renderCtx = EngineCtor.getContext(renderCanvas);
+        const viewportCtx = EngineCtor.getContext(this.engineCanvas);
+        if (!renderCtx || !viewportCtx) {
+          throw new Error("Unable to create 2D contexts for edit viewport.");
         }
-      } catch (err) {
-        this.onLog?.(`Compile error in "${ws.name}": ${err.message}`, "error");
-      }
-    }
-
-    for (const sc of this.project.scripts) {
-      if (sc.source && sc.source.trim()) {
-        this._compiledScripts.push({
-          id: sc.id,
-          name: sc.name,
-          targetObjectId: sc.targetObjectId || null,
-          code: sc.source,
-          tickFn: null
+        game = new EngineCtor(renderCanvas, renderCtx, this.engineCanvas, viewportCtx, {
+          canvas: this.engineCanvas,
+          width,
+          height
+        });
+      } else {
+        let gl = EngineCtor.getContext(this.engineCanvas, true);
+        let webGL2 = true;
+        if (!gl) {
+          gl = EngineCtor.getContext(this.engineCanvas, false);
+          webGL2 = false;
+        }
+        if (!gl) throw new Error("Unable to create WebGL context for edit viewport.");
+        game = new EngineCtor(this.engineCanvas, gl, {
+          canvas: this.engineCanvas,
+          width,
+          height,
+          webGL2
         });
       }
-    }
-  }
 
-  _resolveEngineConstructor(is2D) {
-    const primaryNS = is2D ? globalThis.GameLib2D : globalThis.GameLib3D;
-    return primaryNS?.GameLib || null;
-  }
-
-  _instantiateEngine(EngineCtor, canvas, engineOptions, is2D) {
-    if (is2D) {
-      const renderCanvas = document.createElement("canvas");
-      renderCanvas.width = engineOptions.width;
-      renderCanvas.height = engineOptions.height;
-      const renderCtx = EngineCtor.getContext(renderCanvas);
-      const viewportCtx = EngineCtor.getContext(canvas);
-      if (!renderCtx || !viewportCtx) {
-        throw new Error("Unable to create the 2D engine canvas contexts.");
+      // Patch the edit-mode GameLib instance:
+      // 1) Disable simulation/script updates & input polling
+      // 2) Disable expensive subsystems such as terrain rendering
+      game.setScene?.("init");
+      game.update = () => {};
+      if (game.physics) {
+        game.physics.update = () => {};
+        game.physics.step = () => {};
       }
-      return new EngineCtor(renderCanvas, renderCtx, canvas, viewportCtx, engineOptions);
-    }
-
-    let gl = EngineCtor.getContext(canvas, engineOptions.webGL2 !== false);
-    let webGL2 = engineOptions.webGL2 !== false;
-    if (!gl && webGL2) {
-      gl = EngineCtor.getContext(canvas, false);
-      webGL2 = false;
-    }
-    if (!gl) throw new Error("Unable to create a WebGL context.");
-    return new EngineCtor(canvas, gl, { ...engineOptions, webGL2 });
-  }
-
-  async _bootGameLibRuntime(canvas) {
-    const is2D = this.project.engineType === "2d";
-    const rawScene = this.project.getActiveScene();
-    const runtimeScene = structuredClone(rawScene);
-    this._runtimeScene = runtimeScene;
-    this._tickHandlers = [];
-
-    const EngineCtor = this._resolveEngineConstructor(is2D);
-    let game = null;
-
-    if (EngineCtor) {
-      try {
-        const engineOptions = {
-          canvas,
-          width: canvas.width,
-          height: canvas.height,
-          project: this.project.toJSON(),
-          scene: runtimeScene,
-          config: this.project.config
-        };
-        const canReuseEngine =
-          this._nativeEngine &&
-          this.gameInstance &&
-          this._nativeEngineType === this.project.engineType;
-        game = canReuseEngine
-          ? this.gameInstance
-          : this._instantiateEngine(EngineCtor, canvas, engineOptions, is2D);
-        if (!canReuseEngine) {
-          this._nativeEngine = true;
-          this._nativeEngineType = this.project.engineType;
-        } else {
-          this._resetNativeEngine(game, is2D);
-        }
-        game.setActive?.(true);
-        game.setRendering?.(true);
-        game.inputManager?.setActive?.(true);
-        this.gameInstance = game;
-        this.usingFallbackRenderer = false;
-      } catch (err) {
-        this.onLog?.(
-          `Failed to initialize ${is2D ? "GameLib2D" : "GameLib3D"} engine: ${err.message}`,
-          "error"
-        );
+      if (Array.isArray(game._terrains)) {
+        game._terrains.length = 0;
       }
-    } else {
-      this.onLog?.(
-        `${is2D ? "GameLib2D" : "GameLib3D"} global class not found; falling back to preview renderer.`,
-        "warn"
-      );
-    }
+      game.addTerrain = () => null;
+      game.inputManager?.setActive?.(false);
+      game.setActive?.(true);
+      game.setRendering?.(true);
 
-    const hydratedById = new Map();
-    const hydratedByName = new Map();
+      this.editGame = game;
+      this._editEngineType = this.project.engineType;
 
-    if (game) {
-      // Ensure standard engine hooks exist on the real engine instance
-      if (typeof game.stopLoading !== "function") game.stopLoading = () => {};
-      if (typeof game.startLoading !== "function") game.startLoading = () => {};
-
-      // Bridge per-frame tick/update registration onto the real engine
-      const registerTick = (fn) => {
-        if (typeof fn === "function") this._tickHandlers.push(fn);
-      };
-      if (typeof game.onUpdate !== "function") game.onUpdate = registerTick;
-      if (typeof game.onTick !== "function") game.onTick = registerTick;
-
-      if (typeof game.update === "function") {
-        const origUpdate = game.update.bind(game);
-        game.update = (dt, ...rest) => {
-          this._runTickHandlers(dt ?? 0.016);
-          return origUpdate(dt, ...rest);
-        };
-      }
-
-      // Hydrate the editor scene's objects, lights, camera, and clear color into the real engine
-      if (is2D) {
-        this._hydrate2DScene(game, runtimeScene, hydratedById, hydratedByName);
-      } else {
-        this._hydrate3DScene(game, runtimeScene, hydratedById, hydratedByName);
-      }
-
-      if (typeof game.getObject !== "function") {
-        game.getObject = (idOrName) =>
-          hydratedById.get(idOrName) || hydratedByName.get(idOrName) || null;
-      }
-    } else {
-      // Only touch 2D context when native engine is unavailable
-      this.usingFallbackRenderer = true;
-      for (const obj of runtimeScene.objects || []) {
-        const iv = obj.physics?.initialVelocity || { x: 0, y: 0, z: 0 };
-        obj._vel = { x: Number(iv.x) || 0, y: Number(iv.y) || 0, z: Number(iv.z) || 0 };
-      }
-      this._runtimeCtx = canvas.getContext("2d");
-      game = this._createFallbackRuntime(canvas, runtimeScene);
-    }
-
-    if (game) {
-      if (!game.vars) game.vars = {};
-      if (typeof game.onStart !== "function") {
-        game.onStart = (fn) => { if (typeof fn === "function") this._startHandlers.push(fn); };
-      }
-    }
-
-    globalThis.game = game;
-
-    const gl = is2D
-      ? null
-      : game?.webgl || game?.gl || game?.context || game?.renderer?.gl;
-    let audioManager = globalThis.GameLibCore?.AudioManager?._instance || null;
-    if (
-      !audioManager &&
-      this._compiledScripts.some((script) => /\baudioManager\b/.test(script.code))
-    ) {
-      try {
-        audioManager = new globalThis.GameLibCore.AudioManager();
-      } catch (err) {
-        this.onLog?.(`Audio manager initialization failed: ${err.message}`, "error");
-      }
-    }
-
-    // Execute user logic graphs & scripts against the real game engine instance
-    for (const script of this._compiledScripts) {
-      const targetObj = script.targetObjectId
-        ? hydratedById.get(script.targetObjectId) ||
-          runtimeScene.objects.find((o) => o.id === script.targetObjectId) ||
-          null
-        : null;
-
-      const emitTelemetry = (nodeId, pinId, val) => {
-        const key = `${script.id}:${nodeId}:${pinId}`;
-        const now = performance.now();
-        if (now - (this._telemetryLastSent.get(key) || 0) < 50) return;
-        this._telemetryLastSent.set(key, now);
-        this.onTelemetry?.(script.id, nodeId, pinId, val);
-      };
-
-      try {
-        const factory = new AsyncFunction(
-          "game",
-          "gl",
-          "self",
-          "canvas",
-          "scene",
-          "input",
-          "inputManager",
-          "fullscreenManager",
-          "audioManager",
-          "__telemetry",
-          `"use strict";\n${script.code}\nreturn { onTick: typeof onTick === "function" ? onTick : (typeof onUpdate === "function" ? onUpdate : null) };`
-        );
-        const exportsObj = factory(
+      if (!is2D && typeof globalThis.GameLib3D?.Camera === "function") {
+        const cfg3D = this.project.config.engine?.mode3d || {};
+        const cam = new globalThis.GameLib3D.Camera(
           game,
-          gl,
-          targetObj,
-          canvas,
-          runtimeScene,
-          this._inputState,
-          game?.inputManager,
-          game?.fullscreenManager,
-          audioManager,
-          emitTelemetry
+          Number(cfg3D.fov ?? 60),
+          Number(cfg3D.near ?? 0.1),
+          Number(cfg3D.far ?? 1000)
         );
-        if (typeof exportsObj?.onTick === "function") {
-          script.tickFn = exportsObj.onTick;
-        }
-      } catch (err) {
-        this.onLog?.(`Runtime error in "${script.name}": ${err.message}`, "error");
+        game.setCamera?.(cam);
+        this.editCamera = cam;
+        this._apply3DCamera();
       }
-    }
 
-    for (const startFn of this._startHandlers) {
-      try {
-        await startFn(game);
-      } catch (err) {
-        this.onLog?.(`Start hook error: ${err.message}`, "error");
-      }
-    }
-
-    if (this.gameInstance) {
-      this.gameInstance.setActive?.(true);
-      this.gameInstance.setRendering?.(true);
-      this.gameInstance.inputManager?.setActive?.(true);
+      this._syncEditEngineScene();
+    } catch (err) {
+      this.onLog?.(`Edit viewport initialization failed: ${err.message}`, "error");
     }
   }
 
-  _resetNativeEngine(game, is2D) {
-    game.setScene?.("loading");
+  _syncEditEngineScene() {
+    const game = this.editGame;
+    if (!game || !this.project) return;
+
+    const is2D = this.project.engineType === "2d";
+    const scene = this.project.getActiveScene();
+    this._editObjectMap.clear();
+
     if (is2D) {
       if (Array.isArray(game._sprites)) game._sprites.length = 0;
       if (Array.isArray(game._renderables)) game._renderables.length = 0;
-    } else {
-      if (Array.isArray(game._objects)) game._objects.length = 0;
-      const uiObjects = game.getUIObjects?.() || [];
-      for (const object of uiObjects) game.removeUIObject?.(object.id);
+
+      const bgHex = this.project.config.viewport?.backgroundColor || "#f8fafc";
+      game.setClearColor?.(bgHex);
+
+      const GL2D = globalThis.GameLib2D;
+      if (!GL2D || !scene) return;
+
+      const cx = (this.engineCanvas?.width || 800) / 2;
+      const cy = (this.engineCanvas?.height || 600) / 2;
+      const { x: camX, y: camY, zoom } = this.cam2D;
+
+      for (const obj of scene.objects || []) {
+        if (obj.visible === false || obj.type !== "sprite2d") continue;
+        const rawW = (obj.appearance?.width || 64) * (obj.transform?.scale?.x ?? 1);
+        const rawH = (obj.appearance?.height || 64) * (obj.transform?.scale?.y ?? 1);
+        const worldX = obj.transform?.position?.x || 0;
+        const worldY = obj.transform?.position?.y || 0;
+
+        const screenW = rawW * zoom;
+        const screenH = rawH * zoom;
+        const screenX = cx + (worldX - camX) * zoom - screenW / 2;
+        const screenY = cy + (worldY - camY) * zoom - screenH / 2;
+
+        const sprite = new GL2D.Sprite(
+          new GL2D.Coord(screenX, screenY),
+          new GL2D.Size(screenW, screenH),
+          "init"
+        );
+        sprite.fillColor = obj.appearance?.color || "#2563eb";
+        if (sprite.transform && typeof obj.transform?.rotation === "number") {
+          sprite.transform.rotation = (obj.transform.rotation * Math.PI) / 180;
+        }
+        this._editObjectMap.set(obj.id, sprite);
+      }
+      return;
     }
+
+    // 3D Scene Edit Hydration (skips terrain & physics simulation)
+    if (Array.isArray(game._objects)) game._objects.length = 0;
+    if (Array.isArray(game._terrains)) game._terrains.length = 0;
     if (Array.isArray(game.physics?.bodies)) game.physics.bodies.length = 0;
-    game._hooks = {};
-    game.inputManager?.clearKeys?.();
-    game.inputManager?._keyBinds && (game.inputManager._keyBinds = {});
-    game.inputManager?._keyBindCallbacks && (game.inputManager._keyBindCallbacks = {});
-  }
 
-  _hydrate3DScene(game, runtimeScene, hydratedById, hydratedByName) {
-    const GL3D = globalThis.GameLib3D;
-    if (!GL3D) return;
-
-    const bgHex = this.project.config.viewport?.backgroundColor || "#0f172a";
-    const bgRgba = this._hexToRgba(bgHex);
+    const bgRgba = hexToRgba(this.project.config.viewport?.backgroundColor || "#0f172a");
     if (typeof game.setClearColor === "function") {
       if (game.setClearColor.length >= 3) {
         game.setClearColor(bgRgba[0], bgRgba[1], bgRgba[2], bgRgba[3]);
@@ -871,577 +533,1020 @@ class Viewport {
       }
     }
 
-    // Ensure a default 3D camera is active if the engine doesn't already have one
-    if (typeof GL3D.Camera === "function" && !game.camera && !game.activeCamera) {
-      try {
-        const cam = new GL3D.Camera(game, 60, 0.1, 1000);
-        const cameraPosition = this.project.config.engine?.mode3d?.cameraPosition || { x: 0, y: 6, z: 12 };
-        cam.transform?.translate?.(cameraPosition.x, cameraPosition.y, cameraPosition.z);
-        game.setCamera?.(cam);
-      } catch {
-        // Ignore if engine creates its own camera on start()
-      }
-    }
+    const GL3D = globalThis.GameLib3D;
+    if (!GL3D || !scene) return;
 
     const sceneKey = "init";
     const deg2rad = Math.PI / 180;
     let hasLight = false;
 
-    for (const obj of runtimeScene.objects || []) {
+    for (const obj of scene.objects || []) {
       if (obj.visible === false) continue;
 
       if (obj.type === "light") {
         hasLight = true;
         const lt = obj.light || {};
-        const rgba = this._hexToRgba(lt.color || "#ffffff");
+        const rgba = hexToRgba(lt.color || "#ffffff");
         const intensity = Number(lt.intensity ?? 1);
         const pos = obj.transform?.position || { x: 0, y: 5, z: 0 };
+        const makePos = (dy) =>
+          GL3D.Position
+            ? new GL3D.Position(pos.x ?? 0, pos.y ?? dy, pos.z ?? 0)
+            : { x: pos.x ?? 0, y: pos.y ?? dy, z: pos.z ?? 0 };
+        const opts = { color: rgba, intensity, range: Number(lt.range ?? 18) };
 
-        try {
-          let lightObj = null;
-          const getPosition = (defaultY) => {
-            const position = {
-              x: pos.x ?? 0,
-              y: pos.y ?? defaultY,
-              z: pos.z ?? 0
-            };
-            return GL3D.Position
-              ? new GL3D.Position(position.x, position.y, position.z)
-              : position;
-          };
-          const lightOptions = {
-            color: rgba,
-            intensity,
-            range: Number(lt.range ?? 18)
-          };
-          if (lt.lightType === "ambient" && GL3D.Lighting?.AmbientLight) {
-            lightObj = new GL3D.Lighting.AmbientLight(game, sceneKey, getPosition(0), lightOptions);
-          } else if (lt.lightType === "directional" && GL3D.Lighting?.DirectionalLight) {
-            lightObj = new GL3D.Lighting.DirectionalLight(game, sceneKey, getPosition(10), {
-              ...lightOptions,
-              direction: { x: -0.5, y: -1, z: -0.3 }
-            });
-          } else if (GL3D.Lighting?.PointLight) {
-            lightObj = new GL3D.Lighting.PointLight(game, sceneKey, getPosition(3), lightOptions);
-          }
-
-          if (lightObj) {
-            game.addObject?.(lightObj);
-            hydratedById.set(obj.id, lightObj);
-            hydratedByName.set(obj.name, lightObj);
-          }
-        } catch (err) {
-          this.onLog?.(`Light hydration notice (${obj.name}): ${err.message}`, "warn");
+        let lightObj = null;
+        if (lt.lightType === "ambient" && GL3D.Lighting?.AmbientLight) {
+          lightObj = new GL3D.Lighting.AmbientLight(game, sceneKey, makePos(0), opts);
+        } else if (lt.lightType === "directional" && GL3D.Lighting?.DirectionalLight) {
+          lightObj = new GL3D.Lighting.DirectionalLight(game, sceneKey, makePos(10), {
+            ...opts,
+            direction: { x: -0.5, y: -1, z: -0.3 }
+          });
+        } else if (GL3D.Lighting?.PointLight) {
+          lightObj = new GL3D.Lighting.PointLight(game, sceneKey, makePos(3), opts);
+        }
+        if (lightObj) {
+          game.addObject?.(lightObj);
+          this._editObjectMap.set(obj.id, lightObj);
         }
         continue;
       }
 
-      const rawType = String(obj.type || "").toLowerCase();
-      if ((rawType === "mesh3d" || PRIMITIVE_NAMES.has(rawType)) && GL3D.Geometry && GL3D.Material && GL3D.Mesh) {
-        try {
-          const prim = resolvePrimitive(obj);
-          const G = GL3D.Geometry;
-          let geom = null;
+      if (obj.type === "mesh3d" && GL3D.Geometry && GL3D.Material && GL3D.Mesh) {
+        const prim = resolvePrimitive(obj);
+        const G = GL3D.Geometry;
+        let geom = null;
+        if (prim === "sphere" && G.Sphere) geom = new G.Sphere(0.5, 24, 24);
+        else if (prim === "cone" && G.Cone) geom = new G.Cone(0.5, 1, 24);
+        else if (prim === "pyramid" && G.Pyramid) geom = new G.Pyramid(1, 1, 1, 4);
+        else if (prim === "cylinder" && G.Cylinder) geom = new G.Cylinder(0.5, 1, 24);
+        else if (prim === "torus" && G.Torus) geom = new G.Torus(0.4, 0.15, 16, 24);
+        else if (prim === "capsule" && G.Capsule) geom = new G.Capsule(0.35, 1, 16);
+        else if (prim === "plane" && (G.Plane || G.Quad)) geom = new (G.Plane || G.Quad)(1, 1);
+        else geom = new G.Box(1, 1, 1);
 
-          if (prim === "sphere" && G.Sphere) {
-            geom = new G.Sphere(0.5, 24, 24);
-          } else if (prim === "cone" && G.Cone) {
-            geom = new G.Cone(0.5, 1, 24);
-          } else if (prim === "pyramid" && G.Pyramid) {
-            geom = new G.Pyramid(1, 1, 1, 4);
-          } else if (prim === "cylinder" && G.Cylinder) {
-            geom = new G.Cylinder(0.5, 1, 24);
-          } else if (prim === "torus" && G.Torus) {
-            geom = new G.Torus(0.4, 0.15, 16, 24);
-          } else if (prim === "capsule" && G.Capsule) {
-            geom = new G.Capsule(0.35, 1, 16);
-          } else if (prim === "plane" && (G.Plane || G.Quad)) {
-            geom = new (G.Plane || G.Quad)(1, 1);
-          } else {
-            geom = new G.Box(1, 1, 1);
-            if (prim !== "box" && geom) {
-              const bufs = generatePrimitiveBuffers(prim);
-              for (const key of Object.keys(geom)) {
-                const cur = geom[key];
-                if (!cur || typeof cur.length !== "number") continue;
-                let src = null;
-                if (/vert|pos/i.test(key)) src = bufs.positions;
-                else if (/norm/i.test(key)) src = bufs.normals;
-                else if (/uv|tex/i.test(key)) src = bufs.uvs;
-                else if (/ind/i.test(key)) src = bufs.indices;
-                if (src) {
-                  geom[key] = Array.isArray(cur) ? src : new cur.constructor(src);
-                }
-              }
-              if ("indexCount" in geom) geom.indexCount = bufs.indices.length;
-              if ("numIndices" in geom) geom.numIndices = bufs.indices.length;
-              if ("vertexCount" in geom) geom.vertexCount = bufs.positions.length / 3;
-              if ("numVertices" in geom) geom.numVertices = bufs.positions.length / 3;
-            }
-          }
+        const rgba = hexToRgba(obj.appearance?.color || "#2563eb");
+        const mat = new GL3D.Material(game).setColor(rgba);
+        const mesh = new GL3D.Mesh(game, sceneKey, geom, mat);
 
-          game.addObject?.(mesh);
-          hydratedById.set(obj.id, mesh);
-          hydratedByName.set(obj.name, mesh);
-        } catch (err) {
-          this.onLog?.(`Mesh hydration notice (${obj.name}): ${err.message}`, "warn");
-        }
+        const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
+        const rot = obj.transform?.rotation || { x: 0, y: 0, z: 0 };
+        const scl = obj.transform?.scale || { x: 1, y: 1, z: 1 };
+
+        mesh.transform?.position && Object.assign(mesh.transform.position, pos);
+        mesh.transform?.rotation &&
+          Object.assign(mesh.transform.rotation, {
+            x: (rot.x || 0) * deg2rad,
+            y: (rot.y || 0) * deg2rad,
+            z: (rot.z || 0) * deg2rad
+          });
+        mesh.transform?.scale && Object.assign(mesh.transform.scale, scl);
+
+        game.addObject?.(mesh);
+        this._editObjectMap.set(obj.id, mesh);
       }
     }
 
-    // Add default lighting if scene has no light objects so 3D meshes are lit
     if (!hasLight && GL3D.Lighting) {
-      try {
-        if (GL3D.Lighting.AmbientLight) {
-          const ambientPosition = GL3D.Position
-            ? new GL3D.Position(0, 0, 0)
-            : { x: 0, y: 0, z: 0 };
-          game.addObject?.(
-            new GL3D.Lighting.AmbientLight(game, sceneKey, ambientPosition, {
-              color: [1, 1, 1, 1],
-              intensity: 0.45
-            })
-          );
-        }
-        if (GL3D.Lighting.DirectionalLight) {
-          const sunPos = GL3D.Position ? new GL3D.Position(6, 12, 8) : { x: 6, y: 12, z: 8 };
-          game.addObject?.(
-            new GL3D.Lighting.DirectionalLight(game, sceneKey, sunPos, {
-              color: [1, 1, 1, 1],
-              intensity: 0.9,
-              direction: { x: -0.5, y: -1, z: -0.4 }
-            })
-          );
-        }
-      } catch {
-        // Ignore if engine manages default lights internally
+      if (GL3D.Lighting.AmbientLight) {
+        const p = GL3D.Position ? new GL3D.Position(0, 0, 0) : { x: 0, y: 0, z: 0 };
+        game.addObject?.(new GL3D.Lighting.AmbientLight(game, sceneKey, p, { color: [1, 1, 1, 1], intensity: 0.5 }));
+      }
+      if (GL3D.Lighting.DirectionalLight) {
+        const p = GL3D.Position ? new GL3D.Position(6, 12, 8) : { x: 6, y: 12, z: 8 };
+        game.addObject?.(
+          new GL3D.Lighting.DirectionalLight(game, sceneKey, p, {
+            color: [1, 1, 1, 1],
+            intensity: 0.9,
+            direction: { x: -0.5, y: -1, z: -0.4 }
+          })
+        );
       }
     }
   }
 
-  _hydrate2DScene(game, runtimeScene, hydratedById, hydratedByName) {
-    const GL2D = globalThis.GameLib2D;
-    if (!GL2D) return;
+  renderEditPreview() {
+    if (!this.project) return;
+    if (this.project.engineType === "2d") {
+      // Re-sync 2D sprite screen positions from current cam2D pan/zoom before engine render
+      this._syncEditEngineScene();
+    }
+    this.editGame?.render?.();
+    this._renderEditorOverlay();
+  }
 
-    const bgHex = this.project.config.viewport?.backgroundColor || "#f8fafc";
-    if (typeof game.setClearColor === "function") {
-      game.setClearColor(bgHex);
+  _apply3DCamera() {
+    const cam = this.editCamera;
+    if (!cam?.transform) return;
+    const { target, yaw, pitch, distance } = this.cam3D;
+    const cosP = Math.cos(pitch);
+    const sinP = Math.sin(pitch);
+    const sinY = Math.sin(yaw);
+    const cosY = Math.cos(yaw);
+
+    cam.transform.position.x = target.x - sinY * cosP * distance;
+    cam.transform.position.y = target.y - sinP * distance;
+    cam.transform.position.z = target.z + cosY * cosP * distance;
+    cam.transform.rotation.x = pitch;
+    cam.transform.rotation.y = yaw;
+    cam.transform.rotation.z = 0;
+  }
+
+  _resetCamera() {
+    if (this.project?.engineType === "2d") {
+      const cfg2D = this.project.config?.engine?.mode2d || {};
+      this.cam2D = {
+        x: cfg2D.cameraPosition?.x ?? 0,
+        y: cfg2D.cameraPosition?.y ?? 0,
+        zoom: cfg2D.cameraZoom ?? 1
+      };
+    } else {
+      const cfg3D = this.project?.config?.engine?.mode3d || {};
+      const pos = cfg3D.cameraPosition || { x: 0, y: 4, z: 10 };
+      const target = cfg3D.cameraTarget || { x: 0, y: 0, z: 0 };
+      const dx = target.x - pos.x;
+      const dy = target.y - pos.y;
+      const dz = target.z - pos.z;
+      const distance = Math.max(1, Math.hypot(dx, dy, dz));
+      const yaw = Math.atan2(dx, -dz);
+      const pitch = Math.asin(Math.max(-0.99, Math.min(0.99, dy / distance)));
+      this.cam3D = {
+        target: { ...target },
+        yaw,
+        pitch,
+        distance
+      };
+      this._apply3DCamera();
+    }
+  }
+
+  /* =========================================================================
+   * Editor Overlay (Grid, Selection Boxes, Light Gizmos, Hit-Boxes)
+   * ========================================================================= */
+
+  _renderEditorOverlay() {
+    const ctx = this.overlayCtx;
+    const canvas = this.overlayCanvas;
+    if (!ctx || !canvas || !this.project) return;
+
+    const width = canvas.width;
+    const height = canvas.height;
+    ctx.clearRect(0, 0, width, height);
+    this._screenHitBoxes = [];
+
+    const is2D = this.project.engineType === "2d";
+    const scene = this.project.getActiveScene();
+    if (!scene) return;
+
+    if (is2D) {
+      this._render2DOverlay(ctx, width, height, scene);
+    } else {
+      this._render3DOverlay(ctx, width, height, scene);
+    }
+  }
+
+  _render2DOverlay(ctx, width, height, scene) {
+    const { x: camX, y: camY, zoom } = this.cam2D;
+    const cx = width / 2;
+    const cy = height / 2;
+
+    if (this.showGrid) {
+      const step = (this.project.config.engine?.mode2d?.gridSize || 32) * zoom;
+      if (step >= 6) {
+        const offsetX = ((cx - camX * zoom) % step + step) % step;
+        const offsetY = ((cy - camY * zoom) % step + step) % step;
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = offsetX; x <= width; x += step) {
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+        }
+        for (let y = offsetY; y <= height; y += step) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+        }
+        ctx.stroke();
+
+        // World origin axes
+        const ox = cx - camX * zoom;
+        const oy = cy - camY * zoom;
+        ctx.strokeStyle = "rgba(37, 99, 235, 0.35)";
+        ctx.beginPath();
+        ctx.moveTo(ox, 0);
+        ctx.lineTo(ox, height);
+        ctx.moveTo(0, oy);
+        ctx.lineTo(width, oy);
+        ctx.stroke();
+      }
     }
 
-    for (const obj of runtimeScene.objects || []) {
-      if (obj.visible === false || obj.type !== "sprite2d") continue;
-      try {
+    for (const obj of scene.objects || []) {
+      if (obj.visible === false) continue;
+      const pos = obj.transform?.position || { x: 0, y: 0 };
+      const scl = obj.transform?.scale || { x: 1, y: 1 };
+      const sx = cx + (pos.x - camX) * zoom;
+      const sy = cy + (pos.y - camY) * zoom;
+      const isSelected = obj.id === this.selectedObjectId;
+
+      if (obj.type === "light") {
+        ctx.save();
+        ctx.fillStyle = obj.light?.color || "#f59e0b";
+        ctx.strokeStyle = isSelected ? "#f59e0b" : "#0f172a";
+        ctx.lineWidth = isSelected ? 2.2 : 1.2;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        this._screenHitBoxes.push({
+          id: obj.id,
+          minX: sx - 14,
+          maxX: sx + 14,
+          minY: sy - 14,
+          maxY: sy + 14
+        });
+        continue;
+      }
+
+      const w = (obj.appearance?.width || 64) * (scl.x ?? 1) * zoom;
+      const h = (obj.appearance?.height || 64) * (scl.y ?? 1) * zoom;
+      const minX = sx - w / 2;
+      const minY = sy - h / 2;
+
+      this._screenHitBoxes.push({
+        id: obj.id,
+        minX,
+        maxX: minX + w,
+        minY,
+        maxY: minY + h
+      });
+
+      if (isSelected) {
+        ctx.save();
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(minX, minY, w, h);
+        ctx.fillStyle = "#ffffff";
+        const r = 4;
+        for (const [hx, hy] of [
+          [minX, minY],
+          [minX + w, minY],
+          [minX, minY + h],
+          [minX + w, minY + h]
+        ]) {
+          ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
+          ctx.strokeRect(hx - r, hy - r, r * 2, r * 2);
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  _render3DOverlay(ctx, width, height, scene) {
+    const cam = this.editCamera;
+    if (!cam) return;
+
+    const proj = cam.getProjectionMatrix(width / Math.max(1, height));
+    const view = cam.getViewMatrix();
+    const viewProj = multiplyMat4(new Float32Array(16), proj, view);
+
+    if (this.showGrid) {
+      const extent = 12;
+      ctx.save();
+      for (let i = -extent; i <= extent; i++) {
+        const isAxis = i === 0;
+        ctx.strokeStyle = isAxis ? "rgba(59, 130, 246, 0.55)" : "rgba(148, 163, 184, 0.22)";
+        ctx.lineWidth = isAxis ? 1.5 : 1;
+
+        const a1 = projectPoint3D([i, 0, -extent], viewProj, width, height);
+        const a2 = projectPoint3D([i, 0, extent], viewProj, width, height);
+        if (a1 && a2) {
+          ctx.beginPath();
+          ctx.moveTo(a1.x, a1.y);
+          ctx.lineTo(a2.x, a2.y);
+          ctx.stroke();
+        }
+
+        const b1 = projectPoint3D([-extent, 0, i], viewProj, width, height);
+        const b2 = projectPoint3D([extent, 0, i], viewProj, width, height);
+        if (b1 && b2) {
+          ctx.beginPath();
+          ctx.moveTo(b1.x, b1.y);
+          ctx.lineTo(b2.x, b2.y);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    for (const obj of scene.objects || []) {
+      if (obj.visible === false) continue;
+      const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
+      const scl = obj.transform?.scale || { x: 1, y: 1, z: 1 };
+      const isSelected = obj.id === this.selectedObjectId;
+
+      if (obj.type === "light") {
+        const pt = projectPoint3D([pos.x || 0, pos.y || 0, pos.z || 0], viewProj, width, height);
+        if (!pt) continue;
+        ctx.save();
+        ctx.fillStyle = obj.light?.color || "#f59e0b";
+        ctx.strokeStyle = isSelected ? "#f59e0b" : "#0f172a";
+        ctx.lineWidth = isSelected ? 2.2 : 1.2;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        this._screenHitBoxes.push({
+          id: obj.id,
+          minX: pt.x - 14,
+          maxX: pt.x + 14,
+          minY: pt.y - 14,
+          maxY: pt.y + 14
+        });
+        continue;
+      }
+
+      const hx = Math.abs(scl.x ?? 1) * 0.5;
+      const hy = Math.abs(scl.y ?? 1) * 0.5;
+      const hz = Math.abs(scl.z ?? 1) * 0.5;
+      const cx = pos.x || 0;
+      const cy = pos.y || 0;
+      const cz = pos.z || 0;
+
+      const corners3D = [
+        [cx - hx, cy - hy, cz - hz],
+        [cx + hx, cy - hy, cz - hz],
+        [cx + hx, cy + hy, cz - hz],
+        [cx - hx, cy + hy, cz - hz],
+        [cx - hx, cy - hy, cz + hz],
+        [cx + hx, cy - hy, cz + hz],
+        [cx + hx, cy + hy, cz + hz],
+        [cx - hx, cy + hy, cz + hz]
+      ];
+      const projected = corners3D.map((c) => projectPoint3D(c, viewProj, width, height)).filter(Boolean);
+      if (projected.length === 0) continue;
+
+      let minX = Infinity;
+      let maxX = -Infinity;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (const p of projected) {
+        if (p.x < minX) minX = p.x;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+
+      this._screenHitBoxes.push({ id: obj.id, minX, maxX, minY, maxY });
+
+      if (isSelected && projected.length === 8) {
+        const edges = [
+          [0, 1], [1, 2], [2, 3], [3, 0],
+          [4, 5], [5, 6], [6, 7], [7, 4],
+          [0, 4], [1, 5], [2, 6], [3, 7]
+        ];
+        ctx.save();
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (const [i, j] of edges) {
+          ctx.moveTo(projected[i].x, projected[i].y);
+          ctx.lineTo(projected[j].x, projected[j].y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
+  /* =========================================================================
+   * Standalone Compiled Code Builder (Transparent Engine + Scene + Logic)
+   * ========================================================================= */
+
+  compileProjectCode() {
+    if (!this.project) return "";
+    const project = this.project;
+    const is2D = project.engineType === "2d";
+    const scene = project.getActiveScene();
+    const vp = project.config.viewport || {};
+    const phys = project.config.physics || {};
+
+    const defs = [
+      ...BlockTypes.normalizeBlocks(BlockTypes.LogicBlocks),
+      ...BlockTypes.normalizeBlocks(BlockTypes.GameLibCoreBlocks),
+      ...BlockTypes.normalizeBlocks(is2D ? BlockTypes.GameLib2DBlocks : BlockTypes.GameLib3DBlocks),
+      ...buildExtraLogicBlockDefs()
+    ];
+    const defMap = new Map(defs.map((d) => [d.typeId, d]));
+
+    const lines = [];
+    lines.push(`// ============================================================================`);
+    lines.push(`// Generated Standalone Game Code — "${project.metadata?.name || "Untitled"}" (${project.engineType.toUpperCase()})`);
+    lines.push(`// Engine CDN: ${GAMELIB_CDN_URL}`);
+    lines.push(`// ============================================================================`);
+    lines.push(`const canvas = document.getElementById("game-canvas");`);
+    lines.push(`canvas.width = ${Number(vp.width || 1280)};`);
+    lines.push(`canvas.height = ${Number(vp.height || 720)};`);
+    lines.push(``);
+
+    if (is2D) {
+      lines.push(`const renderCanvas = document.createElement("canvas");`);
+      lines.push(`renderCanvas.width = canvas.width;`);
+      lines.push(`renderCanvas.height = canvas.height;`);
+      lines.push(`const renderCtx = GameLib2D.GameLib.getContext(renderCanvas);`);
+      lines.push(`const viewportCtx = GameLib2D.GameLib.getContext(canvas);`);
+      lines.push(`const game = new GameLib2D.GameLib(renderCanvas, renderCtx, canvas, viewportCtx, {`);
+      lines.push(`  canvas,`);
+      lines.push(`  width: canvas.width,`);
+      lines.push(`  height: canvas.height`);
+      lines.push(`});`);
+      lines.push(`const gl = null;`);
+    } else {
+      lines.push(`let gl = GameLib3D.GameLib.getContext(canvas, true);`);
+      lines.push(`let webGL2 = true;`);
+      lines.push(`if (!gl) {`);
+      lines.push(`  gl = GameLib3D.GameLib.getContext(canvas, false);`);
+      lines.push(`  webGL2 = false;`);
+      lines.push(`}`);
+      lines.push(`const game = new GameLib3D.GameLib(canvas, gl, {`);
+      lines.push(`  canvas,`);
+      lines.push(`  width: canvas.width,`);
+      lines.push(`  height: canvas.height,`);
+      lines.push(`  webGL2`);
+      lines.push(`});`);
+    }
+
+    lines.push(`globalThis.game = game;`);
+    lines.push(`game.setScene?.("init");`);
+    lines.push(``);
+
+    // Clear color
+    const bgHex = vp.backgroundColor || (is2D ? "#f8fafc" : "#0f172a");
+    if (is2D) {
+      lines.push(`game.setClearColor?.(${JSON.stringify(bgHex)});`);
+    } else {
+      const bgRgba = hexToRgba(bgHex);
+      lines.push(`if (typeof game.setClearColor === "function") {`);
+      lines.push(`  if (game.setClearColor.length >= 3) game.setClearColor(${bgRgba.join(", ")});`);
+      lines.push(`  else game.setClearColor(${JSON.stringify(bgRgba)});`);
+      lines.push(`}`);
+    }
+    lines.push(``);
+
+    // Explicit runtime helper bindings (transparent, no hidden magic)
+    lines.push(`// --- Runtime Helpers & Event Hooks ---`);
+    lines.push(`const sceneObjects = new Map();`);
+    lines.push(`const sceneObjectsByName = new Map();`);
+    lines.push(`const startHandlers = [];`);
+    lines.push(`const tickHandlers = [];`);
+    lines.push(`const keysDown = new Set();`);
+    lines.push(`window.addEventListener("keydown", (e) => keysDown.add(e.code));`);
+    lines.push(`window.addEventListener("keyup", (e) => keysDown.delete(e.code));`);
+    lines.push(`game.vars = game.vars || {};`);
+    lines.push(`game.onStart = (fn) => { if (typeof fn === "function") startHandlers.push(fn); };`);
+    lines.push(`game.onTick = (fn) => { if (typeof fn === "function") tickHandlers.push(fn); };`);
+    lines.push(`if (typeof game.onUpdate !== "function") game.onUpdate = game.onTick;`);
+    lines.push(`if (typeof game.update === "function") {`);
+    lines.push(`  const _origUpdate = game.update.bind(game);`);
+    lines.push(`  game.update = (dt, ...rest) => {`);
+    lines.push(`    for (const fn of tickHandlers) fn(dt ?? 0.016, performance.now() / 1000, game);`);
+    lines.push(`    return _origUpdate(dt, ...rest);`);
+    lines.push(`  };`);
+    lines.push(`}`);
+    lines.push(`game.onKeyDown = (code, fn) => {`);
+    lines.push(`  if (typeof fn !== "function") return;`);
+    lines.push(`  window.addEventListener("keydown", (e) => { if (!code || e.code === code || e.key === code) fn(e); });`);
+    lines.push(`};`);
+    lines.push(`game.isKeyDown = (code) => Boolean(game.inputManager?.isKeyDown?.(code) || keysDown.has(code));`);
+    lines.push(`game.getObject = (idOrName) => sceneObjects.get(idOrName) || sceneObjectsByName.get(idOrName) || null;`);
+    lines.push(`game.move = (t, dx = 0, dy = 0, dz = 0) => {`);
+    lines.push(`  if (t?.transform?.position) {`);
+    lines.push(`    t.transform.position.x += Number(dx) || 0;`);
+    lines.push(`    t.transform.position.y += Number(dy) || 0;`);
+    lines.push(`    if ("z" in t.transform.position) t.transform.position.z += Number(dz) || 0;`);
+    lines.push(`  }`);
+    lines.push(`};`);
+    lines.push(`game.setPosition = (t, x = 0, y = 0, z = 0) => {`);
+    lines.push(`  if (t?.transform?.position) {`);
+    lines.push(`    t.transform.position.x = Number(x) || 0;`);
+    lines.push(`    t.transform.position.y = Number(y) || 0;`);
+    lines.push(`    if ("z" in t.transform.position) t.transform.position.z = Number(z) || 0;`);
+    lines.push(`  }`);
+    lines.push(`};`);
+    lines.push(`game.rotate = (t, rx = 0, ry = 0, rz = 0) => {`);
+    lines.push(`  const rad = Math.PI / 180;`);
+    lines.push(`  if (typeof t?.transform?.rotation === "number") {`);
+    lines.push(`    t.transform.rotation += (Number(rz || ry || rx) || 0) * rad;`);
+    lines.push(`  } else if (t?.transform?.rotation) {`);
+    lines.push(`    t.transform.rotation.x += (Number(rx) || 0) * rad;`);
+    lines.push(`    t.transform.rotation.y += (Number(ry) || 0) * rad;`);
+    lines.push(`    t.transform.rotation.z += (Number(rz) || 0) * rad;`);
+    lines.push(`  }`);
+    lines.push(`};`);
+    lines.push(`game.setVelocity = (t, vx = 0, vy = 0, vz = 0) => {`);
+    lines.push(`  if (t?.rigidBody?.velocity) {`);
+    lines.push(`    t.rigidBody.velocity.x = Number(vx) || 0;`);
+    lines.push(`    t.rigidBody.velocity.y = Number(vy) || 0;`);
+    lines.push(`    if ("z" in t.rigidBody.velocity) t.rigidBody.velocity.z = Number(vz) || 0;`);
+    lines.push(`  }`);
+    lines.push(`};`);
+    lines.push(`game.loadScene = (sceneId) => game.setScene?.(sceneId);`);
+    lines.push(``);
+
+    // Project Resources
+    lines.push(`// --- Project Resources ---`);
+    lines.push(`const PROJECT_RESOURCES = ${JSON.stringify(
+      {
+        materials: project.materials || [],
+        shaders: project.shaders || [],
+        terrains: project.terrains || [],
+        models: project.models || []
+      },
+      null,
+      2
+    )};`);
+    lines.push(``);
+
+    // Camera (3D)
+    if (!is2D) {
+      const cfg3D = project.config.engine?.mode3d || {};
+      const camPos = cfg3D.cameraPosition || { x: 0, y: 4, z: 10 };
+      const camTarget = cfg3D.cameraTarget || { x: 0, y: 0, z: 0 };
+      const dx = camTarget.x - camPos.x;
+      const dy = camTarget.y - camPos.y;
+      const dz = camTarget.z - camPos.z;
+      const dist = Math.max(0.001, Math.hypot(dx, dy, dz));
+      const yaw = Math.atan2(dx, -dz);
+      const pitch = Math.asin(Math.max(-0.99, Math.min(0.99, dy / dist)));
+
+      lines.push(`// --- Camera Setup ---`);
+      lines.push(`const mainCamera = new GameLib3D.Camera(game, ${Number(cfg3D.fov ?? 60)}, ${Number(cfg3D.near ?? 0.1)}, ${Number(cfg3D.far ?? 1000)});`);
+      lines.push(`mainCamera.transform.position.x = ${Number(camPos.x || 0)};`);
+      lines.push(`mainCamera.transform.position.y = ${Number(camPos.y || 4)};`);
+      lines.push(`mainCamera.transform.position.z = ${Number(camPos.z || 10)};`);
+      lines.push(`mainCamera.transform.rotation.x = ${pitch.toFixed(6)};`);
+      lines.push(`mainCamera.transform.rotation.y = ${yaw.toFixed(6)};`);
+      lines.push(`game.setCamera?.(mainCamera);`);
+      lines.push(``);
+    }
+
+    // Scene Objects
+    lines.push(`// --- Scene Objects (${scene?.name || "Main Scene"}) ---`);
+    let hasLight = false;
+    (scene?.objects || []).forEach((obj, idx) => {
+      if (obj.visible === false) return;
+      const varName = `${sanitizeIdent(obj.name, "obj")}_${idx}`;
+
+      if (is2D && obj.type === "sprite2d") {
         const w = (obj.appearance?.width || 64) * (obj.transform?.scale?.x ?? 1);
         const h = (obj.appearance?.height || 64) * (obj.transform?.scale?.y ?? 1);
         const x = obj.transform?.position?.x || 0;
         const y = obj.transform?.position?.y || 0;
-
-        const sprite = new GL2D.Sprite(
-          new GL2D.Coord(x, y),
-          new GL2D.Size(w, h),
-          "init"
-        );
-        sprite.fillColor = obj.appearance?.color || "#2563eb";
-        if (sprite) {
-          hydratedById.set(obj.id, sprite);
-          hydratedByName.set(obj.name, sprite);
-        }
-      } catch {
-        // Ignore if user scripts spawn 2D sprites procedurally
-      }
-    }
-  }
-
-  _createFallbackRuntime(canvas, runtimeScene) {
-    const fallback = {
-      canvas,
-      scene: runtimeScene,
-      objects: runtimeScene.objects,
-      input: this._inputState,
-      dt: 0,
-      time: 0,
-      stopLoading: () => {},
-      startLoading: () => {},
-      onUpdate: (fn) => {
-        if (typeof fn === "function") this._tickHandlers.push(fn);
-      },
-      onTick: (fn) => {
-        if (typeof fn === "function") this._tickHandlers.push(fn);
-      },
-      getObject: (idOrName) =>
-        runtimeScene.objects.find((o) => o.id === idOrName || o.name === idOrName) || null,
-      log: (msg) => this.onLog?.(String(msg), "info")
-    };
-    return fallback;
-  }
-
-  _runTickHandlers(dt) {
-    for (const fn of this._tickHandlers) {
-      fn(dt, this._elapsedTime, this.gameInstance);
-    }
-    for (const script of this._compiledScripts) {
-      if (script.tickFn) {
-        script.tickFn(dt, this._elapsedTime, this.gameInstance);
-      }
-    }
-  }
-
-  _startLoop() {
-    this._lastTime = performance.now();
-    // Check if native engine runs its own RAF loop via start()/run()
-    const engineSelfDriven = this._nativeEngine;
-
-    const step = (now) => {
-      if (!this.isPlaying || this.isPaused) return;
-      const dt = Math.min(0.05, Math.max(0.001, (now - this._lastTime) / 1000));
-      this._lastTime = now;
-      this._elapsedTime += dt;
-
-      try {
-        if (this.gameInstance && !engineSelfDriven) {
-          if (typeof this.gameInstance.update === "function") {
-            this.gameInstance.update(dt);
-          } else {
-            this._runTickHandlers(dt);
-          }
-          this.gameInstance.render?.();
-        } else if (this.usingFallbackRenderer && this._runtimeScene) {
-          this._stepFallbackPhysics(dt);
-          this._runTickHandlers(dt);
-          if (this.runtimeCanvas && this._runtimeCtx) {
-            this._renderSceneToCanvas(
-              this._runtimeCtx,
-              this.runtimeCanvas.width,
-              this.runtimeCanvas.height,
-              this._runtimeScene,
-              false
-            );
-          }
-        }
-      } catch (err) {
-        this.onLog?.(`Tick runtime error: ${err.message}`, "error");
-        this.pause();
+        lines.push(`const ${varName} = new GameLib2D.Sprite(new GameLib2D.Coord(${x}, ${y}), new GameLib2D.Size(${w}, ${h}), "init");`);
+        lines.push(`${varName}.fillColor = ${JSON.stringify(obj.appearance?.color || "#2563eb")};`);
+        lines.push(`sceneObjects.set(${JSON.stringify(obj.id)}, ${varName});`);
+        lines.push(`sceneObjectsByName.set(${JSON.stringify(obj.name)}, ${varName});`);
+        lines.push(``);
         return;
       }
 
-      this._inputState.keysPressed.clear();
-      if (!engineSelfDriven || this.usingFallbackRenderer) {
-        this._rafId = requestAnimationFrame(step);
+      if (!is2D && obj.type === "light") {
+        hasLight = true;
+        const lt = obj.light || {};
+        const rgba = hexToRgba(lt.color || "#ffffff");
+        const pos = obj.transform?.position || { x: 0, y: 5, z: 0 };
+        const intensity = Number(lt.intensity ?? 1);
+        const range = Number(lt.range ?? 18);
+        const ctor =
+          lt.lightType === "ambient"
+            ? "AmbientLight"
+            : lt.lightType === "directional"
+              ? "DirectionalLight"
+              : "PointLight";
+        const extra =
+          lt.lightType === "directional" ? `, direction: { x: -0.5, y: -1, z: -0.3 }` : "";
+
+        lines.push(`const ${varName} = new GameLib3D.Lighting.${ctor}(`);
+        lines.push(`  game,`);
+        lines.push(`  "init",`);
+        lines.push(`  new GameLib3D.Position(${pos.x ?? 0}, ${pos.y ?? 3}, ${pos.z ?? 0}),`);
+        lines.push(`  { color: ${JSON.stringify(rgba)}, intensity: ${intensity}, range: ${range}${extra} }`);
+        lines.push(`);`);
+        lines.push(`game.addObject?.(${varName});`);
+        lines.push(`sceneObjects.set(${JSON.stringify(obj.id)}, ${varName});`);
+        lines.push(`sceneObjectsByName.set(${JSON.stringify(obj.name)}, ${varName});`);
+        lines.push(``);
+        return;
       }
-    };
 
-    cancelAnimationFrame(this._rafId);
-    if (!engineSelfDriven || this.usingFallbackRenderer) {
-      this._rafId = requestAnimationFrame(step);
-    }
-  }
+      if (!is2D && obj.type === "mesh3d") {
+        const prim = resolvePrimitive(obj);
+        const geomExpr =
+          prim === "sphere"
+            ? "new GameLib3D.Geometry.Sphere(0.5, 24, 24)"
+            : prim === "cone"
+              ? "new GameLib3D.Geometry.Cone(0.5, 1, 24)"
+              : prim === "pyramid"
+                ? "new GameLib3D.Geometry.Pyramid(1, 1, 1, 4)"
+                : prim === "cylinder"
+                  ? "new GameLib3D.Geometry.Cylinder(0.5, 1, 24)"
+                  : prim === "torus"
+                    ? "new GameLib3D.Geometry.Torus(0.4, 0.15, 16, 24)"
+                    : prim === "capsule"
+                      ? "new GameLib3D.Geometry.Capsule(0.35, 1, 16)"
+                      : prim === "plane"
+                        ? "new (GameLib3D.Geometry.Plane || GameLib3D.Geometry.Quad || GameLib3D.Geometry.Box)(1, 1, 0.02)"
+                        : "new GameLib3D.Geometry.Box(1, 1, 1)";
 
-  _stepFallbackPhysics(dt) {
-    if (!this.project?.config?.physics?.enabled || !this._runtimeScene) return;
-    const is2D = this.project.engineType === "2d";
-    const physCfg = this.project.config.physics;
-    const grav = physCfg.gravity || { x: 0, y: is2D ? 9.81 : -9.81, z: 0 };
+        const linkedMat = project.materials?.find((m) => m.id === obj.appearance?.materialId);
+        const rgba = hexToRgba(linkedMat?.color || obj.appearance?.color || "#2563eb");
+        const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
+        const rot = obj.transform?.rotation || { x: 0, y: 0, z: 0 };
+        const scl = obj.transform?.scale || { x: 1, y: 1, z: 1 };
+        const deg2rad = Math.PI / 180;
 
-    for (const obj of this._runtimeScene.objects || []) {
-      const p = obj.physics;
-      if (!p?.enabled || p.bodyType !== "dynamic") continue;
-      if (!obj._vel) obj._vel = { x: 0, y: 0, z: 0 };
+        lines.push(`const ${varName}_geom = ${geomExpr};`);
+        lines.push(`const ${varName}_mat = new GameLib3D.Material(game).setColor(${JSON.stringify(rgba)});`);
+        lines.push(`const ${varName} = new GameLib3D.Mesh(game, "init", ${varName}_geom, ${varName}_mat);`);
+        lines.push(`Object.assign(${varName}.transform.position, ${JSON.stringify(pos)});`);
+        lines.push(
+          `Object.assign(${varName}.transform.rotation, ${JSON.stringify({
+            x: (rot.x || 0) * deg2rad,
+            y: (rot.y || 0) * deg2rad,
+            z: (rot.z || 0) * deg2rad
+          })});`
+        );
+        lines.push(`Object.assign(${varName}.transform.scale, ${JSON.stringify(scl)});`);
 
-      const gScale = Number(p.gravityScale ?? 1);
-      const damp = Math.max(0, 1 - Number(p.linearDamping ?? 0.05) * dt);
-      const rest = Math.min(1, Math.max(0, Number(p.restitution ?? 0.2)));
-
-      obj._vel.x = (obj._vel.x + (grav.x || 0) * gScale * dt * (is2D ? 30 : 1)) * damp;
-      obj._vel.y = (obj._vel.y + (grav.y || 0) * gScale * dt * (is2D ? 30 : 1)) * damp;
-      obj.transform.position.x += obj._vel.x * dt;
-      obj.transform.position.y += obj._vel.y * dt;
-
-      if (!is2D) {
-        obj._vel.z = (obj._vel.z + (grav.z || 0) * gScale * dt) * damp;
-        obj.transform.position.z += obj._vel.z * dt;
-
-        if (!p.isTrigger && obj.transform.position.y < 0.5 && obj._vel.y < 0) {
-          obj.transform.position.y = 0.5;
-          obj._vel.y = -obj._vel.y * rest;
-          const fric = Math.max(0, 1 - Number(p.friction ?? 0.5) * 0.2);
-          obj._vel.x *= fric;
-          obj._vel.z *= fric;
+        if (phys.enabled !== false && obj.physics?.enabled && GL3DHasPhysics(project)) {
+          lines.push(`const ${varName}_rb = new GameLib3D.Physics.RigidBody(${varName}, {`);
+          lines.push(`  shape: ${JSON.stringify(prim === "sphere" ? "sphere" : "box")},`);
+          lines.push(`  mass: ${Number(obj.physics.mass ?? 1)},`);
+          lines.push(`  isStatic: ${obj.physics.bodyType === "static"},`);
+          lines.push(`  restitution: ${Number(obj.physics.restitution ?? 0.3)},`);
+          lines.push(`  friction: ${Number(obj.physics.friction ?? 0.5)}`);
+          lines.push(`});`);
+          lines.push(`${varName}.rigidBody = ${varName}_rb;`);
+          lines.push(`game.physics?.addBody?.(${varName}_rb);`);
         }
+
+        lines.push(`game.addObject?.(${varName});`);
+        lines.push(`sceneObjects.set(${JSON.stringify(obj.id)}, ${varName});`);
+        lines.push(`sceneObjectsByName.set(${JSON.stringify(obj.name)}, ${varName});`);
+        lines.push(``);
+      }
+    });
+
+    if (!is2D && !hasLight) {
+      lines.push(`// Default Scene Lighting`);
+      lines.push(`game.addObject?.(new GameLib3D.Lighting.AmbientLight(game, "init", new GameLib3D.Position(0, 0, 0), { color: [1, 1, 1, 1], intensity: 0.45 }));`);
+      lines.push(`game.addObject?.(new GameLib3D.Lighting.DirectionalLight(game, "init", new GameLib3D.Position(6, 12, 8), { color: [1, 1, 1, 1], intensity: 0.9, direction: { x: -0.5, y: -1, z: -0.4 } }));`);
+      lines.push(``);
+    }
+
+    // Compiled Logic Block Graphs
+    lines.push(`// --- Compiled Logic Block Graphs ---`);
+    for (const ws of project.codeBlocks || []) {
+      const graph = migrateGraphLinks(ws.state?.graph || { nodes: ws.blocks || [], links: [] });
+      try {
+        const res = GraphCompiler.compileJS(graph, defMap, { instrumentTelemetry: true });
+        const bodyCode = res.code && res.code.trim() ? res.code : "";
+        if (!bodyCode) continue;
+
+        lines.push(`await (async () => {`);
+        lines.push(`  // Block Graph: ${ws.name}`);
+        lines.push(`  const self = ${ws.targetObjectId ? `sceneObjects.get(${JSON.stringify(ws.targetObjectId)}) || null` : "null"};`);
+        lines.push(`  const __telemetry = (nodeId, pinId, val) => window.__glbTelemetry?.(${JSON.stringify(ws.id)}, nodeId, pinId, val);`);
+        lines.push(
+          bodyCode
+            .split("\n")
+            .map((l) => `  ${l}`)
+            .join("\n")
+        );
+        lines.push(`})();`);
+        lines.push(``);
+      } catch (err) {
+        this.onLog?.(`Compile error in "${ws.name}": ${err.message}`, "error");
       }
     }
-  }
 
-  _hexToRgba(hex) {
-    if (Array.isArray(hex)) return hex;
-    const clean = String(hex || "#ffffff").replace("#", "");
-    const full =
-      clean.length === 3
-        ? clean
-            .split("")
-            .map((c) => c + c)
-            .join("")
-        : clean.padEnd(6, "0");
-    const num = parseInt(full.slice(0, 6), 16);
-    if (Number.isNaN(num)) return [1, 1, 1, 1];
-    return [((num >> 16) & 255) / 255, ((num >> 8) & 255) / 255, (num & 255) / 255, 1];
+    // Text Scripts
+    lines.push(`// --- User Scripts ---`);
+    for (const sc of project.scripts || []) {
+      if (!sc.source || !sc.source.trim()) continue;
+      lines.push(`await (async () => {`);
+      lines.push(`  // Script: ${sc.name}`);
+      lines.push(`  const self = ${sc.targetObjectId ? `sceneObjects.get(${JSON.stringify(sc.targetObjectId)}) || null` : "null"};`);
+      lines.push(
+        sc.source
+          .split("\n")
+          .map((l) => `  ${l}`)
+          .join("\n")
+      );
+      lines.push(`  if (typeof onTick === "function") game.onTick(onTick);`);
+      lines.push(`  else if (typeof onUpdate === "function") game.onTick(onUpdate);`);
+      lines.push(`})();`);
+      lines.push(``);
+    }
+
+    lines.push(`// --- Start Engine & Fire onStart Hooks ---`);
+    lines.push(`game.setActive?.(true);`);
+    lines.push(`game.setRendering?.(true);`);
+    lines.push(`game.inputManager?.setActive?.(true);`);
+    lines.push(`for (const fn of startHandlers) {`);
+    lines.push(`  await fn(game);`);
+    lines.push(`}`);
+
+    const fullCode = lines.join("\n");
+    this.onCompiledCode?.(fullCode);
+    return fullCode;
   }
 
   /* =========================================================================
-   * Scene Canvas Renderer (Edit Preview + Fallback)
+   * Play / Pause / Stop via about:blank Popup Window
    * ========================================================================= */
 
-  renderEditPreview() {
-    if (!this.editCanvas || !this.editCtx || !this.project) return;
-    const scene = this.project.getActiveScene();
-    this._renderSceneToCanvas(
-      this.editCtx,
-      this.editCanvas.width,
-      this.editCanvas.height,
-      scene,
-      true
+  async play() {
+    if (!this.project) return;
+
+    if (this.isPlaying && this.isPaused && this._previewWindow && !this._previewWindow.closed) {
+      this.isPaused = false;
+      this._previewWindow.postMessage({ source: "gamelib-ide", type: "resume" }, "*");
+      return;
+    }
+
+    this._closePopupWindow();
+
+    const compiledCode = this.compileProjectCode();
+    const vp = this.project.config.viewport || {};
+    const winW = Math.min(window.screen.availWidth - 40, Number(vp.width || 1280));
+    const winH = Math.min(window.screen.availHeight - 60, Number(vp.height || 720));
+
+    // Open synchronously on user gesture so popup blockers do not block it
+    const popup = window.open(
+      "about:blank",
+      "gamelib_playtest_window",
+      `width=${winW},height=${winH},resizable=yes,scrollbars=no`
     );
-  }
 
-  _renderSceneToCanvas(ctx, width, height, scene, isEditMode) {
-    ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = this.project.config.viewport?.backgroundColor || "#f8fafc";
-    ctx.fillRect(0, 0, width, height);
-
-    const { x: camX, y: camY, zoom } = isEditMode ? this.cam2D : { x: 0, y: 0, zoom: 1 };
-    ctx.save();
-    ctx.translate(width / 2 - camX * zoom, height / 2 - camY * zoom);
-    ctx.scale(zoom, zoom);
-
-    if (isEditMode && this.showGrid) {
-      const step = 32;
-      const halfW = width / (2 * zoom) + step;
-      const halfH = height / (2 * zoom) + step;
-      const startX = Math.floor((camX - halfW) / step) * step;
-      const endX = Math.ceil((camX + halfW) / step) * step;
-      const startY = Math.floor((camY - halfH) / step) * step;
-      const endY = Math.ceil((camY + halfH) / step) * step;
-
-      ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
-      ctx.lineWidth = 1 / zoom;
-      ctx.beginPath();
-      for (let gx = startX; gx <= endX; gx += step) {
-        ctx.moveTo(gx, startY);
-        ctx.lineTo(gx, endY);
-      }
-      for (let gy = startY; gy <= endY; gy += step) {
-        ctx.moveTo(startX, gy);
-        ctx.lineTo(endX, gy);
-      }
-      ctx.stroke();
+    if (!popup) {
+      this.onLog?.("Popup window was blocked by your browser. Please allow popups for playtesting.", "error");
+      this.onStop?.();
+      return;
     }
 
-    if (isEditMode) this._screenHitBoxes = [];
-    const is2D = this.project.engineType === "2d";
-    const objects = scene?.objects || [];
+    this._previewWindow = popup;
+    this.isPlaying = true;
+    this.isPaused = false;
 
-    for (const obj of objects) {
-      if (obj.visible === false || obj.type !== "light") continue;
-      const lt = obj.light || {};
-      const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
-      const px = is2D ? pos.x || 0 : (pos.x || 0) * 44;
-      const py = is2D ? pos.y || 0 : (pos.z || 0) * 44 - (pos.y || 0) * 18;
-      const radius = (Number(lt.range) || 18) * 14;
-      const alpha = Math.min(0.45, (Number(lt.intensity) || 1) * 0.14);
+    const title = `${this.project.metadata?.name || "GameLib"} — Playtest`;
+    const safeCodeJson = JSON.stringify(compiledCode);
 
-      if (lt.lightType === "ambient") {
-        ctx.save();
-        ctx.fillStyle = lt.color || "#fffbeb";
-        ctx.globalAlpha = alpha * 0.5;
-        ctx.fillRect(camX - width / zoom, camY - height / zoom, (width * 2) / zoom, (height * 2) / zoom);
-        ctx.restore();
-      } else {
-        const grad = ctx.createRadialGradient(px, py, 2, px, py, radius);
-        grad.addColorStop(0, lt.color || "#fffbeb");
-        grad.addColorStop(1, "rgba(255, 251, 235, 0)");
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(px, py, radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
+    popup.document.open();
+    popup.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>${title.replace(/</g, "&lt;")}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #090d16;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
+    #game-canvas {
+      display: block;
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #000000;
+      outline: none;
+    }
+  </style>
+  <script src="${GAMELIB_CDN_URL}"><\/script>
+</head>
+<body>
+  <canvas id="game-canvas" tabindex="0"></canvas>
+  <script>
+    (function () {
+      const sendToIde = (payload) => {
+        try {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage({ source: "gamelib-preview", ...payload }, "*");
+          }
+        } catch (_) {}
+      };
 
-    for (const obj of objects) {
-      if (obj.visible === false) continue;
-      const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
-      const scl = obj.transform?.scale || { x: 1, y: 1, z: 1 };
-      const px = is2D ? pos.x || 0 : (pos.x || 0) * 44;
-      const py = is2D ? pos.y || 0 : (pos.z || 0) * 44 - (pos.y || 0) * 18;
-      const isSelected = isEditMode && obj.id === this.selectedObjectId;
+      const formatArg = (arg) => {
+        if (arg instanceof Error) return arg.stack || arg.message;
+        if (typeof arg === "object" && arg !== null) {
+          try { return JSON.stringify(arg); } catch (_) { return String(arg); }
+        }
+        return String(arg);
+      };
 
-      if (obj.type === "light") {
-        if (isEditMode) {
-          this._drawLightGizmo(ctx, obj, px, py, isSelected, zoom);
-          const sx = width / 2 + (px - camX) * zoom;
-          const sy = height / 2 + (py - camY) * zoom;
-          this._screenHitBoxes.push({
-            id: obj.id,
-            minX: sx - 16 * zoom,
-            maxX: sx + 16 * zoom,
-            minY: sy - 16 * zoom,
-            maxY: sy + 16 * zoom
+      for (const level of ["log", "info", "warn", "error"]) {
+        const orig = console[level].bind(console);
+        console[level] = (...args) => {
+          orig(...args);
+          sendToIde({
+            type: "console",
+            level: level === "log" ? "info" : level,
+            message: args.map(formatArg).join(" ")
+          });
+        };
+      }
+
+      window.addEventListener("error", (e) => {
+        sendToIde({
+          type: "console",
+          level: "error",
+          message: e.message || "Uncaught runtime error"
+        });
+      });
+
+      window.addEventListener("unhandledrejection", (e) => {
+        const reason = e.reason instanceof Error ? e.reason.message : String(e.reason);
+        sendToIde({
+          type: "console",
+          level: "error",
+          message: "Unhandled promise rejection: " + reason
+        });
+      });
+
+      const telemetrySent = new Map();
+      window.__glbTelemetry = (workspaceId, nodeId, pinId, value) => {
+        const key = workspaceId + ":" + nodeId + ":" + pinId;
+        const now = performance.now();
+        if (now - (telemetrySent.get(key) || 0) < 50) return;
+        telemetrySent.set(key, now);
+        sendToIde({ type: "telemetry", workspaceId, nodeId, pinId, value });
+      };
+
+      window.addEventListener("message", (e) => {
+        const msg = e.data;
+        if (!msg || msg.source !== "gamelib-ide") return;
+        const g = globalThis.game;
+        if (!g) return;
+        if (msg.type === "pause") {
+          g.pause?.();
+          g.setActive?.(false);
+          g.setRendering?.(false);
+          g.inputManager?.setActive?.(false);
+        } else if (msg.type === "resume") {
+          g.resume?.();
+          g.setActive?.(true);
+          g.setRendering?.(true);
+          g.inputManager?.setActive?.(true);
+        }
+      });
+
+      const notifyClosed = () => sendToIde({ type: "closed" });
+      window.addEventListener("pagehide", notifyClosed);
+      window.addEventListener("beforeunload", notifyClosed);
+
+      const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+      const compiledSource = ${safeCodeJson};
+
+      window.addEventListener("load", async () => {
+        const canvas = document.getElementById("game-canvas");
+        canvas?.focus();
+        try {
+          const run = new AsyncFunction(compiledSource);
+          await run();
+        } catch (err) {
+          sendToIde({
+            type: "console",
+            level: "error",
+            message: "Runtime error: " + (err?.message || String(err))
           });
         }
-        continue;
+      });
+    })();
+  <\/script>
+</body>
+</html>`);
+    popup.document.close();
+    popup.focus();
+
+    this._startPopupWatcher();
+  }
+
+  pause() {
+    if (!this.isPlaying || !this._previewWindow || this._previewWindow.closed) return;
+    this.isPaused = true;
+    this._previewWindow.postMessage({ source: "gamelib-ide", type: "pause" }, "*");
+  }
+
+  stop() {
+    this._closePopupWindow();
+    this.isPlaying = false;
+    this.isPaused = false;
+  }
+
+  _closePopupWindow() {
+    clearInterval(this._popupPollTimer);
+    this._popupPollTimer = null;
+
+    if (this._previewWindow) {
+      try {
+        if (!this._previewWindow.closed) {
+          this._previewWindow.close();
+        }
+      } catch {
+        // Ignore cross-origin close errors
+      }
+      this._previewWindow = null;
+    }
+  }
+
+  _startPopupWatcher() {
+    clearInterval(this._popupPollTimer);
+    this._popupPollTimer = setInterval(() => {
+      const win = this._previewWindow;
+      if (!win) {
+        this._handlePopupExited();
+        return;
       }
 
-      const w = is2D ? (obj.appearance?.width || 64) * (scl.x ?? 1) : (scl.x || 1) * 44;
-      const h = is2D
-        ? (obj.appearance?.height || 64) * (scl.y ?? 1)
-        : (obj.primitive === "plane" ? scl.y || 1 : scl.z || scl.y || 1) * 44;
-      const color = obj.appearance?.color || "#2563eb";
-      const shape = is2D ? "box" : resolvePrimitive(obj);
-
-      this._drawPreviewShape(ctx, shape, px, py, w, h, color, isSelected, zoom);
-
-      if (isEditMode) {
-        const sx = width / 2 + (px - camX) * zoom;
-        const sy = height / 2 + (py - camY) * zoom;
-        this._screenHitBoxes.push({
-          id: obj.id,
-          minX: sx - (w * zoom) / 2,
-          maxX: sx + (w * zoom) / 2,
-          minY: sy - (h * zoom) / 2,
-          maxY: sy + (h * zoom) / 2
-        });
+      if (win.closed) {
+        this._handlePopupExited();
+        return;
       }
-    }
 
-    ctx.restore();
+      // Detect if the user navigated the popup away from about:blank
+      try {
+        if (win.location.href !== "about:blank") {
+          this._handlePopupExited();
+        }
+      } catch {
+        // Accessing win.location.href throws SecurityError if navigated cross-origin
+        this._handlePopupExited();
+      }
+    }, 250);
   }
 
-  _drawLightGizmo(ctx, obj, px, py, isSelected, zoom) {
-    const lt = obj.light || {};
-    const color = lt.color || "#f59e0b";
-    ctx.save();
-
-    if (isSelected && (lt.lightType === "point" || lt.lightType === "spot")) {
-      const rangeR = (Number(lt.range) || 18) * 14;
-      ctx.strokeStyle = "rgba(245, 158, 11, 0.45)";
-      ctx.setLineDash([4 / zoom, 4 / zoom]);
-      ctx.lineWidth = 1.2 / zoom;
-      ctx.beginPath();
-      ctx.arc(px, py, rangeR, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    ctx.fillStyle = color;
-    ctx.strokeStyle = isSelected ? "#f59e0b" : "#0f172a";
-    ctx.lineWidth = (isSelected ? 2.2 : 1.3) / zoom;
-    ctx.beginPath();
-    ctx.arc(px, py, 8 / zoom, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    for (let i = 0; i < 8; i++) {
-      const ang = (i * Math.PI) / 4;
-      ctx.beginPath();
-      ctx.moveTo(px + Math.cos(ang) * (11 / zoom), py + Math.sin(ang) * (11 / zoom));
-      ctx.lineTo(px + Math.cos(ang) * (15 / zoom), py + Math.sin(ang) * (15 / zoom));
-      ctx.stroke();
-    }
-
-    ctx.restore();
+  _handlePopupExited() {
+    if (!this.isPlaying && !this._previewWindow) return;
+    this._closePopupWindow();
+    this.isPlaying = false;
+    this.isPaused = false;
+    this.onStop?.();
   }
 
-  _drawPreviewShape(ctx, shape, px, py, w, h, color, isSelected, zoom) {
-    ctx.save();
-    ctx.fillStyle = color;
-    ctx.strokeStyle = isSelected ? "#f59e0b" : "rgba(15, 23, 42, 0.25)";
-    ctx.lineWidth = (isSelected ? 2.5 : 1) / zoom;
+  _onPopupMessage(event) {
+    const data = event.data;
+    if (!data || data.source !== "gamelib-preview") return;
 
-    if (shape === "sphere") {
-      const rx = Math.abs(w) / 2;
-      const ry = Math.abs(h) / 2;
-      ctx.beginPath();
-      ctx.ellipse(px, py, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
-      ctx.lineWidth = 1 / zoom;
-      ctx.beginPath();
-      ctx.ellipse(px, py, rx, ry * 0.35, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (shape === "cylinder") {
-      const rx = Math.abs(w) / 2;
-      const capRy = Math.min(Math.abs(h) * 0.22, rx * 0.45);
-      const bodyH = Math.max(4, Math.abs(h) - capRy * 2);
-      const topY = py - bodyH / 2;
-      const botY = py + bodyH / 2;
-      ctx.beginPath();
-      ctx.ellipse(px, botY, rx, capRy, 0, 0, Math.PI);
-      ctx.lineTo(px - rx, topY);
-      ctx.ellipse(px, topY, rx, capRy, 0, Math.PI, 0, true);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(px, topY, rx, capRy, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (shape === "cone") {
-      const rx = Math.abs(w) / 2;
-      const baseRy = Math.min(Math.abs(h) * 0.2, rx * 0.42);
-      const topY = py - Math.abs(h) / 2;
-      const botY = py + Math.abs(h) / 2 - baseRy;
-      ctx.beginPath();
-      ctx.moveTo(px, topY);
-      ctx.lineTo(px + rx, botY);
-      ctx.ellipse(px, botY, rx, baseRy, 0, 0, Math.PI);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    } else if (shape === "torus") {
-      const outerRx = Math.abs(w) / 2;
-      const outerRy = Math.abs(h) * 0.36;
-      const innerRx = outerRx * 0.44;
-      const innerRy = outerRy * 0.44;
-      ctx.beginPath();
-      ctx.ellipse(px, py, outerRx, outerRy, 0, 0, Math.PI * 2);
-      ctx.ellipse(px, py, innerRx, innerRy, 0, Math.PI * 2, 0, true);
-      ctx.fill();
-      ctx.stroke();
-    } else if (shape === "capsule") {
-      const r = Math.min(Math.abs(w), Math.abs(h)) * 0.35;
-      ctx.beginPath();
-      ctx.roundRect(px - Math.abs(w) / 2, py - Math.abs(h) / 2, Math.abs(w), Math.abs(h), r);
-      ctx.fill();
-      ctx.stroke();
-    } else if (shape === "plane") {
-      ctx.globalAlpha = 0.72;
-      ctx.fillRect(px - w / 2, py - h / 2, w, h);
-      ctx.globalAlpha = 1;
-      ctx.strokeRect(px - w / 2, py - h / 2, w, h);
-    } else {
-      ctx.fillRect(px - w / 2, py - h / 2, w, h);
-      ctx.strokeRect(px - w / 2, py - h / 2, w, h);
+    if (data.type === "console") {
+      this.onLog?.(data.message, data.level || "info");
+    } else if (data.type === "telemetry") {
+      this.onTelemetry?.(data.workspaceId, data.nodeId, data.pinId, data.value);
+    } else if (data.type === "closed") {
+      // Defer 1 tick to distinguish initial document.write unload from actual close/navigation
+      setTimeout(() => {
+        const win = this._previewWindow;
+        if (!win || win.closed) {
+          this._handlePopupExited();
+          return;
+        }
+        try {
+          if (win.location.href !== "about:blank") {
+            this._handlePopupExited();
+          }
+        } catch {
+          this._handlePopupExited();
+        }
+      }, 60);
     }
-
-    ctx.restore();
   }
 
-  _resetCamera() {
-    this.cam2D = { x: 0, y: 0, zoom: 1 };
-  }
+  /* =========================================================================
+   * Editor Viewport Input & Camera Controls
+   * ========================================================================= */
 
   _bindEvents() {
     window.addEventListener("resize", this._boundResize);
     window.addEventListener("mousemove", this._boundWindowMouseMove);
     window.addEventListener("mouseup", this._boundWindowMouseUp);
-    window.addEventListener("keydown", this._boundKeyDown);
-    window.addEventListener("keyup", this._boundKeyUp);
+    window.addEventListener("keydown", this._boundEditorKeyDown);
+    window.addEventListener("keyup", this._boundEditorKeyUp);
+    window.addEventListener("message", this._boundPopupMessage);
+    window.addEventListener("beforeunload", this._boundBeforeUnload);
 
     this.dom.btnGrid.addEventListener("click", () => {
       this.showGrid = !this.showGrid;
       this.dom.btnGrid.classList.toggle("active", this.showGrid);
-      this.renderEditPreview();
+      this._renderEditorOverlay();
     });
 
     this.dom.btnResetCam.addEventListener("click", () => {
@@ -1449,37 +1554,109 @@ class Viewport {
       this.renderEditPreview();
     });
 
-    this.editCanvas.addEventListener("mousedown", (e) => {
+    this.engineCanvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    this.engineCanvas.addEventListener("mousedown", (e) => {
+      const rect = this.engineCanvas.getBoundingClientRect();
+      const px = e.clientX - rect.left;
+      const py = e.clientY - rect.top;
+
+      let hitId = null;
+      for (let i = this._screenHitBoxes.length - 1; i >= 0; i--) {
+        const b = this._screenHitBoxes[i];
+        if (px >= b.minX && px <= b.maxX && py >= b.minY && py <= b.maxY) {
+          hitId = b.id;
+          break;
+        }
+      }
+
       this.pointerState = {
         button: e.button,
+        shiftKey: e.shiftKey,
+        altKey: e.altKey,
         startX: e.clientX,
         startY: e.clientY,
         lastX: e.clientX,
         lastY: e.clientY,
-        moved: false
+        moved: false,
+        hitId,
+        dragging2DObject: this.project?.engineType === "2d" && e.button === 0 && !e.altKey && Boolean(hitId)
       };
+
+      if (this.pointerState.dragging2DObject && hitId !== this.selectedObjectId) {
+        this.selectedObjectId = hitId;
+        this.onSelectObject?.(hitId);
+        this._renderEditorOverlay();
+      }
+
+      if (e.button === 2 && this.project?.engineType === "3d") {
+        this._start3DFlyLoop();
+      }
     });
 
-    this.editCanvas.addEventListener(
+    this.engineCanvas.addEventListener(
       "wheel",
       (e) => {
         e.preventDefault();
-        const factor = e.deltaY < 0 ? 1.1 : 0.9;
-        this.cam2D.zoom = Math.min(5, Math.max(0.2, this.cam2D.zoom * factor));
+        if (this.project?.engineType === "2d") {
+          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          this.cam2D.zoom = Math.min(5, Math.max(0.2, this.cam2D.zoom * factor));
+        } else {
+          const factor = e.deltaY < 0 ? 0.9 : 1.1;
+          this.cam3D.distance = Math.min(200, Math.max(0.8, this.cam3D.distance * factor));
+          this._apply3DCamera();
+        }
         this.renderEditPreview();
       },
       { passive: false }
     );
   }
 
-  _onWindowMouseMove(e) {
-    if (this.runtimeCanvas) {
-      const rect = this.runtimeCanvas.getBoundingClientRect();
-      this._inputState.mouse.x = e.clientX - rect.left;
-      this._inputState.mouse.y = e.clientY - rect.top;
-    }
+  _start3DFlyLoop() {
+    cancelAnimationFrame(this._editorFlyRaf);
+    this._editorLastFlyTime = performance.now();
 
-    if (!this.pointerState || this.isPlaying) return;
+    const step = (now) => {
+      if (!this.pointerState || this.pointerState.button !== 2 || this.project?.engineType !== "3d") return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - this._editorLastFlyTime) / 1000));
+      this._editorLastFlyTime = now;
+
+      const cam = this.editCamera;
+      if (cam && this._editorKeysDown.size > 0) {
+        const speed = (this._editorKeysDown.has("ShiftLeft") ? 18 : 8) * dt;
+        const { yaw, pitch } = this.cam3D;
+        const cosP = Math.cos(pitch);
+        const fx = Math.sin(yaw) * cosP;
+        const fy = Math.sin(pitch);
+        const fz = -Math.cos(yaw) * cosP;
+        const rx = Math.cos(yaw);
+        const rz = Math.sin(yaw);
+
+        let dx = 0;
+        let dy = 0;
+        let dz = 0;
+        if (this._editorKeysDown.has("KeyW")) { dx += fx * speed; dy += fy * speed; dz += fz * speed; }
+        if (this._editorKeysDown.has("KeyS")) { dx -= fx * speed; dy -= fy * speed; dz -= fz * speed; }
+        if (this._editorKeysDown.has("KeyD")) { dx += rx * speed; dz += rz * speed; }
+        if (this._editorKeysDown.has("KeyA")) { dx -= rx * speed; dz -= rz * speed; }
+        if (this._editorKeysDown.has("KeyE")) { dy += speed; }
+        if (this._editorKeysDown.has("KeyQ")) { dy -= speed; }
+
+        if (dx !== 0 || dy !== 0 || dz !== 0) {
+          this.cam3D.target.x += dx;
+          this.cam3D.target.y += dy;
+          this.cam3D.target.z += dz;
+          this._apply3DCamera();
+          this.renderEditPreview();
+        }
+      }
+      this._editorFlyRaf = requestAnimationFrame(step);
+    };
+    this._editorFlyRaf = requestAnimationFrame(step);
+  }
+
+  _onWindowMouseMove(e) {
+    if (!this.pointerState) return;
     const dx = e.clientX - this.pointerState.lastX;
     const dy = e.clientY - this.pointerState.lastY;
     if (Math.hypot(e.clientX - this.pointerState.startX, e.clientY - this.pointerState.startY) > 4) {
@@ -1488,34 +1665,75 @@ class Viewport {
     this.pointerState.lastX = e.clientX;
     this.pointerState.lastY = e.clientY;
 
-    this.cam2D.x -= dx / this.cam2D.zoom;
-    this.cam2D.y -= dy / this.cam2D.zoom;
+    const is2D = this.project?.engineType === "2d";
+
+    if (is2D) {
+      if (this.pointerState.dragging2DObject && this.pointerState.hitId) {
+        const scene = this.project.getActiveScene();
+        const obj = scene?.objects.find((o) => o.id === this.pointerState.hitId);
+        if (obj?.transform?.position) {
+          obj.transform.position.x += dx / this.cam2D.zoom;
+          obj.transform.position.y += dy / this.cam2D.zoom;
+          this.renderEditPreview();
+        }
+      } else {
+        this.cam2D.x -= dx / this.cam2D.zoom;
+        this.cam2D.y -= dy / this.cam2D.zoom;
+        this.renderEditPreview();
+      }
+      return;
+    }
+
+    // 3D Camera Controls
+    const isPan =
+      this.pointerState.button === 1 ||
+      (this.pointerState.button === 0 && this.pointerState.shiftKey);
+
+    if (isPan) {
+      const panScale = this.cam3D.distance * 0.0018;
+      const { yaw, pitch } = this.cam3D;
+      const cosP = Math.cos(pitch);
+      const sinP = Math.sin(pitch);
+      const sinY = Math.sin(yaw);
+      const cosY = Math.cos(yaw);
+
+      // Right vector = [cosY, 0, sinY], Up vector = [-sinY*sinP, cosP, cosY*sinP]
+      this.cam3D.target.x += (-dx * cosY + dy * -sinY * sinP) * panScale;
+      this.cam3D.target.y += dy * cosP * panScale;
+      this.cam3D.target.z += (-dx * sinY + dy * cosY * sinP) * panScale;
+    } else {
+      // Orbit (left-drag) or look-around (right-drag)
+      this.cam3D.yaw += dx * 0.0065;
+      this.cam3D.pitch = Math.max(-1.48, Math.min(1.48, this.cam3D.pitch - dy * 0.0065));
+    }
+
+    this._apply3DCamera();
     this.renderEditPreview();
   }
 
-  _onWindowMouseUp(e) {
+  _onWindowMouseUp() {
     if (!this.pointerState) return;
-    if (!this.pointerState.moved && this.pointerState.button === 0 && !this.isPlaying && this.editCanvas) {
-      const rect = this.editCanvas.getBoundingClientRect();
-      const px = e.clientX - rect.left;
-      const py = e.clientY - rect.top;
+    cancelAnimationFrame(this._editorFlyRaf);
 
-      if (px >= 0 && px <= rect.width && py >= 0 && py <= rect.height) {
-        let hitId = null;
-        for (let i = this._screenHitBoxes.length - 1; i >= 0; i--) {
-          const box = this._screenHitBoxes[i];
-          if (px >= box.minX && px <= box.maxX && py >= box.minY && py <= box.maxY) {
-            hitId = box.id;
-            break;
-          }
-        }
-        this.selectedObjectId = hitId;
-        this.onSelectObject?.(hitId);
-        this.renderEditPreview();
+    if (this.pointerState.dragging2DObject && this.pointerState.moved) {
+      const scene = this.project?.getActiveScene();
+      const obj = scene?.objects.find((o) => o.id === this.pointerState.hitId);
+      if (obj) {
+        this.onObjectChanged?.(obj);
+        this.compileProjectCode();
       }
+    } else if (!this.pointerState.moved && this.pointerState.button === 0) {
+      this.selectedObjectId = this.pointerState.hitId;
+      this.onSelectObject?.(this.pointerState.hitId);
+      this._renderEditorOverlay();
     }
+
     this.pointerState = null;
   }
+}
+
+function GL3DHasPhysics(project) {
+  return project?.engineType === "3d";
 }
 
 Viewport.STYLES = `
@@ -1538,68 +1756,13 @@ Viewport.STYLES = `
   cursor: grabbing;
 }
 
-.glb-vp-game-stage {
+.glb-vp-overlay {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #090d16;
-}
-
-.glb-vp-runtime-canvas {
-  display: block;
-  background: #000000;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-  outline: none;
-}
-
-.glb-vp-playtest-sidebar {
-  position: absolute;
-  top: 52px;
-  right: 12px;
-  z-index: 3;
-  width: 184px;
-  padding: 10px 12px;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  border-radius: 9px;
-  background: rgba(15, 23, 42, 0.88);
-  color: #e2e8f0;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
-  font-size: 11px;
   pointer-events: none;
-}
-
-.glb-vp-playtest-heading {
-  margin-bottom: 8px;
-  color: #93c5fd;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.glb-vp-playtest-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.glb-vp-playtest-row + .glb-vp-playtest-row {
-  margin-top: 5px;
-}
-
-.glb-vp-playtest-row span {
-  color: #94a3b8;
-}
-
-.glb-vp-playtest-row strong {
-  overflow: hidden;
-  color: #f8fafc;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  z-index: 1;
 }
 
 .glb-vp-hud-top {
@@ -1629,6 +1792,20 @@ Viewport.STYLES = `
   font-size: 11px;
   font-weight: 700;
   color: #334155;
+}
+
+.glb-vp-hint {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #e2e8f0;
+  font-size: 11px;
+  pointer-events: none;
+  z-index: 2;
 }
 
 .glb-vp-btn {
