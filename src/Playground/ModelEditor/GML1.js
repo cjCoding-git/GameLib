@@ -621,6 +621,49 @@ function createPrimitive(type = "icosphere", params = {}) {
       return normalizeMeshData({ name: "Cylinder", positions, normals, uvs, indices });
     }
 
+    case "cone": {
+      const seg = params.segments || 28;
+      const hSeg = params.heightSegments || 8;
+      const radius = params.radius || 0.55;
+      const height = params.height || 1.2;
+      const halfH = height * 0.5;
+      const positions = [], normals = [], uvs = [], indices = [];
+      for (let y = 0; y <= hSeg; y++) {
+        const v = y / hSeg, py = (v - 0.5) * height, r = radius * (1 - v);
+        for (let x = 0; x <= seg; x++) {
+          const u = x / seg, theta = u * Math.PI * 2;
+          const nx = Math.cos(theta), nz = Math.sin(theta);
+          positions.push(nx * r, py, nz * r);
+          normals.push(nx, 0.4, nz);
+          uvs.push(u, v);
+        }
+      }
+      const row = seg + 1;
+      for (let y = 0; y < hSeg; y++) {
+        for (let x = 0; x < seg; x++) {
+          const a = y * row + x, b = a + 1, c = a + row, d = c + 1;
+          indices.push(a, c, b, b, c, d);
+        }
+      }
+      const centerIdx = Math.floor(positions.length / 3);
+      positions.push(0, -halfH, 0);
+      normals.push(0, -1, 0);
+      uvs.push(0.5, 0.5);
+      for (let x = 0; x <= seg; x++) {
+        const theta = (x / seg) * Math.PI * 2;
+        const cx = Math.cos(theta), cz = Math.sin(theta);
+        positions.push(cx * radius, -halfH, cz * radius);
+        normals.push(0, -1, 0);
+        uvs.push(cx * 0.5 + 0.5, cz * 0.5 + 0.5);
+      }
+      for (let x = 0; x < seg; x++) {
+        indices.push(centerIdx, centerIdx + 1 + x, centerIdx + 2 + x);
+      }
+      const mesh = normalizeMeshData({ name: "Cone", positions, normals, uvs, indices });
+      mesh.normals = recomputeNormals(mesh.positions, mesh.indices, false);
+      return mesh;
+    }
+
     case "torus": {
       const rSeg = params.radialSegments || 32;
       const tSeg = params.tubularSegments || 18;
@@ -670,6 +713,25 @@ function createPrimitive(type = "icosphere", params = {}) {
         }
       }
       return normalizeMeshData({ name: "Plane", positions, normals, uvs, indices });
+    }
+
+    case "wedge": {
+      const size = params.size || 1.0;
+      const half = size * 0.5;
+      const mesh = createPrimitive("box", { segments: params.segments || 6, size });
+      mesh.name = "Wedge";
+      for (let i = 0; i < mesh.positions.length; i += 3) {
+        const y = mesh.positions[i + 1];
+        const z = mesh.positions[i + 2];
+        if (y > -half) {
+          const t = Math.max(0, Math.min(1, (z + half) / size));
+          const maxH = -half + t * size;
+          if (y > maxH) mesh.positions[i + 1] = maxH;
+        }
+      }
+      mesh.normals = recomputeNormals(mesh.positions, mesh.indices, false);
+      mesh.bounds = computeBounds(mesh.positions);
+      return mesh;
     }
 
     case "icosphere":
