@@ -495,6 +495,11 @@ class Viewport {
     }
 
     // Execute user logic graphs & scripts against the real game engine instance
+    await new Promise(function(resolve, reject) {
+      setTimeout(function() {
+        resolve();
+      }, 250);
+    });
     for (const script of this._compiledScripts) {
       const targetObj = script.targetObjectId
         ? hydratedById.get(script.targetObjectId) ||
