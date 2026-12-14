@@ -18,6 +18,11 @@ for (const match of matches) {
     minify: true,
     write: false,
     format: isModule ? 'esm' : 'iife',
+    loader: {
+      '.glsl': 'text',
+      '.include': 'text',
+      '.txt': 'text
+    }
   });
   const bundledCode = result.outputFiles[0].text;
   const attrs = `${beforeSrc} ${afterSrc}`.trim();
