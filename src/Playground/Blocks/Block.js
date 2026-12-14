@@ -37,11 +37,21 @@ class Block {
 
     if (this.kind === "swallow") {
       const rawSub = config.subGraph || { nodes: [], links: [] };
+      this.boundaryInPos = {
+        x: typeof config.boundaryInPos?.x === "number" ? config.boundaryInPos.x : 20,
+        y: typeof config.boundaryInPos?.y === "number" ? config.boundaryInPos.y : 36
+      };
+      this.boundaryOutPos = {
+        x: typeof config.boundaryOutPos?.x === "number" ? config.boundaryOutPos.x : 710,
+        y: typeof config.boundaryOutPos?.y === "number" ? config.boundaryOutPos.y : 36
+      };
       this.subGraph = {
         nodes: (rawSub.nodes || []).map((n) => (n instanceof Block ? n : new Block(n))),
         links: (rawSub.links || []).map((l) => ({ ...l }))
       };
     } else {
+      this.boundaryInPos = null;
+      this.boundaryOutPos = null;
       this.subGraph = null;
     }
   }
@@ -70,6 +80,8 @@ class Block {
       data: structuredClone(this.data),
       inputs: this.inputs.map((p) => ({ ...p })),
       outputs: this.outputs.map((p) => ({ ...p })),
+      boundaryInPos: this.boundaryInPos ? { ...this.boundaryInPos } : null,
+      boundaryOutPos: this.boundaryOutPos ? { ...this.boundaryOutPos } : null,
       subGraph: this.subGraph
         ? {
             nodes: this.subGraph.nodes.map((n) => n.toJSON()),
