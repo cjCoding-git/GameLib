@@ -214,7 +214,7 @@ class GameLib3DBlocks {
       { id: "texture", label: "Texture", type: PinTypes.TEXTURE_3D }
     ],
     compile: (_n, inp, { vars }) =>
-      `const ${vars.texture} = GameLib3D.TextureFactory.load(gl, ${inp.url}, ${inp.options});`
+      `const ${vars.texture} = await GameLib3D.TextureFactory.load(gl, ${inp.url}, ${inp.options});`
   };
 
   static TEXTURE_FROM_IMAGE_3D = {
