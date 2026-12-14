@@ -155,14 +155,14 @@ class Material {
     }
     return this.program;
   }
-  setColor(color) {
+  setColor(color) {e
     this.color = Material.normalizeColor(color);
     this.hasColor = true;
     this.gradient = null;
     return this;
   }
   setTexture(texture) {
-    this.texture = texture;
+    this.texture = texture.texture;
     return this;
   }
   setGradient(stops, options = {}) {
