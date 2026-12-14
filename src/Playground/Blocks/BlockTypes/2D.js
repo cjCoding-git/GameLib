@@ -8,18 +8,29 @@ class GameLib2DBlocks {
   // --- Lifecycle & Scenes ---
   static ON_START_2D = {
     id: "2d.lifecycle.onStart",
-    category: "2D Lifecycle",
-    label: "On 2D Game Start",
+    category: "Lifecycle",
+    label: "On Start",
     isEvent: true,
     inputs: [],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
-    compile: (_n, _inp, { body }) => `game.stopLoading();\n${body("exec")}`
+    compile: (_n, _inp, { body }) => `${body("exec")}`
   };
+
+  static STOP_LOADING_2D {
+    id: "2d.lifecycle.stopLoading",
+    category: "Lifecycle",
+    label: "Stop Loading",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp, { body }) => `game.stopLoading();\n${body("exec")}`
+  }
 
   static ON_HOOK_2D = {
     id: "2d.lifecycle.onHook",
-    category: "2D Lifecycle",
-    label: "On 2D Loop Hook",
+    category: "Lifecycle",
+    label: "On Update",
     isEvent: true,
     inputs: [
       { id: "phase", label: "Phase", type: PinTypes.STRING, defaultValue: "pre-update", options: ["pre-update", "post-update", "pre-render", "post-render"] }
@@ -30,8 +41,8 @@ class GameLib2DBlocks {
 
   static SET_SCENE_2D = {
     id: "2d.scene.set",
-    category: "2D Lifecycle",
-    label: "Set 2D Scene",
+    category: "Lifecycle",
+    label: "Set Scene",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" }
@@ -42,8 +53,8 @@ class GameLib2DBlocks {
 
   static GET_SCENE_2D = {
     id: "2d.scene.get",
-    category: "2D Lifecycle",
-    label: "Get 2D Scene",
+    category: "Lifecycle",
+    label: "Get Scene",
     inputs: [],
     outputs: [{ id: "scene", label: "Scene", type: PinTypes.STRING }],
     expr: () => `game.getScene()`
@@ -51,8 +62,8 @@ class GameLib2DBlocks {
 
   static SET_CLEAR_COLOR_2D = {
     id: "2d.world.setClearColor",
-    category: "2D World",
-    label: "Set 2D Clear Color",
+    category: "World",
+    label: "Set Clear Color",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "color", label: "CSS Color", type: PinTypes.COLOR_CSS, defaultValue: "#111111" }
@@ -63,8 +74,8 @@ class GameLib2DBlocks {
 
   static SET_BACKGROUND_2D = {
     id: "2d.world.setBackground",
-    category: "2D World",
-    label: "Set 2D Background",
+    category: "World",
+    label: "Set Background",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "image", label: "Image", type: PinTypes.ANY },
@@ -77,7 +88,7 @@ class GameLib2DBlocks {
 
   static NORMALIZE_SPEED_2D = {
     id: "2d.world.normalizeSpeed",
-    category: "2D World",
+    category: "World",
     label: "Normalize Speed (2D)",
     inputs: [
       { id: "speed", label: "Speed", type: PinTypes.NUMBER, defaultValue: 5 },
@@ -90,8 +101,8 @@ class GameLib2DBlocks {
   // --- Viewport ---
   static MOVE_VIEWPORT_2D = {
     id: "2d.viewport.move",
-    category: "2D Viewport",
-    label: "Move Viewport (Delta)",
+    category: "Viewport",
+    label: "Move Viewport",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "dx", label: "dX", type: PinTypes.NUMBER, defaultValue: 0 },
@@ -103,7 +114,7 @@ class GameLib2DBlocks {
 
   static MOVE_VIEWPORT_TO_2D = {
     id: "2d.viewport.moveTo",
-    category: "2D Viewport",
+    category: "Viewport",
     label: "Move Viewport To",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -116,7 +127,7 @@ class GameLib2DBlocks {
 
   static FOLLOW_SPRITE_2D = {
     id: "2d.viewport.followSprite",
-    category: "2D Viewport",
+    category: "Viewport",
     label: "Move Viewport To Sprite",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -129,7 +140,7 @@ class GameLib2DBlocks {
   // --- 2D Primitives (Coord, Size, Box, Rotation) ---
   static MAKE_COORD_2D = {
     id: "2d.primitive.coord",
-    category: "2D Primitives",
+    category: "Primitives",
     label: "Make Coord",
     inputs: [
       { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
@@ -141,7 +152,7 @@ class GameLib2DBlocks {
 
   static MAKE_SIZE_2D = {
     id: "2d.primitive.size",
-    category: "2D Primitives",
+    category: "Primitives",
     label: "Make Size",
     inputs: [
       { id: "w", label: "Width", type: PinTypes.NUMBER, defaultValue: 32 },
@@ -153,7 +164,7 @@ class GameLib2DBlocks {
 
   static MAKE_BOX_2D = {
     id: "2d.primitive.box",
-    category: "2D Primitives",
+    category: "Primitives",
     label: "Make Box",
     inputs: [
       { id: "coord", label: "Coord", type: PinTypes.COORD_2D },
@@ -165,7 +176,7 @@ class GameLib2DBlocks {
 
   static MAKE_ROTATION_2D = {
     id: "2d.primitive.rotation",
-    category: "2D Primitives",
+    category: "Primitives",
     label: "Degrees to Rotation",
     inputs: [
       { id: "degrees", label: "Degrees", type: PinTypes.NUMBER, defaultValue: 0 }
@@ -177,7 +188,7 @@ class GameLib2DBlocks {
   // --- Sprites ---
   static CREATE_SPRITE = {
     id: "2d.sprite.create",
-    category: "2D Sprites",
+    category: "Sprites",
     label: "Create Sprite",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -197,7 +208,7 @@ class GameLib2DBlocks {
 
   static SET_SPRITE_IMAGE = {
     id: "2d.sprite.setImage",
-    category: "2D Sprites",
+    category: "Sprites",
     label: "Set Sprite Image",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -210,7 +221,7 @@ class GameLib2DBlocks {
 
   static SET_SPRITE_STYLE = {
     id: "2d.sprite.setStyle",
-    category: "2D Sprites",
+    category: "Sprites",
     label: "Set Sprite Color & Rotation",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -225,8 +236,8 @@ class GameLib2DBlocks {
 
   static MOVE_TOWARD_2D = {
     id: "2d.sprite.moveToward",
-    category: "2D Sprites",
-    label: "Move Sprite Toward",
+    category: "Sprites",
+    label: "Move Toward",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "sprite", label: "Sprite", type: PinTypes.SPRITE_2D },
@@ -239,8 +250,8 @@ class GameLib2DBlocks {
 
   static MOVE_AWAY_2D = {
     id: "2d.sprite.moveAway",
-    category: "2D Sprites",
-    label: "Move Sprite Away",
+    category: "Sprites",
+    label: "Move Away",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "sprite", label: "Sprite", type: PinTypes.SPRITE_2D },
@@ -253,8 +264,8 @@ class GameLib2DBlocks {
 
   static CHECK_COLLISION_2D = {
     id: "2d.sprite.checkCollision",
-    category: "2D Sprites",
-    label: "Check Sprite Overlap",
+    category: "Sprites",
+    label: "Check Sprite Collision",
     inputs: [
       { id: "spriteA", label: "Sprite A", type: PinTypes.SPRITE_2D },
       { id: "spriteB", label: "Sprite B", type: PinTypes.SPRITE_2D }
@@ -265,7 +276,7 @@ class GameLib2DBlocks {
 
   static CHECK_BOUNDS_2D = {
     id: "2d.sprite.checkBounds",
-    category: "2D Sprites",
+    category: "Sprites",
     label: "Check Sprite Bounds",
     inputs: [{ id: "sprite", label: "Sprite", type: PinTypes.SPRITE_2D }],
     outputs: [{ id: "inBounds", label: "In Bounds", type: PinTypes.BOOLEAN }],
@@ -274,7 +285,7 @@ class GameLib2DBlocks {
 
   static ON_SPRITE_BOUNDS_2D = {
     id: "2d.sprite.onBounds",
-    category: "2D Sprites",
+    category: "Sprites",
     label: "On Sprite Bounds Trigger",
     isEvent: true,
     inputs: [{ id: "sprite", label: "Sprite", type: PinTypes.SPRITE_2D }],
@@ -286,8 +297,8 @@ class GameLib2DBlocks {
   // --- 2D Physics ---
   static ADD_RIGID_BODY_2D = {
     id: "2d.physics.addRigidBody",
-    category: "2D Physics",
-    label: "Add 2D RigidBody",
+    category: "Physics",
+    label: "Add RigidBody",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "sprite", label: "Sprite", type: PinTypes.SPRITE_2D },
@@ -308,8 +319,8 @@ class GameLib2DBlocks {
 
   static APPLY_FORCE_2D = {
     id: "2d.physics.applyForce",
-    category: "2D Physics",
-    label: "Apply Force (2D)",
+    category: "Physics",
+    label: "Apply Force",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "body", label: "RigidBody", type: PinTypes.RIGID_BODY_2D },
@@ -322,8 +333,8 @@ class GameLib2DBlocks {
 
   static APPLY_IMPULSE_2D = {
     id: "2d.physics.applyImpulse",
-    category: "2D Physics",
-    label: "Apply Impulse (2D)",
+    category: "Physics",
+    label: "Apply Impulse",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "body", label: "RigidBody", type: PinTypes.RIGID_BODY_2D },
@@ -336,8 +347,8 @@ class GameLib2DBlocks {
 
   static SET_BODY_POS_2D = {
     id: "2d.physics.setPosition",
-    category: "2D Physics",
-    label: "Set Body Position (2D)",
+    category: "Physics",
+    label: "Set Body Position",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "body", label: "RigidBody", type: PinTypes.RIGID_BODY_2D },
@@ -350,8 +361,8 @@ class GameLib2DBlocks {
 
   static ON_COLLISION_2D = {
     id: "2d.physics.onCollision",
-    category: "2D Physics",
-    label: "On 2D Physics Collision",
+    category: "Physics",
+    label: "On Physics Collision",
     isEvent: true,
     inputs: [
       { id: "phase", label: "Event", type: PinTypes.STRING, defaultValue: "collisionenter", options: ["collisionenter", "collisionstay", "collisionexit"] }
@@ -367,8 +378,8 @@ class GameLib2DBlocks {
 
   static RAYCAST_2D = {
     id: "2d.physics.raycast",
-    category: "2D Physics",
-    label: "Raycast (2D)",
+    category: "Physics",
+    label: "Raycast",
     inputs: [
       { id: "x1", label: "Start X", type: PinTypes.NUMBER, defaultValue: 0 },
       { id: "y1", label: "Start Y", type: PinTypes.NUMBER, defaultValue: 0 },
@@ -382,8 +393,8 @@ class GameLib2DBlocks {
   // --- 2D Particles ---
   static CREATE_EMITTER_2D = {
     id: "2d.particles.create",
-    category: "2D Particles",
-    label: "Create 2D Particle Emitter",
+    category: "Particles",
+    label: "Create Particle Emitter",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "options", label: "Options", type: PinTypes.OBJECT, defaultValue: {} },
@@ -399,8 +410,8 @@ class GameLib2DBlocks {
 
   static EMIT_PARTICLES_2D = {
     id: "2d.particles.emit",
-    category: "2D Particles",
-    label: "Emit 2D Particles",
+    category: "Particles",
+    label: "Emit Particles",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "emitter", label: "Emitter", type: PinTypes.EMITTER_2D },
@@ -412,8 +423,8 @@ class GameLib2DBlocks {
 
   static EMITTER_CONTROL_2D = {
     id: "2d.particles.control",
-    category: "2D Particles",
-    label: "Control 2D Emitter",
+    category: "Particles",
+    label: "Control Emitter",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "emitter", label: "Emitter", type: PinTypes.EMITTER_2D },
@@ -426,8 +437,8 @@ class GameLib2DBlocks {
   // --- 2D Constants ---
   static CONST_COORD_2D = {
     id: "2d.const.coord",
-    category: "2D Constants",
-    label: "Coord (2D) Constant",
+    category: "Constants",
+    label: "Coord",
     inputs: [
       { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
       { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 }
@@ -438,8 +449,8 @@ class GameLib2DBlocks {
 
   static CONST_SIZE_2D = {
     id: "2d.const.size",
-    category: "2D Constants",
-    label: "Size (2D) Constant",
+    category: "Constants",
+    label: "Size",
     inputs: [
       { id: "w", label: "W", type: PinTypes.NUMBER, defaultValue: 32 },
       { id: "h", label: "H", type: PinTypes.NUMBER, defaultValue: 32 }
@@ -450,8 +461,8 @@ class GameLib2DBlocks {
 
   static CONST_BOX_2D = {
     id: "2d.const.box",
-    category: "2D Constants",
-    label: "Box (2D) Constant",
+    category: "Constants",
+    label: "Box",
     inputs: [
       { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
       { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 },
@@ -465,8 +476,8 @@ class GameLib2DBlocks {
 
   static CONST_ROTATION_2D = {
     id: "2d.const.rotation",
-    category: "2D Constants",
-    label: "Rotation (2D) Constant",
+    category: "Constants",
+    label: "Rotation",
     inputs: [{ id: "degrees", label: "Degrees", type: PinTypes.NUMBER, defaultValue: 0 }],
     outputs: [{ id: "value", label: "Rotation (2D)", type: PinTypes.ROTATION_2D }],
     expr: (_n, inp) => `new GameLib2D.Rotation(${inp.degrees})`
@@ -474,8 +485,8 @@ class GameLib2DBlocks {
 
   static CONST_SPRITE_2D = {
     id: "2d.const.sprite",
-    category: "2D Constants",
-    label: "Null Sprite (2D)",
+    category: "Constants",
+    label: "Null Sprite",
     inputs: [],
     outputs: [{ id: "value", label: "Sprite (2D)", type: PinTypes.SPRITE_2D }],
     expr: () => `null`
@@ -483,8 +494,8 @@ class GameLib2DBlocks {
 
   static CONST_RENDERABLE_2D = {
     id: "2d.const.renderable",
-    category: "2D Constants",
-    label: "Null Renderable (2D)",
+    category: "Constants",
+    label: "Null Renderable",
     inputs: [],
     outputs: [{ id: "value", label: "Renderable (2D)", type: PinTypes.RENDERABLE_2D }],
     expr: () => `null`
@@ -492,8 +503,8 @@ class GameLib2DBlocks {
 
   static CONST_RIGID_BODY_2D = {
     id: "2d.const.rigidBody",
-    category: "2D Constants",
-    label: "Null RigidBody (2D)",
+    category: "Constants",
+    label: "Null RigidBody",
     inputs: [],
     outputs: [{ id: "value", label: "RigidBody (2D)", type: PinTypes.RIGID_BODY_2D }],
     expr: () => `null`
@@ -501,8 +512,8 @@ class GameLib2DBlocks {
 
   static CONST_EMITTER_2D = {
     id: "2d.const.emitter",
-    category: "2D Constants",
-    label: "Null Emitter (2D)",
+    category: "Constants",
+    label: "Null Emitter",
     inputs: [],
     outputs: [{ id: "value", label: "Emitter (2D)", type: PinTypes.EMITTER_2D }],
     expr: () => `null`
