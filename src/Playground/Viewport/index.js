@@ -1029,7 +1029,6 @@ class Viewport {
     }
 
     lines.push(`globalThis.game = game;`);
-    lines.push(`game.setScene?.("init");`);
     lines.push(``);
 
     // Clear color
