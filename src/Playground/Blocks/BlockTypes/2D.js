@@ -206,6 +206,18 @@ class GameLib2DBlocks {
       `const ${vars.sprite} = new GameLib2D.Sprite(new GameLib2D.Coord(${inp.x}, ${inp.y}), new GameLib2D.Size(${inp.w}, ${inp.h}), ${inp.scene});`
   };
 
+  static ON_SPRITE_UPDATE = {
+    id: "2d.sprite.onUpdate",
+    category: "Sprites",
+    label: "On Sprite Update",
+    isEvent: true,
+    inputs: [
+      { id: "sprite", label: "Sprite", type: PinTypes.SPRITE_2D }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, _inp, { body }) => `var oldUpdate = ${inp.sprint}.update;${inp.sprite}.update = (function() { oldUpdate.apply(${inp.sprite});\n${body("exec")}\n}).bind(this);`
+  };
+
   static SET_SPRITE_IMAGE = {
     id: "2d.sprite.setImage",
     category: "Sprites",
