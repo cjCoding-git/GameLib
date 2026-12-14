@@ -985,24 +985,19 @@ class BlockManager {
   _renderRerouteDot(scope, graph, node, worldEl, isSelected) {
     const resolvedType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
     const typeDef = this._getPinType(resolvedType);
-    const dot = document.createElement("div");
-    dot.className = "glb-reroute-dot" + (isSelected ? " selected" : "");
-    dot.style.left = node.x + "px";
-    dot.style.top = node.y + "px";
-    dot.style.borderColor = typeDef.color;
-    dot.style.color = typeDef.color;
-    dot.dataset.scope = scope;
-    dot.dataset.node = node.id;
-    dot.dataset.type = resolvedType;
-    dot.title = `Reroute (${typeDef.label}) — Drag center to move, drag right nub (or Shift+Drag) to branch wire`;
 
-    const outNub = document.createElement("span");
-    outNub.className = "glb-reroute-out";
-    outNub.title = "Drag to pull wire out of reroute";
-    outNub.addEventListener("mousedown", (e) => {
-      if (e.button !== 0 || this.spacePressed) return;
-      e.stopPropagation();
-      this._hideContextMenu();
+    // Outer 360° ring: drag from any side (top/bottom/left/right) to pull out a wire
+    const ring = document.createElement("div");
+    ring.className = "glb-reroute-dot" + (isSelected ? " selected" : "");
+    ring.style.left = node.x + "px";
+    ring.style.top = node.y + "px";
+    ring.style.color = typeDef.color;
+    ring.dataset.scope = scope;
+    ring.dataset.node = node.id;
+    ring.dataset.type = resolvedType;
+    ring.title = `Reroute (${typeDef.label}) — Drag center dot to move, drag outer ring to branch wire, Alt+Click to disconnect`;
+
+    const startWireFromReroute = (e) => {
       const curType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
       this.wireDrag = {
         scope,
@@ -1016,16 +1011,28 @@ class BlockManager {
         mouseY: e.clientY
       };
       this._highlightCompatiblePins(scope, curType, "out");
+    };
+
+    ring.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || this.spacePressed) return;
+      e.stopPropagation();
+      this._hideContextMenu();
+      startWireFromReroute(e);
     });
-    outNub.addEventListener("mouseup", (e) => {
+
+    ring.addEventListener("mouseup", (e) => {
       if (this.wireDrag && this.wireDrag.scope === scope && this.wireDrag.fromNode !== node.id && this.wireDrag.toNode !== node.id) {
         e.stopPropagation();
-        this._completeWireConnection(scope, node.id, "out", resolvedType, "out");
+        const targetDir = this.wireDrag.dir === "in" ? "out" : "in";
+        this._completeWireConnection(scope, node.id, targetDir, resolvedType, targetDir);
       }
     });
-    dot.appendChild(outNub);
 
-    dot.addEventListener("click", (e) => {
+    // Inner core dot: drag to reposition the reroute point
+    const core = document.createElement("div");
+    core.className = "glb-reroute-core";
+
+    core.addEventListener("click", (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) {
         e.stopPropagation();
         graph.links = graph.links.filter((l) => l.fromNode !== node.id && l.toNode !== node.id);
@@ -1035,26 +1042,13 @@ class BlockManager {
       }
     });
 
-    dot.addEventListener("mousedown", (e) => {
-      if (e.button !== 0 || this.spacePressed || e.target === outNub) return;
+    core.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || this.spacePressed) return;
       e.stopPropagation();
       this._hideContextMenu();
 
-      // Shift+Drag starts a new outgoing wire directly from the reroute
       if (e.shiftKey) {
-        const curType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
-        this.wireDrag = {
-          scope,
-          dir: "out",
-          fromNode: node.id,
-          fromPin: "out",
-          type: curType,
-          startX: e.clientX,
-          startY: e.clientY,
-          mouseX: e.clientX,
-          mouseY: e.clientY
-        };
-        this._highlightCompatiblePins(scope, curType, "out");
+        startWireFromReroute(e);
         return;
       }
 
@@ -1079,7 +1073,7 @@ class BlockManager {
       this.render();
     });
 
-    dot.addEventListener("mouseup", (e) => {
+    core.addEventListener("mouseup", (e) => {
       if (this.wireDrag && this.wireDrag.scope === scope && this.wireDrag.fromNode !== node.id && this.wireDrag.toNode !== node.id) {
         e.stopPropagation();
         const targetDir = this.wireDrag.dir === "in" ? "out" : "in";
@@ -1087,7 +1081,9 @@ class BlockManager {
       }
     });
 
-    dot.addEventListener("contextmenu", (e) => {
+    ring.appendChild(core);
+
+    ring.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       e.stopPropagation();
       const curType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
@@ -1095,20 +1091,7 @@ class BlockManager {
         {
           label: "Start Wire From Reroute",
           hint: curType,
-          action: () => {
-            this.wireDrag = {
-              scope,
-              dir: "out",
-              fromNode: node.id,
-              fromPin: "out",
-              type: curType,
-              startX: e.clientX,
-              startY: e.clientY,
-              mouseX: e.clientX,
-              mouseY: e.clientY
-            };
-            this._highlightCompatiblePins(scope, curType, "out");
-          }
+          action: () => startWireFromReroute(e)
         },
         {
           label: "Disconnect All Wires",
@@ -1131,7 +1114,7 @@ class BlockManager {
       ]);
     });
 
-    worldEl.appendChild(dot);
+    worldEl.appendChild(ring);
   }
 
   _renderNodeCard(scope, graph, node, worldEl, isSelected) {
@@ -3452,72 +3435,71 @@ svg.glb-wires {
 .glb-reroute-dot {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: transparent;
-  border: 2.5px solid transparent;
-  cursor: move;
-  z-index: 6;
-  transition: transform 0.1s ease;
+  cursor: crosshair;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .glb-reroute-dot::before {
   content: "";
   position: absolute;
-  inset: 3px;
+  inset: 1px;
+  border-radius: 50%;
+  border: 2px dashed currentColor;
+  background: rgba(255, 255, 255, 0.72);
+  opacity: 0;
+  transform: scale(0.75);
+  transition: opacity 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+  pointer-events: none;
+}
+
+.glb-reroute-dot:hover::before,
+.glb-reroute-dot.selected::before {
+  opacity: 0.95;
+  transform: scale(1);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+}
+
+.glb-reroute-dot.compatible-target::before {
+  opacity: 1;
+  transform: scale(1.12);
+  border-style: solid;
+  box-shadow: 0 0 0 4px rgba(5, 150, 105, 0.28);
+}
+
+.glb-reroute-core {
+  position: relative;
+  z-index: 2;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #ffffff;
   border: 2.5px solid currentColor;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
-  pointer-events: none;
-  transition: box-shadow 0.1s ease, transform 0.1s ease;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.22);
+  cursor: move;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-.glb-reroute-dot::after {
+.glb-reroute-core::after {
   content: "";
   position: absolute;
-  inset: 7px;
+  inset: 2px;
   border-radius: 50%;
   background: currentColor;
   opacity: 0.9;
   pointer-events: none;
 }
 
-.glb-reroute-out {
-  position: absolute;
-  right: -4px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid currentColor;
-  cursor: crosshair;
-  opacity: 0;
-  transition: opacity 0.12s ease, transform 0.12s ease;
-}
-
-.glb-reroute-dot:hover .glb-reroute-out,
-.glb-reroute-dot.selected .glb-reroute-out {
-  opacity: 1;
-}
-
-.glb-reroute-out:hover {
-  transform: translateY(-50%) scale(1.25);
-  background: currentColor;
-}
-
-.glb-reroute-dot:hover::before,
-.glb-reroute-dot.selected::before {
+.glb-reroute-core:hover,
+.glb-reroute-dot.selected .glb-reroute-core {
   transform: scale(1.12);
-  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.22);
-}
-
-.glb-reroute-dot.compatible-target::before {
-  transform: scale(1.22);
-  box-shadow: 0 0 0 5px rgba(5, 150, 105, 0.32);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.24);
 }
 
 .glb-dialog-backdrop {
