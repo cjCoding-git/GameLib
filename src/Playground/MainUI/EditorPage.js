@@ -248,6 +248,12 @@ class EditorPage {
         },
         onObjectChanged: () => this._markDirty(),
         onLog: (msg, level) => this.consoleDrawer.log(msg, level),
+        onCompiledCode: (code) => this.consoleDrawer.setCompiledOutput(code),
+        onStop: () => {
+          if (this.transportMode !== "stopped") {
+            this.setTransportMode("stopped");
+          }
+        },
         onTelemetry: (workspaceId, nodeId, pinId, val) => {
           if (this.mountedEditorKind === "logic") {
             this.activeEditorInstance?.pushTelemetry?.(workspaceId, nodeId, pinId, val);
@@ -614,18 +620,11 @@ class EditorPage {
   }
 
   async setTransportMode(mode) {
-    const prevMode = this.transportMode;
+    if (this.transportMode === mode) return;
     this.transportMode = mode;
 
     if (mode === "running") {
       this.activeEditorInstance?.flush?.();
-
-      // Open the game viewport canvas if starting Play from a full-screen editor tab
-      if (prevMode === "stopped" && !this.splitView && this.activeWorkspace !== "scene") {
-        this._prePlayWorkspace = this.activeWorkspace;
-        this.activeWorkspace = "scene";
-        await this._syncCenterEditors();
-      }
 
       this.activeEditorInstance?.setRunning?.(true);
       this.consoleDrawer.log("Running game...");
@@ -638,12 +637,6 @@ class EditorPage {
       this.activeEditorInstance?.setRunning?.(false);
       this.consoleDrawer.log("Game stopped.");
       this.viewportInstance?.stop?.();
-
-      if (this._prePlayWorkspace && !this.splitView) {
-        this.activeWorkspace = this._prePlayWorkspace;
-        this._prePlayWorkspace = null;
-        await this._syncCenterEditors();
-      }
     }
 
     this.render();
