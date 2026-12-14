@@ -4,6 +4,7 @@ import { RightSidebar } from "./RightSidebar.js";
 import { ConsoleDrawer } from "./ConsoleDrawer.js";
 import { CustomSelect } from "./CustomSelect.js";
 import { ScriptEditor } from "../ScriptEditor/index.js";
+import { ImageEditor } from "../ImageEditor/index.js";
 
 class EditorPage {
   static ensureStyles() {
@@ -292,6 +293,7 @@ class EditorPage {
     const EditorMap = {
       logic: globalThis.Playground?.LogicEditor,
       text: ScriptEditor,
+      image: ImageEditor,
       shader: globalThis.Playground?.ShaderEditor,
       terrain: globalThis.Playground?.TerrainEditor
     };
@@ -341,6 +343,21 @@ class EditorPage {
           source: "// Write your game code here"
         });
       this.activeResource = { kind: "script", id: entry.id };
+    } else if (kind === "image") {
+      if (this.activeResource && ["asset", "texture", "image"].includes(this.activeResource.kind)) return;
+      const existing = this.project.assets.find(
+        (a) => a.category === "texture" || a.category === "image" || a.mimeType?.startsWith("image/")
+      );
+      const entry =
+        existing ||
+        this.project.addAsset({
+          name: "texture_1.png",
+          blob: ImageEditor.createBlankPngBlob(64, 64),
+          category: "texture",
+          mimeType: "image/png",
+          meta: { width: 64, height: 64 }
+        });
+      this.activeResource = { kind: "asset", id: entry.id };
     } else if (kind === "shader" && this.project.engineType === "3d") {
       if (this.activeResource?.kind === "shader") return;
       const entry = this.project.shaders[0] || this.project.addShader({ name: "DefaultShader" });
@@ -484,7 +501,15 @@ class EditorPage {
     let created = null;
     if (kind === "codeBlock") created = this.project.addCodeBlockWorkspace();
     else if (kind === "script") created = this.project.addScript();
-    else if (kind === "shader") created = this.project.addShader();
+    else if (kind === "asset" || kind === "texture" || kind === "image") {
+      created = this.project.addAsset({
+        name: `texture_${this.project.assets.length + 1}.png`,
+        blob: ImageEditor.createBlankPngBlob(64, 64),
+        category: "texture",
+        mimeType: "image/png",
+        meta: { width: 64, height: 64 }
+      });
+    } else if (kind === "shader") created = this.project.addShader();
     else if (kind === "terrain") created = this.project.addTerrain();
     else if (kind === "material") created = this.project.addMaterial();
 
@@ -499,6 +524,9 @@ class EditorPage {
     const wsMap = {
       codeBlock: "logic",
       script: "text",
+      asset: "image",
+      texture: "image",
+      image: "image",
       shader: "shader",
       terrain: "terrain"
     };
