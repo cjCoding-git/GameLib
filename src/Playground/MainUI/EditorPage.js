@@ -5,6 +5,7 @@ import { ConsoleDrawer } from "./ConsoleDrawer.js";
 import { CustomSelect } from "./CustomSelect.js";
 import { ScriptEditor } from "../ScriptEditor/index.js";
 import { ImageEditor } from "../ImageEditor/index.js";
+import { ModelEditor } from "../ModelEditor/index.js";
 
 class EditorPage {
   static ensureStyles() {
@@ -294,6 +295,7 @@ class EditorPage {
       logic: globalThis.Playground?.LogicEditor,
       text: ScriptEditor,
       image: ImageEditor,
+      model: ModelEditor,
       shader: globalThis.Playground?.ShaderEditor,
       terrain: globalThis.Playground?.TerrainEditor
     };
@@ -358,6 +360,10 @@ class EditorPage {
           meta: { width: 64, height: 64 }
         });
       this.activeResource = { kind: "asset", id: entry.id };
+    } else if (kind === "model") {
+      if (this.activeResource && this.activeResource.kind === "model") return;
+      const entry = this.project.models[0] || this.project.addModel();
+      this.activeResource = { kind: "model", id: entry.id };
     } else if (kind === "shader" && this.project.engineType === "3d") {
       if (this.activeResource?.kind === "shader") return;
       const entry = this.project.shaders[0] || this.project.addShader({ name: "DefaultShader" });
@@ -501,6 +507,7 @@ class EditorPage {
     let created = null;
     if (kind === "codeBlock") created = this.project.addCodeBlockWorkspace();
     else if (kind === "script") created = this.project.addScript();
+    else if (kind === "model") created = this.project.addModel();
     else if (kind === "asset" || kind === "texture" || kind === "image") {
       created = this.project.addAsset({
         name: `texture_${this.project.assets.length + 1}.png`,
@@ -525,6 +532,7 @@ class EditorPage {
       codeBlock: "logic",
       script: "text",
       asset: "image",
+      model: "model",
       texture: "image",
       image: "image",
       shader: "shader",
