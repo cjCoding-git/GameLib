@@ -366,6 +366,7 @@ class LogicEditor {
     this.defMap = new Map();
     this.lastSelectedNodeId = null;
     this._isHydrating = false;
+    this._hasLoadedWorkspace = false;
     this._resizeObserver = null;
 
     this.blockManager = new BlockManager({
@@ -439,6 +440,7 @@ class LogicEditor {
 
   destroy() {
     this.flush();
+    this._hasLoadedWorkspace = false;
     this._resizeObserver?.disconnect();
     this._resizeObserver = null;
 
@@ -481,6 +483,7 @@ class LogicEditor {
   }
 
   flush() {
+    if (!this._hasLoadedWorkspace) return;
     const ws = this._getActiveWorkspace();
     if (!ws) return;
 
@@ -568,6 +571,7 @@ class LogicEditor {
     this.blockManager.resize?.();
     this.blockManager.render?.();
     this._isHydrating = false;
+    this._hasLoadedWorkspace = true;
 
     this.lastSelectedNodeId = null;
     this.onSelectNode?.(null, null);
