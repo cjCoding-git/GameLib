@@ -7,18 +7,29 @@ class GameLib3DBlocks {
 
   static ON_START_3D = {
     id: "3d.lifecycle.onStart",
-    category: "3D Scene",
-    label: "On 3D Game Start",
+    category: "Lifecycle",
+    label: "On Start",
     isEvent: true,
     inputs: [],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, _inp, { body }) => `${body("exec")}`
+  };
+
+  static STOP_LOADING_3D = {
+    id: "3d.lifecycle.stopLoading",
+    category: "Lifecycle",
+    label: "Stop Loading",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC }
+    ],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
     compile: (_n, _inp, { body }) => `game.stopLoading();\n${body("exec")}`
   };
 
   static ON_UPDATE_3D = {
     id: "3d.lifecycle.onUpdate",
-    category: "3D Scene",
-    label: "On 3D Loop Hook",
+    category: "Lifecycle",
+    label: "On Update",
     isEvent: true,
     inputs: [
       { id: "phase", label: "Phase", type: PinTypes.STRING, defaultValue: "pre-update", options: ["pre-update", "post-update", "pre-render", "post-render"] }
@@ -30,8 +41,8 @@ class GameLib3DBlocks {
 
   static ADD_OBJECT_3D = {
     id: "3d.scene.addObject",
-    category: "3D Scene",
-    label: "Add Object to 3D Scene",
+    category: "Scene",
+    label: "Add Object",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "obj", label: "Object", type: PinTypes.OBJECT_3D }
@@ -45,8 +56,8 @@ class GameLib3DBlocks {
 
   static REMOVE_OBJECT_3D = {
     id: "3d.scene.removeObject",
-    category: "3D Scene",
-    label: "Remove 3D Object",
+    category: "Scene",
+    label: "Remove Object",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "obj", label: "Object / ID", type: PinTypes.ANY }
@@ -57,8 +68,8 @@ class GameLib3DBlocks {
 
   static SET_CLEAR_COLOR_3D = {
     id: "3d.scene.setClearColor",
-    category: "3D Scene",
-    label: "Set 3D Clear Color",
+    category: "Scene",
+    label: "Set Clear Color",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "color", label: "RGBA", type: PinTypes.COLOR_RGBA, defaultValue: [0.1, 0.1, 0.15, 1] }
@@ -70,7 +81,7 @@ class GameLib3DBlocks {
   // --- Materials & Textures (GameLib3D.Material & GameLib3D.TextureFactory) ---
   static CREATE_MATERIAL_3D = {
     id: "3d.material.create",
-    category: "3D Materials & Textures",
+    category: "Materials & Textures",
     label: "Create Material",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -88,7 +99,7 @@ class GameLib3DBlocks {
 
   static SET_MATERIAL_COLOR_3D = {
     id: "3d.material.setColor",
-    category: "3D Materials & Textures",
+    category: "Materials & Textures",
     label: "Set Material Color",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -101,7 +112,7 @@ class GameLib3DBlocks {
 
   static SET_MATERIAL_GRADIENT_3D = {
     id: "3d.material.setGradient",
-    category: "3D Materials & Textures",
+    category: "Materials & Textures",
     label: "Set Material Gradient",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -115,7 +126,7 @@ class GameLib3DBlocks {
 
   static SET_MATERIAL_PBR_3D = {
     id: "3d.material.setPBR",
-    category: "3D Materials & Textures",
+    category: "Materials & Textures",
     label: "Set Material Roughness & Metallic",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -130,7 +141,7 @@ class GameLib3DBlocks {
 
   static SET_MATERIAL_EMISSIVE_3D = {
     id: "3d.material.setEmissive",
-    category: "3D Materials & Textures",
+    category: "Materials & Textures",
     label: "Set Material Emissive",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -143,7 +154,7 @@ class GameLib3DBlocks {
 
   static SET_MATERIAL_SPECULAR_3D = {
     id: "3d.material.setSpecular",
-    category: "3D Materials & Textures",
+    category: "Materials & Textures",
     label: "Set Material Specular",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -157,7 +168,7 @@ class GameLib3DBlocks {
 
   static SET_MATERIAL_TEXTURE_3D = {
     id: "3d.material.setTexture",
-    category: "3D Materials & Textures",
+    category: "Materials & Textures",
     label: "Set Material Texture",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -170,7 +181,7 @@ class GameLib3DBlocks {
 
   static LOAD_TEXTURE_3D = {
     id: "3d.texture.load",
-    category: "3D Materials & Textures",
+    category: "Materials & Textures",
     label: "Load 3D Texture (URL)",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -187,8 +198,8 @@ class GameLib3DBlocks {
 
   static TEXTURE_FROM_IMAGE_3D = {
     id: "3d.texture.fromImage",
-    category: "3D Materials & Textures",
-    label: "3D Texture From Image",
+    category: "Materials & Textures",
+    label: "Texture From Image",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "image", label: "Image", type: PinTypes.ANY },
@@ -205,8 +216,8 @@ class GameLib3DBlocks {
   // --- Camera ---
   static CREATE_CAMERA_3D = {
     id: "3d.camera.create",
-    category: "3D Camera",
-    label: "Create 3D Camera",
+    category: "Camera",
+    label: "Create Camera",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "fov", label: "FOV (Deg)", type: PinTypes.NUMBER, defaultValue: 45 },
@@ -223,7 +234,7 @@ class GameLib3DBlocks {
 
   static SET_ACTIVE_CAMERA_3D = {
     id: "3d.camera.setActive",
-    category: "3D Camera",
+    category: "Camera",
     label: "Set Active Camera",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -235,7 +246,7 @@ class GameLib3DBlocks {
 
   static MOVE_CAMERA_3D = {
     id: "3d.camera.move",
-    category: "3D Camera",
+    category: "Camera",
     label: "Move Camera",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -250,7 +261,7 @@ class GameLib3DBlocks {
 
   static ENABLE_FPS_CAMERA = {
     id: "3d.camera.enableFPS",
-    category: "3D Camera",
+    category: "Camera",
     label: "Enable First-Person Control",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -280,7 +291,7 @@ class GameLib3DBlocks {
 
   static ENABLE_TPS_CAMERA = {
     id: "3d.camera.enableTPS",
-    category: "3D Camera",
+    category: "Camera",
     label: "Enable Third-Person Control",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -297,7 +308,7 @@ class GameLib3DBlocks {
   // --- Geometry & Models ---
   static GEOM_BOX = {
     id: "3d.geometry.box",
-    category: "3D Geometry",
+    category: "Geometry",
     label: "Box Geometry",
     inputs: [
       { id: "w", label: "Width", type: PinTypes.NUMBER, defaultValue: 1 },
@@ -310,7 +321,7 @@ class GameLib3DBlocks {
 
   static GEOM_SPHERE = {
     id: "3d.geometry.sphere",
-    category: "3D Geometry",
+    category: "Geometry",
     label: "Sphere Geometry",
     inputs: [
       { id: "radius", label: "Radius", type: PinTypes.NUMBER, defaultValue: 1 },
@@ -323,7 +334,7 @@ class GameLib3DBlocks {
 
   static GEOM_CONE = {
     id: "3d.geometry.cone",
-    category: "3D Geometry",
+    category: "Geometry",
     label: "Cone Geometry",
     inputs: [
       { id: "radius", label: "Radius", type: PinTypes.NUMBER, defaultValue: 1 },
@@ -336,7 +347,7 @@ class GameLib3DBlocks {
 
   static GEOM_PYRAMID = {
     id: "3d.geometry.pyramid",
-    category: "3D Geometry",
+    category: "Geometry",
     label: "Pyramid Geometry",
     inputs: [
       { id: "w", label: "Width", type: PinTypes.NUMBER, defaultValue: 1 },
@@ -350,7 +361,7 @@ class GameLib3DBlocks {
 
   static LOAD_GML_MODEL = {
     id: "3d.geometry.loadGML",
-    category: "3D Geometry",
+    category: "Geometry",
     label: "Load GML Model",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -368,8 +379,8 @@ class GameLib3DBlocks {
   // --- Meshes, Groups & Transforms ---
   static CREATE_MESH_3D = {
     id: "3d.mesh.create",
-    category: "3D Meshes",
-    label: "Spawn 3D Mesh",
+    category: "Meshes",
+    label: "Spawn Mesh",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
@@ -389,8 +400,8 @@ class GameLib3DBlocks {
 
   static CREATE_GROUP_3D = {
     id: "3d.group.create",
-    category: "3D Meshes",
-    label: "Create 3D Group",
+    category: "Meshes",
+    label: "Create Group",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" }
@@ -405,8 +416,8 @@ class GameLib3DBlocks {
 
   static SET_TRANSFORM_3D = {
     id: "3d.transform.set",
-    category: "3D Meshes",
-    label: "Set 3D Transform",
+    category: "Meshes",
+    label: "Set Transform",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "obj", label: "Object", type: PinTypes.OBJECT_3D },
@@ -431,7 +442,7 @@ class GameLib3DBlocks {
   // --- Lighting, Sky & Fog ---
   static CREATE_AMBIENT_LIGHT = {
     id: "3d.lighting.ambient",
-    category: "3D Lighting & Sky",
+    category: "Lighting & Sky",
     label: "Add Ambient Light",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -451,7 +462,7 @@ class GameLib3DBlocks {
 
   static CREATE_DIRECTIONAL_LIGHT = {
     id: "3d.lighting.directional",
-    category: "3D Lighting & Sky",
+    category: "Lighting & Sky",
     label: "Add Directional Light",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -473,7 +484,7 @@ class GameLib3DBlocks {
 
   static CREATE_POINT_LIGHT = {
     id: "3d.lighting.point",
-    category: "3D Lighting & Sky",
+    category: "Lighting & Sky",
     label: "Add Point Light",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -494,7 +505,7 @@ class GameLib3DBlocks {
 
   static SET_SKY_GRADIENT = {
     id: "3d.sky.gradient",
-    category: "3D Lighting & Sky",
+    category: "Lighting & Sky",
     label: "Set Gradient Skybox",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
@@ -513,8 +524,8 @@ class GameLib3DBlocks {
 
   static ENABLE_FOG_3D = {
     id: "3d.fog.enable",
-    category: "3D Lighting & Sky",
-    label: "Enable 3D Fog",
+    category: "Lighting & Sky",
+    label: "Enable Fog",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "mode", label: "Mode", type: PinTypes.STRING, defaultValue: "objects", options: ["objects", "skybox"] },
@@ -529,8 +540,8 @@ class GameLib3DBlocks {
 
   static DISABLE_FOG_3D = {
     id: "3d.fog.disable",
-    category: "3D Lighting & Sky",
-    label: "Disable 3D Fog",
+    category: "Lighting & Sky",
+    label: "Disable Fog",
     inputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
     compile: () => `game.disableFog();`
@@ -539,8 +550,8 @@ class GameLib3DBlocks {
   // --- 3D Physics, Particles & HUD UI ---
   static CREATE_RIGID_BODY_3D = {
     id: "3d.physics.createRigidBody",
-    category: "3D Physics",
-    label: "Create 3D RigidBody",
+    category: "Physics",
+    label: "Create RigidBody",
     inputs: [
       { id: "mesh", label: "Mesh", type: PinTypes.MESH_3D },
       { id: "shape", label: "Shape", type: PinTypes.STRING, defaultValue: "box", options: ["box", "sphere"] },
@@ -556,8 +567,8 @@ class GameLib3DBlocks {
 
   static CREATE_EMITTER_3D = {
     id: "3d.particles.create",
-    category: "3D Particles",
-    label: "Spawn 3D Particle Emitter",
+    category: "Particles",
+    label: "Spawn Particle Emitter",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
@@ -576,8 +587,8 @@ class GameLib3DBlocks {
 
   static ADD_UI_TEXT_3D = {
     id: "3d.ui.addText",
-    category: "3D HUD UI",
-    label: "Add 3D HUD Text",
+    category: "UI",
+    label: "Add Text",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
@@ -599,8 +610,8 @@ class GameLib3DBlocks {
 
   static ADD_UI_IMAGE_3D = {
     id: "3d.ui.addImage",
-    category: "3D HUD UI",
-    label: "Add 3D HUD Image",
+    category: "UI",
+    label: "Add Image",
     inputs: [
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" },
@@ -620,24 +631,10 @@ class GameLib3DBlocks {
     ].join("\n")
   };
 
-  // --- 3D Constants ---
-  static CONST_VEC3 = {
-    id: "3d.const.vec3",
-    category: "3D Constants",
-    label: "Vec3 Constant",
-    inputs: [
-      { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
-      { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 },
-      { id: "z", label: "Z", type: PinTypes.NUMBER, defaultValue: 0 }
-    ],
-    outputs: [{ id: "value", label: "Vec3", type: PinTypes.VEC3 }],
-    expr: (_n, inp) => `[${inp.x}, ${inp.y}, ${inp.z}]`
-  };
-
   static CONST_COLOR_RGBA = {
     id: "3d.const.colorRgba",
-    category: "3D Constants",
-    label: "Color (RGBA) Constant",
+    category: "Constants",
+    label: "Color",
     inputs: [
       { id: "r", label: "R (0-1)", type: PinTypes.NUMBER, defaultValue: 1 },
       { id: "g", label: "G (0-1)", type: PinTypes.NUMBER, defaultValue: 1 },
@@ -650,8 +647,8 @@ class GameLib3DBlocks {
 
   static CONST_POSITION_3D = {
     id: "3d.const.position",
-    category: "3D Constants",
-    label: "3D Position Constant",
+    category: "Constants",
+    label: "Position",
     inputs: [
       { id: "x", label: "X", type: PinTypes.NUMBER, defaultValue: 0 },
       { id: "y", label: "Y", type: PinTypes.NUMBER, defaultValue: 0 },
@@ -663,8 +660,8 @@ class GameLib3DBlocks {
 
   static CONST_OBJECT_3D = {
     id: "3d.const.object",
-    category: "3D Constants",
-    label: "Null Object (3D)",
+    category: "Constants",
+    label: "Null Object",
     inputs: [],
     outputs: [{ id: "value", label: "Object (3D)", type: PinTypes.OBJECT_3D }],
     expr: () => `null`
@@ -672,8 +669,8 @@ class GameLib3DBlocks {
 
   static CONST_MESH_3D = {
     id: "3d.const.mesh",
-    category: "3D Constants",
-    label: "Null Mesh (3D)",
+    category: "Constants",
+    label: "Null Mesh",
     inputs: [],
     outputs: [{ id: "value", label: "Mesh (3D)", type: PinTypes.MESH_3D }],
     expr: () => `null`
@@ -681,8 +678,8 @@ class GameLib3DBlocks {
 
   static CONST_GROUP_3D = {
     id: "3d.const.group",
-    category: "3D Constants",
-    label: "Null Group (3D)",
+    category: "Constants",
+    label: "Null Group",
     inputs: [],
     outputs: [{ id: "value", label: "Group (3D)", type: PinTypes.GROUP_3D }],
     expr: () => `null`
@@ -690,8 +687,8 @@ class GameLib3DBlocks {
 
   static CONST_MATERIAL_3D = {
     id: "3d.const.material",
-    category: "3D Constants",
-    label: "Null Material (3D)",
+    category: "Constants",
+    label: "Null Material",
     inputs: [],
     outputs: [{ id: "value", label: "Material (3D)", type: PinTypes.MATERIAL_3D }],
     expr: () => `null`
@@ -699,8 +696,8 @@ class GameLib3DBlocks {
 
   static CONST_TEXTURE_3D = {
     id: "3d.const.texture",
-    category: "3D Constants",
-    label: "Null Texture (3D)",
+    category: "Constants",
+    label: "Null Texture",
     inputs: [],
     outputs: [{ id: "value", label: "Texture (3D)", type: PinTypes.TEXTURE_3D }],
     expr: () => `null`
@@ -708,8 +705,8 @@ class GameLib3DBlocks {
 
   static CONST_GEOMETRY_3D = {
     id: "3d.const.geometry",
-    category: "3D Constants",
-    label: "Null Geometry (3D)",
+    category: "Constants",
+    label: "Null Geometry",
     inputs: [],
     outputs: [{ id: "value", label: "Geometry (3D)", type: PinTypes.GEOMETRY_3D }],
     expr: () => `null`
@@ -717,8 +714,8 @@ class GameLib3DBlocks {
 
   static CONST_CAMERA_3D = {
     id: "3d.const.camera",
-    category: "3D Constants",
-    label: "Null Camera (3D)",
+    category: "Constants",
+    label: "Null Camera",
     inputs: [],
     outputs: [{ id: "value", label: "Camera (3D)", type: PinTypes.CAMERA_3D }],
     expr: () => `null`
@@ -726,8 +723,8 @@ class GameLib3DBlocks {
 
   static CONST_LIGHT_3D = {
     id: "3d.const.light",
-    category: "3D Constants",
-    label: "Null Light (3D)",
+    category: "Constants",
+    label: "Null Light",
     inputs: [],
     outputs: [{ id: "value", label: "Light (3D)", type: PinTypes.LIGHT_3D }],
     expr: () => `null`
@@ -735,8 +732,8 @@ class GameLib3DBlocks {
 
   static CONST_SKY_3D = {
     id: "3d.const.sky",
-    category: "3D Constants",
-    label: "Null Sky (3D)",
+    category: "Constants",
+    label: "Null Sky",
     inputs: [],
     outputs: [{ id: "value", label: "Sky (3D)", type: PinTypes.SKY_3D }],
     expr: () => `null`
@@ -744,8 +741,8 @@ class GameLib3DBlocks {
 
   static CONST_RIGID_BODY_3D = {
     id: "3d.const.rigidBody",
-    category: "3D Constants",
-    label: "Null RigidBody (3D)",
+    category: "Constants",
+    label: "Null RigidBody",
     inputs: [],
     outputs: [{ id: "value", label: "RigidBody (3D)", type: PinTypes.RIGID_BODY_3D }],
     expr: () => `null`
@@ -753,8 +750,8 @@ class GameLib3DBlocks {
 
   static CONST_EMITTER_3D = {
     id: "3d.const.emitter",
-    category: "3D Constants",
-    label: "Null Emitter (3D)",
+    category: "Constants",
+    label: "Null Emitter",
     inputs: [],
     outputs: [{ id: "value", label: "Emitter (3D)", type: PinTypes.EMITTER_3D }],
     expr: () => `null`
@@ -762,8 +759,8 @@ class GameLib3DBlocks {
 
   static CONST_UI_3D = {
     id: "3d.const.ui",
-    category: "3D Constants",
-    label: "Null UI (3D)",
+    category: "Constants",
+    label: "Null UI",
     inputs: [],
     outputs: [{ id: "value", label: "UI (3D)", type: PinTypes.UI_3D }],
     expr: () => `null`
