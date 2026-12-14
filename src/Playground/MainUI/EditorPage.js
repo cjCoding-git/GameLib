@@ -338,16 +338,7 @@ class EditorPage {
         this.project.scripts[0] ||
         this.project.addScript({
           name: "main.js",
-          source: [
-            "game.onStart(() => {",
-            "  // Runs once when the scene starts",
-            "});",
-            "",
-            "game.onTick((dt) => {",
-            "  // Runs every frame (dt = delta time in seconds)",
-            "});",
-            ""
-          ].join("\n")
+          source: "// Write your game code here"
         });
       this.activeResource = { kind: "script", id: entry.id };
     } else if (kind === "shader" && this.project.engineType === "3d") {
