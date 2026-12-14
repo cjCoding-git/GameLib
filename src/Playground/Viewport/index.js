@@ -160,6 +160,50 @@ function multiplyMat4(out, a, b) {
   return out;
 }
 
+function rotateEulerXYZ(x, y, z, rxDeg, ryDeg, rzDeg) {
+  const rad = Math.PI / 180;
+  const rx = (rxDeg || 0) * rad;
+  const ry = (ryDeg || 0) * rad;
+  const rz = (rzDeg || 0) * rad;
+
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const y1 = y * cx - z * sx;
+  const z1 = y * sx + z * cx;
+
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  const x2 = x * cy + z1 * sy;
+  const z2 = -x * sy + z1 * cy;
+
+  const cz = Math.cos(rz), sz = Math.sin(rz);
+  return [x2 * cz - y1 * sz, x2 * sz + y1 * cz, z2];
+}
+
+function projectClippedSegment3D(a, b, viewProj, width, height) {
+  const nearW = 0.001;
+  const projectClip = (p) => [
+    viewProj[0] * p[0] + viewProj[4] * p[1] + viewProj[8] * p[2] + viewProj[12],
+    viewProj[1] * p[0] + viewProj[5] * p[1] + viewProj[9] * p[2] + viewProj[13],
+    viewProj[3] * p[0] + viewProj[7] * p[1] + viewProj[11] * p[2] + viewProj[15]
+  ];
+
+  let c0 = projectClip(a);
+  let c1 = projectClip(b);
+  if (c0[2] <= nearW && c1[2] <= nearW) return null;
+
+  if (c0[2] <= nearW) {
+    const t = (nearW - c0[2]) / (c1[2] - c0[2]);
+    c0 = [c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, nearW];
+  } else if (c1[2] <= nearW) {
+    const t = (nearW - c1[2]) / (c0[2] - c1[2]);
+    c1 = [c1[0] + (c0[0] - c1[0]) * t, c1[1] + (c0[1] - c1[1]) * t, nearW];
+  }
+
+  return [
+    { x: ((c0[0] / c0[2]) * 0.5 + 0.5) * width, y: (-(c0[1] / c0[2]) * 0.5 + 0.5) * height },
+    { x: ((c1[0] / c1[2]) * 0.5 + 0.5) * width, y: (-(c1[1] / c1[2]) * 0.5 + 0.5) * height }
+  ];
+}
+
 class Viewport {
   static async init() {
     return true;
@@ -208,6 +252,7 @@ class Viewport {
     this.pointerState = null;
     this._editorKeysDown = new Set();
     this._editorFlyRaf = null;
+    this._editRenderRaf = null;
     this._editorLastFlyTime = 0;
 
     // Popup preview window state
@@ -291,6 +336,7 @@ class Viewport {
   destroy() {
     this.stop();
     cancelAnimationFrame(this._editorFlyRaf);
+    cancelAnimationFrame(this._editRenderRaf);
     window.removeEventListener("resize", this._boundResize);
     window.removeEventListener("mousemove", this._boundWindowMouseMove);
     window.removeEventListener("mouseup", this._boundWindowMouseUp);
@@ -339,7 +385,8 @@ class Viewport {
 
   selectObject(objectId) {
     this.selectedObjectId = objectId;
-    this._renderEditorOverlay();
+    this._syncEditEngineScene();
+    this.renderEditPreview();
   }
 
   syncObject() {
@@ -489,6 +536,7 @@ class Viewport {
     this._editObjectMap.clear();
 
     if (is2D) {
+      if (Array.isArray(game.sprites)) game.sprites.length = 0;
       if (Array.isArray(game._sprites)) game._sprites.length = 0;
       if (Array.isArray(game._renderables)) game._renderables.length = 0;
 
@@ -514,12 +562,17 @@ class Viewport {
         const screenX = cx + (worldX - camX) * zoom - screenW / 2;
         const screenY = cy + (worldY - camY) * zoom - screenH / 2;
 
+        const isSelected = obj.id === this.selectedObjectId;
         const sprite = new GL2D.Sprite(
           new GL2D.Coord(screenX, screenY),
           new GL2D.Size(screenW, screenH),
           "init"
         );
         sprite.fillColor = obj.appearance?.color || "#2563eb";
+        if (isSelected) {
+          sprite.strokeColor = "#f59e0b";
+          sprite.lineWidth = 3;
+        }
         if (sprite.transform && typeof obj.transform?.rotation === "number") {
           sprite.transform.rotation = (obj.transform.rotation * Math.PI) / 180;
         }
@@ -529,7 +582,15 @@ class Viewport {
     }
 
     // 3D Scene Edit Hydration (skips terrain & physics simulation)
-    if (Array.isArray(game._objects)) game._objects.length = 0;
+    const existingObjects = typeof game.getObjects === "function" ? game.getObjects() : game._objects;
+    if (Array.isArray(existingObjects)) {
+      if (typeof game.removeObject === "function") {
+        for (const oldObj of [...existingObjects]) {
+          game.removeObject(oldObj);
+        }
+      }
+      existingObjects.length = 0;
+    }
     if (Array.isArray(game._terrains)) game._terrains.length = 0;
     if (Array.isArray(game.physics?.bodies)) game.physics.bodies.length = 0;
 
@@ -595,7 +656,16 @@ class Viewport {
         else if (prim === "plane" && G.Plane) geom = new G.Plane(1, 1);
         else geom = new G.Box(1, 1, 1);
 
-        const rgba = hexToRgba(obj.appearance?.color || "#2563eb");
+        const isSelected = obj.id === this.selectedObjectId;
+        const baseRgba = hexToRgba(obj.appearance?.color || "#2563eb");
+        const rgba = isSelected
+          ? [
+              Math.min(1, baseRgba[0] * 0.72 + 0.28),
+              Math.min(1, baseRgba[1] * 0.72 + 0.2),
+              Math.min(1, baseRgba[2] * 0.6),
+              baseRgba[3]
+            ]
+          : baseRgba;
         const mat = new GL3D.Material(game).setColor(rgba);
         const mesh = new GL3D.Mesh(game, sceneKey, geom, mat);
 
@@ -643,6 +713,11 @@ class Viewport {
     }
     this.editGame?.render?.();
     this._renderEditorOverlay();
+    cancelAnimationFrame(this._editRenderRaf);
+    this._editRenderRaf = requestAnimationFrame(() => {
+      this.editGame?.render?.();
+      this._renderEditorOverlay();
+    });
   }
 
   _apply3DCamera() {
@@ -782,29 +857,33 @@ class Viewport {
 
       const w = (obj.appearance?.width || 64) * (scl.x ?? 1) * zoom;
       const h = (obj.appearance?.height || 64) * (scl.y ?? 1) * zoom;
-      const minX = sx - w / 2;
-      const minY = sy - h / 2;
+      const rotRad = ((obj.transform?.rotation || 0) * Math.PI) / 180;
 
       this._screenHitBoxes.push({
         id: obj.id,
-        minX,
-        maxX: minX + w,
-        minY,
-        maxY: minY + h
+        cx: sx,
+        cy: sy,
+        halfW: w / 2,
+        halfH: h / 2,
+        rotRad
       });
 
       if (isSelected) {
+        const hw = w / 2;
+        const hh = h / 2;
         ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(rotRad);
         ctx.strokeStyle = "#f59e0b";
         ctx.lineWidth = 2;
-        ctx.strokeRect(minX, minY, w, h);
+        ctx.strokeRect(-hw, -hh, w, h);
         ctx.fillStyle = "#ffffff";
         const r = 4;
         for (const [hx, hy] of [
-          [minX, minY],
-          [minX + w, minY],
-          [minX, minY + h],
-          [minX + w, minY + h]
+          [-hw, -hh],
+          [hw, -hh],
+          [-hw, hh],
+          [hw, hh]
         ]) {
           ctx.fillRect(hx - r, hy - r, r * 2, r * 2);
           ctx.strokeRect(hx - r, hy - r, r * 2, r * 2);
@@ -882,12 +961,14 @@ class Viewport {
 
       const hx = Math.abs(scl.x ?? 1) * 0.5;
       const hy = Math.abs(scl.y ?? 1) * 0.5;
-      const hz = Math.abs(scl.z ?? 1) * 0.5;
+      const prim = resolvePrimitive(obj);
+      const hz = prim === "plane" ? 0.01 : Math.abs(scl.z ?? 1) * 0.5;
       const cx = pos.x || 0;
       const cy = pos.y || 0;
       const cz = pos.z || 0;
+      const rot = obj.transform?.rotation || { x: 0, y: 0, z: 0 };
 
-      const corners3D = [
+      const localCorners = [
         [cx - hx, cy - hy, cz - hz],
         [cx + hx, cy - hy, cz - hz],
         [cx + hx, cy + hy, cz - hz],
@@ -897,35 +978,45 @@ class Viewport {
         [cx + hx, cy + hy, cz + hz],
         [cx - hx, cy + hy, cz + hz]
       ];
-      const projected = corners3D.map((c) => projectPoint3D(c, viewProj, width, height)).filter(Boolean);
-      if (projected.length === 0) continue;
+      const corners3D = localCorners.map(([lx, ly, lz]) => {
+        const [rx, ry, rz] = rotateEulerXYZ(lx, ly, lz, rot.x, rot.y, rot.z);
+        return [cx + rx, cy + ry, cz + rz];
+      });
+
+      const edges = [
+        [0, 1], [1, 2], [2, 3], [3, 0],
+        [4, 5], [5, 6], [6, 7], [7, 4],
+        [0, 4], [1, 5], [2, 6], [3, 7]
+      ];
 
       let minX = Infinity;
       let maxX = -Infinity;
       let minY = Infinity;
       let maxY = -Infinity;
-      for (const p of projected) {
-        if (p.x < minX) minX = p.x;
-        if (p.x > maxX) maxX = p.x;
-        if (p.y < minY) minY = p.y;
-        if (p.y > maxY) maxY = p.y;
+      const projectedEdges = [];
+      for (const [i, j] of edges) {
+        const seg = projectClippedSegment3D(corners3D[i], corners3D[j], viewProj, width, height);
+        if (!seg) continue;
+        projectedEdges.push(seg);
+        for (const p of seg) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.y < minY) minY = p.y;
+          if (p.y > maxY) maxY = p.y;
+        }
       }
-
+ 
+      if (projectedEdges.length === 0) continue;
       this._screenHitBoxes.push({ id: obj.id, minX, maxX, minY, maxY });
 
-      if (isSelected && projected.length === 8) {
-        const edges = [
-          [0, 1], [1, 2], [2, 3], [3, 0],
-          [4, 5], [5, 6], [6, 7], [7, 4],
-          [0, 4], [1, 5], [2, 6], [3, 7]
-        ];
+      if (isSelected) {
         ctx.save();
         ctx.strokeStyle = "#f59e0b";
         ctx.lineWidth = 2;
         ctx.beginPath();
-        for (const [i, j] of edges) {
-          ctx.moveTo(projected[i].x, projected[i].y);
-          ctx.lineTo(projected[j].x, projected[j].y);
+        for (const [p0, p1] of projectedEdges) {
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
         }
         ctx.stroke();
         ctx.restore();
@@ -1160,6 +1251,7 @@ class Viewport {
         if (typeof obj.transform?.rotation === "number" && obj.transform.rotation !== 0) {
           lines.push(`if (${varName}.transform) ${varName}.transform.rotation = ${((obj.transform.rotation * Math.PI) / 180).toFixed(6)};`);
         }
+        lines.push(`if (Array.isArray(game.sprites) && !game.sprites.includes(${varName})) game.sprites.push(${varName});`);
         lines.push(`sceneObjects.set(${JSON.stringify(obj.id)}, ${varName});`);
         lines.push(`sceneObjectsByName.set(${JSON.stringify(obj.name)}, ${varName});`);
         lines.push(``);
@@ -1612,7 +1704,18 @@ class Viewport {
       let hitId = null;
       for (let i = this._screenHitBoxes.length - 1; i >= 0; i--) {
         const b = this._screenHitBoxes[i];
-        if (px >= b.minX && px <= b.maxX && py >= b.minY && py <= b.maxY) {
+        if ("halfW" in b) {
+          const dx = px - b.cx;
+          const dy = py - b.cy;
+          const cos = Math.cos(-b.rotRad);
+          const sin = Math.sin(-b.rotRad);
+          const lx = dx * cos - dy * sin;
+          const ly = dx * sin + dy * cos;
+          if (Math.abs(lx) <= b.halfW && Math.abs(ly) <= b.halfH) {
+            hitId = b.id;
+            break;
+          }
+        } else if (px >= b.minX && px <= b.maxX && py >= b.minY && py <= b.maxY) {
           hitId = b.id;
           break;
         }
