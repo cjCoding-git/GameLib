@@ -58,7 +58,7 @@ class Material {
     if (uEnvMapLoc !== null) gl.uniform1i(uEnvMapLoc, 1);
     if (this.texture) {
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.texture);
+      gl.bindTexture(gl.TEXTURE_2D, this.texture.texture);
     }
     var uRoughness = _getCachedUniformLoc(gl, program, "uRoughness");
     var uMetallic = _getCachedUniformLoc(gl, program, "uMetallic");
