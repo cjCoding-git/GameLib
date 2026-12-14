@@ -130,7 +130,7 @@ class UIRenderer {
     return this._uiObjects;
   }
   removeObject(id) {
-    this._uiObjects = this._uiObjects.filter(object => object.id !== id);
+    this._uiObjects = this._uiObjects.filter(object => object.id !== id || object._noRemove);
   }
   _initialize() {
     if(this._program) return true;
