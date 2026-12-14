@@ -56,6 +56,7 @@ class BlockManager {
     this.suppressNextContextMenu = false;
     this.dragInfo = null;
     this.wireDrag = null;
+    this.snapGuides = [];
     this.paletteDragTypeId = null;
     this.collapsedCategories = new Set();
     this.toastTimer = null;
@@ -563,6 +564,7 @@ class BlockManager {
   }
 
   _appendPaletteGroup(listEl, groupLabel, items, forceExpand = false) {
+    this.collapsedCategories.add(groupLabel);
     const isCollapsed = !forceExpand && this.collapsedCategories.has(groupLabel);
     const grpEl = document.createElement("div");
     grpEl.className = "glb-palette-group" + (isCollapsed ? " is-collapsed" : "");
@@ -716,13 +718,39 @@ class BlockManager {
   }
 
   _renderBoundaryCards(swallowOwner, worldEl) {
+    const inPos = swallowOwner.boundaryInPos || (swallowOwner.boundaryInPos = { x: 20, y: 36 });
+    const outPos = swallowOwner.boundaryOutPos || (swallowOwner.boundaryOutPos = { x: 710, y: 36 });
+
+    const startBoundaryDrag = (e, boundaryKey, posObj) => {
+      if (e.button !== 0 || this.spacePressed || e.target.closest(".glb-pin, input, button")) return;
+      e.stopPropagation();
+      this._hideContextMenu();
+      this.selectedInnerNodeId = boundaryKey;
+      this.selectedInnerLinkId = null;
+      this.dragInfo = {
+        scope: "dialog",
+        isBoundary: true,
+        boundaryKey,
+        node: posObj,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startNodeX: posObj.x,
+        startNodeY: posObj.y,
+        hoverSwallowId: null,
+        hoverValid: false
+      };
+      this.render();
+    };
+
     const inCard = document.createElement("div");
-    inCard.className = "glb-node is-boundary";
-    inCard.style.left = "20px";
-    inCard.style.top = "36px";
+    inCard.className = "glb-node is-boundary" + (this.selectedInnerNodeId === "__boundary_in__" ? " selected" : "");
+    inCard.dataset.nodeId = "__boundary_in__";
+    inCard.style.left = inPos.x + "px";
+    inCard.style.top = inPos.y + "px";
     const inHead = document.createElement("div");
     inHead.className = "glb-node-head head-boundary";
     inHead.textContent = "Swallow Inputs";
+    inHead.addEventListener("mousedown", (e) => startBoundaryDrag(e, "__boundary_in__", inPos));
     const inBody = document.createElement("div");
     inBody.className = "glb-node-body";
 
@@ -738,11 +766,14 @@ class BlockManager {
         const right = document.createElement("div");
         right.className = "glb-pin-side";
         right.style.marginLeft = "auto";
+        const lbl = document.createElement("span");
+        lbl.className = "glb-pin-label";
+        lbl.textContent = mIn.label;
         const tag = document.createElement("span");
         tag.className = "glb-type-tag";
         tag.textContent = mIn.type;
         const dot = this._createPinElement("dialog", "__boundary_in__", mIn.id, "out", mIn.type, true);
-        right.append(document.createTextNode(mIn.label), tag, dot);
+        right.append(lbl, tag, dot);
         row.appendChild(right);
         inBody.appendChild(row);
       });
@@ -751,12 +782,14 @@ class BlockManager {
     worldEl.appendChild(inCard);
 
     const outCard = document.createElement("div");
-    outCard.className = "glb-node is-boundary";
-    outCard.style.left = "710px";
-    outCard.style.top = "36px";
+    outCard.className = "glb-node is-boundary" + (this.selectedInnerNodeId === "__boundary_out__" ? " selected" : "");
+    outCard.dataset.nodeId = "__boundary_out__";
+    outCard.style.left = outPos.x + "px";
+    outCard.style.top = outPos.y + "px";
     const outHead = document.createElement("div");
     outHead.className = "glb-node-head head-boundary";
     outHead.textContent = "Swallow Outputs";
+    outHead.addEventListener("mousedown", (e) => startBoundaryDrag(e, "__boundary_out__", outPos));
     const outBody = document.createElement("div");
     outBody.className = "glb-node-body";
 
@@ -772,10 +805,13 @@ class BlockManager {
         const left = document.createElement("div");
         left.className = "glb-pin-side";
         const dot = this._createPinElement("dialog", "__boundary_out__", mOut.id, "in", mOut.type, true);
+        const lbl = document.createElement("span");
+        lbl.className = "glb-pin-label";
+        lbl.textContent = mOut.label;
         const tag = document.createElement("span");
         tag.className = "glb-type-tag";
         tag.textContent = mOut.type;
-        left.append(dot, document.createTextNode(mOut.label), tag);
+        left.append(dot, lbl, tag);
         row.appendChild(left);
         outBody.appendChild(row);
       });
@@ -799,8 +835,8 @@ class BlockManager {
       dot.style.backgroundColor = typeDef.color;
     }
     dot.title = isConnected
-      ? `${dir === "in" ? "Input" : "Output"} (${typeDef.label}) — Alt+Click or Right-Click to disconnect${dir === "in" ? ", or drag off to detach" : ""}`
-      : `${dir === "in" ? "Input" : "Output"} (${typeDef.label})`;
+      ? `${dir === "in" ? "Input" : "Output"} (${typeDef.label}) — Alt+Click or Right-Click to disconnect${dir === "in" ? ", drag off to detach, or Shift+Drag to rewire" : ""}`
+      : `${dir === "in" ? "Input" : "Output"} (${typeDef.label}) — Drag to connect`;
 
     dot.addEventListener("click", (e) => {
       if ((e.altKey || e.ctrlKey || e.metaKey) && isConnected) {
@@ -826,23 +862,36 @@ class BlockManager {
           action: () => this.disconnectPin(scope, graph, nodeId, pinId, dir)
         });
       }
-      if (dir === "out") {
-        items.push({
-          label: "Start Wire From Pin",
-          hint: pinType,
-          action: () => {
-            this.wireDrag = {
-              scope,
-              fromNode: nodeId,
-              fromPin: pinId,
-              type: pinType,
-              mouseX: e.clientX,
-              mouseY: e.clientY
-            };
-            this._highlightCompatiblePins(scope, pinType);
-          }
-        });
-      }
+      items.push({
+        label: "Start Wire From Pin",
+        hint: pinType,
+        action: () => {
+          this.wireDrag = dir === "out"
+            ? {
+                scope,
+                dir: "out",
+                fromNode: nodeId,
+                fromPin: pinId,
+                type: pinType,
+                startX: e.clientX,
+                startY: e.clientY,
+                mouseX: e.clientX,
+                mouseY: e.clientY
+              }
+            : {
+                scope,
+                dir: "in",
+                toNode: nodeId,
+                toPin: pinId,
+                type: pinType,
+                startX: e.clientX,
+                startY: e.clientY,
+                mouseX: e.clientX,
+                mouseY: e.clientY
+              };
+          this._highlightCompatiblePins(scope, pinType, dir);
+        }
+      });
       if (items.length > 0) {
         this._openContextMenu(e.clientX, e.clientY, `Pin (${typeDef.label})`, items);
       }
@@ -856,13 +905,22 @@ class BlockManager {
         if (e.altKey || e.ctrlKey || e.metaKey) return;
         this.wireDrag = {
           scope,
+          dir: "out",
           fromNode: nodeId,
           fromPin: pinId,
           type: pinType,
+          startX: e.clientX,
+          startY: e.clientY,
           mouseX: e.clientX,
           mouseY: e.clientY
         };
-        this._highlightCompatiblePins(scope, pinType);
+        this._highlightCompatiblePins(scope, pinType, "out");
+      });
+
+      dot.addEventListener("mouseup", (e) => {
+        e.stopPropagation();
+        if (!this.wireDrag || this.wireDrag.scope !== scope) return;
+        this._completeWireConnection(scope, nodeId, pinId, pinType, "out");
       });
     } else {
       dot.addEventListener("mousedown", (e) => {
@@ -870,34 +928,54 @@ class BlockManager {
         e.stopPropagation();
         this._hideContextMenu();
         if (e.altKey || e.ctrlKey || e.metaKey) return;
-        if (!isConnected || nodeId === "__boundary_out__") return;
 
-        const swallow = this._getActiveSwallow();
-        const graph = scope === "dialog" && swallow ? swallow.subGraph : this.rootGraph;
-        const existingLink = graph.links.find((l) => l.toNode === nodeId && l.toPin === pinId);
-        if (!existingLink) return;
+        // If connected (and not Shift-dragging a replacement), detach & re-drag existing source wire
+        if (isConnected && !e.shiftKey && nodeId !== "__boundary_out__") {
+          const swallow = this._getActiveSwallow();
+          const graph = scope === "dialog" && swallow ? swallow.subGraph : this.rootGraph;
+          const existingLink = graph.links.find((l) => l.toNode === nodeId && l.toPin === pinId);
+          if (existingLink) {
+            graph.links = graph.links.filter((l) => l.id !== existingLink.id);
+            const toObj = graph.nodes.find((n) => n.id === nodeId);
+            if (toObj?.kind === "reroute") this._syncRerouteType(graph, toObj);
+            if (scope === "dialog" && swallow) this.rebuildSwallowInterface(swallow);
 
-        graph.links = graph.links.filter((l) => l.id !== existingLink.id);
-        const toObj = graph.nodes.find((n) => n.id === nodeId);
-        if (toObj?.kind === "reroute") this._syncRerouteType(graph, toObj);
-        if (scope === "dialog" && swallow) this.rebuildSwallowInterface(swallow);
+            this.wireDrag = {
+              scope,
+              dir: "out",
+              fromNode: existingLink.fromNode,
+              fromPin: existingLink.fromPin,
+              type: existingLink.type,
+              startX: e.clientX,
+              startY: e.clientY,
+              mouseX: e.clientX,
+              mouseY: e.clientY
+            };
+            this.render();
+            this._highlightCompatiblePins(scope, existingLink.type, "out");
+            return;
+          }
+        }
 
+        // Start backward wire drag from left-side input pin toward an output pin
         this.wireDrag = {
           scope,
-          fromNode: existingLink.fromNode,
-          fromPin: existingLink.fromPin,
-          type: existingLink.type,
+          dir: "in",
+          toNode: nodeId,
+          toPin: pinId,
+          type: pinType,
+          startX: e.clientX,
+          startY: e.clientY,
           mouseX: e.clientX,
           mouseY: e.clientY
         };
-        this.render();
-        this._highlightCompatiblePins(scope, existingLink.type);
+        this._highlightCompatiblePins(scope, pinType, "in");
       });
 
       dot.addEventListener("mouseup", (e) => {
         e.stopPropagation();
         if (!this.wireDrag || this.wireDrag.scope !== scope) return;
-        this._completeWireConnection(scope, nodeId, pinId, pinType);
+        this._completeWireConnection(scope, nodeId, pinId, pinType, "in");
       });
     }
 
@@ -905,7 +983,8 @@ class BlockManager {
   }
 
   _renderRerouteDot(scope, graph, node, worldEl, isSelected) {
-    const typeDef = this._getPinType(node.pinType || "any");
+    const resolvedType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
+    const typeDef = this._getPinType(resolvedType);
     const dot = document.createElement("div");
     dot.className = "glb-reroute-dot" + (isSelected ? " selected" : "");
     dot.style.left = node.x + "px";
@@ -914,8 +993,37 @@ class BlockManager {
     dot.style.color = typeDef.color;
     dot.dataset.scope = scope;
     dot.dataset.node = node.id;
-    dot.dataset.type = node.pinType || "any";
-    dot.title = `Reroute (${typeDef.label}) — Drag to move, Alt+Click to disconnect, right-click for options`;
+    dot.dataset.type = resolvedType;
+    dot.title = `Reroute (${typeDef.label}) — Drag center to move, drag right nub (or Shift+Drag) to branch wire`;
+
+    const outNub = document.createElement("span");
+    outNub.className = "glb-reroute-out";
+    outNub.title = "Drag to pull wire out of reroute";
+    outNub.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || this.spacePressed) return;
+      e.stopPropagation();
+      this._hideContextMenu();
+      const curType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
+      this.wireDrag = {
+        scope,
+        dir: "out",
+        fromNode: node.id,
+        fromPin: "out",
+        type: curType,
+        startX: e.clientX,
+        startY: e.clientY,
+        mouseX: e.clientX,
+        mouseY: e.clientY
+      };
+      this._highlightCompatiblePins(scope, curType, "out");
+    });
+    outNub.addEventListener("mouseup", (e) => {
+      if (this.wireDrag && this.wireDrag.scope === scope && this.wireDrag.fromNode !== node.id && this.wireDrag.toNode !== node.id) {
+        e.stopPropagation();
+        this._completeWireConnection(scope, node.id, "out", resolvedType, "out");
+      }
+    });
+    dot.appendChild(outNub);
 
     dot.addEventListener("click", (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) {
@@ -928,9 +1036,28 @@ class BlockManager {
     });
 
     dot.addEventListener("mousedown", (e) => {
-      if (e.button !== 0 || this.spacePressed) return;
+      if (e.button !== 0 || this.spacePressed || e.target === outNub) return;
       e.stopPropagation();
       this._hideContextMenu();
+
+      // Shift+Drag starts a new outgoing wire directly from the reroute
+      if (e.shiftKey) {
+        const curType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
+        this.wireDrag = {
+          scope,
+          dir: "out",
+          fromNode: node.id,
+          fromPin: "out",
+          type: curType,
+          startX: e.clientX,
+          startY: e.clientY,
+          mouseX: e.clientX,
+          mouseY: e.clientY
+        };
+        this._highlightCompatiblePins(scope, curType, "out");
+        return;
+      }
+
       if (scope === "main") {
         this.selectedNodeId = node.id;
         this.selectedLinkId = null;
@@ -953,29 +1080,34 @@ class BlockManager {
     });
 
     dot.addEventListener("mouseup", (e) => {
-      if (this.wireDrag && this.wireDrag.scope === scope && this.wireDrag.fromNode !== node.id) {
+      if (this.wireDrag && this.wireDrag.scope === scope && this.wireDrag.fromNode !== node.id && this.wireDrag.toNode !== node.id) {
         e.stopPropagation();
-        this._completeWireConnection(scope, node.id, "in", node.pinType || "any");
+        const targetDir = this.wireDrag.dir === "in" ? "out" : "in";
+        this._completeWireConnection(scope, node.id, targetDir, resolvedType, targetDir);
       }
     });
 
     dot.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       e.stopPropagation();
+      const curType = this._resolveRerouteOrigin(graph, node.id)?.type || node.pinType || "any";
       this._openContextMenu(e.clientX, e.clientY, "Reroute Waypoint", [
         {
           label: "Start Wire From Reroute",
-          hint: node.pinType || "any",
+          hint: curType,
           action: () => {
             this.wireDrag = {
               scope,
+              dir: "out",
               fromNode: node.id,
               fromPin: "out",
-              type: node.pinType || "any",
+              type: curType,
+              startX: e.clientX,
+              startY: e.clientY,
               mouseX: e.clientX,
               mouseY: e.clientY
             };
-            this._highlightCompatiblePins(scope, this.wireDrag.type);
+            this._highlightCompatiblePins(scope, curType, "out");
           }
         },
         {
@@ -1181,12 +1313,18 @@ class BlockManager {
       row.className = "glb-pin-row";
 
       const left = document.createElement("div");
-      left.className = "glb-pin-side";
+      left.className = "glb-pin-side is-left";
       const inPin = node.inputs[i];
       if (inPin) {
         const isConnected = graph.links.some((l) => l.toNode === node.id && l.toPin === inPin.id);
         const dot = this._createPinElement(scope, node.id, inPin.id, "in", inPin.type, isConnected);
-        left.append(dot, document.createTextNode(inPin.label));
+        left.append(dot);
+        if (inPin.label) {
+          const lbl = document.createElement("span");
+          lbl.className = "glb-pin-label";
+          lbl.textContent = inPin.label;
+          left.append(lbl);
+        }
 
         if (!isConnected && inPin.editable && (typeof inPin.literal === "number" || typeof inPin.literal === "string")) {
           const inp = document.createElement("input");
@@ -1208,7 +1346,7 @@ class BlockManager {
       }
 
       const right = document.createElement("div");
-      right.className = "glb-pin-side";
+      right.className = "glb-pin-side is-right";
       const outPin = node.outputs[i];
       if (outPin) {
         const isConnected = graph.links.some((l) => l.fromNode === node.id && l.fromPin === outPin.id);
@@ -1216,7 +1354,14 @@ class BlockManager {
         tag.className = "glb-type-tag";
         tag.textContent = outPin.type;
         const dot = this._createPinElement(scope, node.id, outPin.id, "out", outPin.type, isConnected);
-        right.append(tag, document.createTextNode(outPin.label), dot);
+        right.append(tag);
+        if (outPin.label) {
+          const lbl = document.createElement("span");
+          lbl.className = "glb-pin-label";
+          lbl.textContent = outPin.label;
+          right.append(lbl);
+        }
+        right.append(dot);
       }
 
       row.append(left, right);
@@ -1408,16 +1553,33 @@ class BlockManager {
     });
 
     if (this.wireDrag && this.wireDrag.scope === scope) {
-      const p1 = this._getEndpointCenter(scope, surfaceEl, graph, this.wireDrag.fromNode, this.wireDrag.fromPin, "out");
       const sRect = surfaceEl.getBoundingClientRect();
       const typeDef = this._getPinType(this.wireDrag.type);
+      const isReverse = this.wireDrag.dir === "in";
+      const p1 = isReverse
+        ? { x: this.wireDrag.mouseX - sRect.left, y: this.wireDrag.mouseY - sRect.top }
+        : this._getEndpointCenter(scope, surfaceEl, graph, this.wireDrag.fromNode, this.wireDrag.fromPin, "out");
+      const p2 = isReverse
+        ? this._getEndpointCenter(scope, surfaceEl, graph, this.wireDrag.toNode, this.wireDrag.toPin, "in")
+        : { x: this.wireDrag.mouseX - sRect.left, y: this.wireDrag.mouseY - sRect.top };
       const preview = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      preview.setAttribute("d", this._cubicPath(p1.x, p1.y, this.wireDrag.mouseX - sRect.left, this.wireDrag.mouseY - sRect.top));
+      preview.setAttribute("d", this._cubicPath(p1.x, p1.y, p2.x, p2.y));
       preview.setAttribute("fill", "none");
       preview.setAttribute("stroke", typeDef.color);
       preview.setAttribute("stroke-width", "2.25");
       preview.setAttribute("stroke-dasharray", "5 4");
       wiresEl.appendChild(preview);
+    }
+
+    for (const guide of this.snapGuides) {
+      if (guide.scope !== scope) continue;
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("class", "glb-snap-guide");
+      line.setAttribute("x1", String(guide.x1 + cam.x));
+      line.setAttribute("y1", String(guide.y1 + cam.y));
+      line.setAttribute("x2", String(guide.x2 + cam.x));
+      line.setAttribute("y2", String(guide.y2 + cam.y));
+      wiresEl.appendChild(line);
     }
   }
 
@@ -1804,13 +1966,63 @@ class BlockManager {
     if (label) label.textContent = `Camera: ${Math.round(cam.x)}, ${Math.round(cam.y)}`;
   }
 
-  _syncRerouteType(graph, rerouteNode) {
-    if (!rerouteNode || rerouteNode.kind !== "reroute") return;
+  _resolveRerouteOrigin(graph, nodeId, pinId = "out", visited = new Set()) {
+    if (visited.has(nodeId)) return null;
+    visited.add(nodeId);
+
+    const node = graph.nodes.find((n) => n.id === nodeId);
+    if (!node) return null;
+
+    if (node.kind === "reroute") {
+      const incoming = graph.links.find((l) => l.toNode === node.id);
+      if (!incoming) return null;
+      return this._resolveRerouteOrigin(graph, incoming.fromNode, incoming.fromPin, visited);
+    }
+
+    const pin = node.getOutput?.(pinId) || node.outputs?.find((p) => p.id === pinId) || null;
+    return { node, pin, type: pin?.type || "any" };
+  }
+
+  _supportsMultipleOutgoingLinks(graph, nodeId, pinId) {
+    if (nodeId === "__boundary_in__") return true;
+    const origin = this._resolveRerouteOrigin(graph, nodeId, pinId);
+    if (!origin) return true;
+    // Execution outputs trigger a single downstream path; data outputs can fan out to multiple inputs
+    return origin.type !== "exec";
+  }
+
+  _isSingleInputPin(graph, nodeId, pinId) {
+    if (nodeId === "__boundary_out__") return true;
+    const node = graph.nodes.find((n) => n.id === nodeId);
+    if (!node) return true;
+    if (node.kind === "reroute") return true;
+    const pin = node.getInput?.(pinId) || node.inputs?.find((p) => p.id === pinId);
+    // Data input pins hold a single incoming value; exec inputs can merge multiple branches
+    return (pin?.type || "any") !== "exec";
+  }
+
+  _syncRerouteType(graph, rerouteNode, visited = new Set()) {
+    if (!rerouteNode || rerouteNode.kind !== "reroute" || visited.has(rerouteNode.id)) return;
+    visited.add(rerouteNode.id);
+
+    const origin = this._resolveRerouteOrigin(graph, rerouteNode.id);
     const connected = graph.links.find((l) => l.toNode === rerouteNode.id || l.fromNode === rerouteNode.id);
-    const nextType = connected ? connected.type : "any";
+    const nextType = origin?.type || connected?.type || "any";
+
     rerouteNode.pinType = nextType;
     rerouteNode.inputs[0].type = nextType;
     rerouteNode.outputs[0].type = nextType;
+
+    // Propagate type to downstream links and chained reroute waypoints
+    graph.links.forEach((l) => {
+      if (l.fromNode === rerouteNode.id) {
+        l.type = nextType;
+        const downstream = graph.nodes.find((n) => n.id === l.toNode);
+        if (downstream?.kind === "reroute") {
+          this._syncRerouteType(graph, downstream, visited);
+        }
+      }
+    });
   }
 
   _removeLink(scope, graph, linkId, swallowOwner) {
@@ -1823,8 +2035,9 @@ class BlockManager {
     this.render();
   }
 
-  _highlightCompatiblePins(scope, sourceType) {
-    this.container?.querySelectorAll(`.glb-pin[data-scope="${scope}"][data-dir="in"]`).forEach((pinEl) => {
+  _highlightCompatiblePins(scope, sourceType, dragDir = "out") {
+    const targetDir = dragDir === "in" ? "out" : "in";
+    this.container?.querySelectorAll(`.glb-pin[data-scope="${scope}"][data-dir="${targetDir}"]`).forEach((pinEl) => {
       const ok = this._areTypesCompatible(sourceType, pinEl.dataset.type);
       pinEl.classList.toggle("compatible-target", ok);
       pinEl.classList.toggle("incompatible-target", !ok);
@@ -1841,17 +2054,47 @@ class BlockManager {
     });
   }
 
-  _completeWireConnection(scope, toNode, toPin, targetType) {
+  _completeWireConnection(scope, targetNode, targetPin, targetType, targetDir = "in") {
     const swallow = this._getActiveSwallow();
     const graph = scope === "dialog" && swallow ? swallow.subGraph : this.rootGraph;
+    const drag = this.wireDrag;
 
-    if (!this.wireDrag || this.wireDrag.fromNode === toNode) {
+    if (!drag) {
+      this._clearPinHighlights();
+      return;
+    }
+
+    const isReverse = drag.dir === "in";
+    const fromNode = isReverse ? targetNode : drag.fromNode;
+    const fromPin = isReverse ? targetPin : drag.fromPin;
+    const toNode = isReverse ? drag.toNode : targetNode;
+    const toPin = isReverse ? drag.toPin : targetPin;
+
+    // Validate direction pairing (allow reroute nodes as either endpoint)
+    const targetObj = graph.nodes.find((n) => n.id === targetNode);
+    const isTargetReroute = targetObj?.kind === "reroute";
+    if (!isTargetReroute) {
+      if (!isReverse && targetDir !== "in") {
+        this.showToast("Connect an output pin to an input pin.");
+        this.wireDrag = null;
+        this._clearPinHighlights();
+        return;
+      }
+      if (isReverse && targetDir !== "out") {
+        this.showToast("Connect an input pin to an output pin.");
+        this.wireDrag = null;
+        this._clearPinHighlights();
+        return;
+      }
+    }
+
+    if (!fromNode || !toNode || fromNode === toNode) {
       this.wireDrag = null;
       this._clearPinHighlights();
       return;
     }
 
-    const sourceType = this.wireDrag.type;
+    const sourceType = drag.type;
     if (!this._areTypesCompatible(sourceType, targetType)) {
       this.showToast(`Type mismatch: cannot connect "${sourceType}" to "${targetType}".`);
       this.wireDrag = null;
@@ -1862,9 +2105,12 @@ class BlockManager {
     const resolvedType = sourceType !== "any" ? sourceType : targetType;
 
     if (scope === "dialog" && swallow) {
-      if (this.wireDrag.fromNode === "__boundary_in__") {
-        const mIn = swallow.inputs.find((p) => p.id === this.wireDrag.fromPin);
+      if (fromNode === "__boundary_in__") {
+        const mIn = swallow.inputs.find((p) => p.id === fromPin);
         if (mIn && toNode !== "__boundary_out__") {
+          if (this._isSingleInputPin(graph, toNode, toPin)) {
+            graph.links = graph.links.filter((l) => !(l.toNode === toNode && l.toPin === toPin));
+          }
           mIn.innerNodeId = toNode;
           mIn.innerPinId = toPin;
         }
@@ -1876,8 +2122,8 @@ class BlockManager {
       if (toNode === "__boundary_out__") {
         const mOut = swallow.outputs.find((p) => p.id === toPin);
         if (mOut) {
-          mOut.innerNodeId = this.wireDrag.fromNode;
-          mOut.innerPinId = this.wireDrag.fromPin;
+          mOut.innerNodeId = fromNode;
+          mOut.innerPinId = fromPin;
         }
         this.wireDrag = null;
         this._clearPinHighlights();
@@ -1886,17 +2132,31 @@ class BlockManager {
       }
     }
 
-    graph.links = graph.links.filter((l) => !(l.toNode === toNode && l.toPin === toPin));
+    // Replace existing link if target input only accepts one link
+    if (this._isSingleInputPin(graph, toNode, toPin)) {
+      graph.links = graph.links.filter((l) => !(l.toNode === toNode && l.toPin === toPin));
+    }
+
+    // Replace existing link if source output (or reroute origin) only supports one outgoing link
+    if (!this._supportsMultipleOutgoingLinks(graph, fromNode, fromPin)) {
+      graph.links = graph.links.filter((l) => !(l.fromNode === fromNode && l.fromPin === fromPin));
+    }
+
+    // Deduplicate identical link
+    graph.links = graph.links.filter(
+      (l) => !(l.fromNode === fromNode && l.fromPin === fromPin && l.toNode === toNode && l.toPin === toPin)
+    );
+
     graph.links.push({
       id: Block.uid("lnk"),
-      fromNode: this.wireDrag.fromNode,
-      fromPin: this.wireDrag.fromPin,
+      fromNode,
+      fromPin,
       toNode,
       toPin,
       type: resolvedType
     });
 
-    const fromObj = graph.nodes.find((n) => n.id === this.wireDrag.fromNode);
+    const fromObj = graph.nodes.find((n) => n.id === fromNode);
     const toObj = graph.nodes.find((n) => n.id === toNode);
     if (fromObj?.kind === "reroute") this._syncRerouteType(graph, fromObj);
     if (toObj?.kind === "reroute") this._syncRerouteType(graph, toObj);
@@ -2089,6 +2349,161 @@ class BlockManager {
     this.dom.ctxMenu.innerHTML = "";
   }
 
+  _computeDragSnap(scope, graph, surfaceEl, worldEl, info, rawX, rawY, bypassSnap = false) {
+    this.snapGuides = [];
+    if (bypassSnap) return { x: rawX, y: rawY };
+
+    const cam = scope === "dialog" ? this.dialogCam : this.mainCam;
+    const SNAP_PX = 9;
+
+    // 1. Straight-line snapping for reroute waypoints (aligns horizontally/vertically with connected pins & reroutes)
+    if (!info.isBoundary && info.node.kind === "reroute") {
+      const anchors = [];
+      graph.links.forEach((l) => {
+        if (l.toNode === info.node.id) {
+          const pt = this._getEndpointCenter(scope, surfaceEl, graph, l.fromNode, l.fromPin, "out");
+          anchors.push({ x: pt.x - cam.x, y: pt.y - cam.y });
+        }
+        if (l.fromNode === info.node.id) {
+          const pt = this._getEndpointCenter(scope, surfaceEl, graph, l.toNode, l.toPin, "in");
+          anchors.push({ x: pt.x - cam.x, y: pt.y - cam.y });
+        }
+      });
+
+      const swallow = this._getActiveSwallow();
+      if (scope === "dialog" && swallow) {
+        swallow.inputs.forEach((mIn) => {
+          if (mIn.innerNodeId === info.node.id) {
+            const pt = this._getEndpointCenter(scope, surfaceEl, graph, "__boundary_in__", mIn.id, "out");
+            anchors.push({ x: pt.x - cam.x, y: pt.y - cam.y });
+          }
+        });
+        swallow.outputs.forEach((mOut) => {
+          if (mOut.innerNodeId === info.node.id) {
+            const pt = this._getEndpointCenter(scope, surfaceEl, graph, "__boundary_out__", mOut.id, "in");
+            anchors.push({ x: pt.x - cam.x, y: pt.y - cam.y });
+          }
+        });
+      }
+
+      let snappedX = rawX;
+      let snappedY = rawY;
+      let bestDx = SNAP_PX + 1;
+      let bestDy = SNAP_PX + 1;
+      let bestAnchorX = null;
+      let bestAnchorY = null;
+
+      for (const a of anchors) {
+        const dx = Math.abs(rawX - a.x);
+        const dy = Math.abs(rawY - a.y);
+        if (dx < bestDx) {
+          bestDx = dx;
+          snappedX = a.x;
+          bestAnchorX = a;
+        }
+        if (dy < bestDy) {
+          bestDy = dy;
+          snappedY = a.y;
+          bestAnchorY = a;
+        }
+      }
+
+      if (bestAnchorX) {
+        this.snapGuides.push({
+          scope,
+          x1: snappedX,
+          y1: Math.min(snappedY, bestAnchorX.y),
+          x2: snappedX,
+          y2: Math.max(snappedY, bestAnchorX.y)
+        });
+      }
+      if (bestAnchorY) {
+        this.snapGuides.push({
+          scope,
+          x1: Math.min(snappedX, bestAnchorY.x),
+          y1: snappedY,
+          x2: Math.max(snappedX, bestAnchorY.x),
+          y2: snappedY
+        });
+      }
+
+      return { x: Math.round(snappedX), y: Math.round(snappedY) };
+    }
+
+    // 2. Node-to-node edge & center alignment snapping
+    const selfId = info.isBoundary ? info.boundaryKey : info.node.id;
+    const selfEl = worldEl?.querySelector(`.glb-node[data-node-id="${selfId}"]`);
+    const selfW = selfEl?.offsetWidth || (info.isBoundary ? 210 : info.node.kind === "swallow" ? 276 : 236);
+    const selfH = selfEl?.offsetHeight || 100;
+
+    const others = [];
+    worldEl?.querySelectorAll(".glb-node").forEach((el) => {
+      const otherId = el.dataset.nodeId;
+      if (!otherId || otherId === selfId) return;
+      const ox = parseFloat(el.style.left) || 0;
+      const oy = parseFloat(el.style.top) || 0;
+      const ow = el.offsetWidth || 236;
+      const oh = el.offsetHeight || 100;
+      others.push({ x: ox, y: oy, w: ow, h: oh });
+    });
+
+    let snappedX = rawX;
+    let snappedY = rawY;
+    let bestDx = SNAP_PX + 1;
+    let bestDy = SNAP_PX + 1;
+    let guideX = null;
+    let guideY = null;
+
+    for (const o of others) {
+      const xPairs = [
+        [rawX, o.x, o.x],
+        [rawX + selfW / 2, o.x + o.w / 2, o.x + o.w / 2],
+        [rawX + selfW, o.x + o.w, o.x + o.w],
+        [rawX, o.x + o.w, o.x + o.w],
+        [rawX + selfW, o.x, o.x]
+      ];
+      for (const [selfVal, targetVal, lineCoord] of xPairs) {
+        const diff = targetVal - selfVal;
+        if (Math.abs(diff) < bestDx) {
+          bestDx = Math.abs(diff);
+          snappedX = rawX + diff;
+          guideX = {
+            scope,
+            x1: lineCoord,
+            y1: Math.min(snappedY, o.y) - 12,
+            x2: lineCoord,
+            y2: Math.max(snappedY + selfH, o.y + o.h) + 12
+          };
+        }
+      }
+
+      const yPairs = [
+        [rawY, o.y, o.y],
+        [rawY + selfH / 2, o.y + o.h / 2, o.y + o.h / 2],
+        [rawY + selfH, o.y + o.h, o.y + o.h]
+      ];
+      for (const [selfVal, targetVal, lineCoord] of yPairs) {
+        const diff = targetVal - selfVal;
+        if (Math.abs(diff) < bestDy) {
+          bestDy = Math.abs(diff);
+          snappedY = rawY + diff;
+          guideY = {
+            scope,
+            x1: Math.min(snappedX, o.x) - 12,
+            y1: lineCoord,
+            x2: Math.max(snappedX + selfW, o.x + o.w) + 12,
+            y2: lineCoord
+          };
+        }
+      }
+    }
+
+    if (guideX) this.snapGuides.push(guideX);
+    if (guideY) this.snapGuides.push(guideY);
+
+    return { x: Math.round(snappedX), y: Math.round(snappedY) };
+  }
+
   _onWindowMouseMove(e) {
     if (this.panState) {
       const dx = e.clientX - this.panState.startClientX;
@@ -2128,10 +2543,33 @@ class BlockManager {
     }
 
     if (this.dragInfo) {
-      this.dragInfo.node.x = this.dragInfo.startNodeX + (e.clientX - this.dragInfo.startClientX);
-      this.dragInfo.node.y = this.dragInfo.startNodeY + (e.clientY - this.dragInfo.startClientY);
+      const rawX = this.dragInfo.startNodeX + (e.clientX - this.dragInfo.startClientX);
+      const rawY = this.dragInfo.startNodeY + (e.clientY - this.dragInfo.startClientY);
+      const isMain = this.dragInfo.scope === "main";
+      const swallow = isMain ? null : this._getActiveSwallow();
+      const graph = isMain ? this.rootGraph : swallow?.subGraph;
+      const surfaceEl = isMain ? this.dom.mainSurface : this.dom.dialogSurface;
+      const worldEl = isMain ? this.dom.mainWorld : this.dom.dialogWorld;
 
-      if (this.dragInfo.scope === "main") {
+      if (graph && surfaceEl && worldEl) {
+        const snapped = this._computeDragSnap(
+          this.dragInfo.scope,
+          graph,
+          surfaceEl,
+          worldEl,
+          this.dragInfo,
+          rawX,
+          rawY,
+          e.altKey
+        );
+        this.dragInfo.node.x = snapped.x;
+        this.dragInfo.node.y = snapped.y;
+      } else {
+        this.dragInfo.node.x = rawX;
+        this.dragInfo.node.y = rawY;
+      }
+
+      if (isMain) {
         this.dragInfo.hoverSwallowId = null;
         this.dragInfo.hoverValid = false;
 
@@ -2170,26 +2608,26 @@ class BlockManager {
           selectedWireId: this.selectedLinkId,
           swallowOwner: null
         });
-      } else {
-        const swallow = this._getActiveSwallow();
-        if (swallow) {
-          const el = this.dragInfo.node.kind === "reroute"
-            ? this.dom.dialogWorld.querySelector(`.glb-reroute-dot[data-node="${this.dragInfo.node.id}"]`)
-            : this.dom.dialogWorld.querySelector(`.glb-node[data-node-id="${this.dragInfo.node.id}"]`);
-          if (el) {
-            el.style.left = this.dragInfo.node.x + "px";
-            el.style.top = this.dragInfo.node.y + "px";
-          }
-          this._drawViewWires({
-            scope: "dialog",
-            graph: swallow.subGraph,
-            surfaceEl: this.dom.dialogSurface,
-            wiresEl: this.dom.dialogWires,
-            badgesEl: this.dom.dialogBadges,
-            selectedWireId: this.selectedInnerLinkId,
-            swallowOwner: swallow
-          });
+      } else if (swallow) {
+        const selector = this.dragInfo.isBoundary
+          ? `.glb-node[data-node-id="${this.dragInfo.boundaryKey}"]`
+          : this.dragInfo.node.kind === "reroute"
+            ? `.glb-reroute-dot[data-node="${this.dragInfo.node.id}"]`
+            : `.glb-node[data-node-id="${this.dragInfo.node.id}"]`;
+        const el = this.dom.dialogWorld.querySelector(selector);
+        if (el) {
+          el.style.left = this.dragInfo.node.x + "px";
+          el.style.top = this.dragInfo.node.y + "px";
         }
+        this._drawViewWires({
+          scope: "dialog",
+          graph: swallow.subGraph,
+          surfaceEl: this.dom.dialogSurface,
+          wiresEl: this.dom.dialogWires,
+          badgesEl: this.dom.dialogBadges,
+          selectedWireId: this.selectedInnerLinkId,
+          swallowOwner: swallow
+        });
       }
     } else if (this.wireDrag) {
       this.wireDrag.mouseX = e.clientX;
@@ -2221,7 +2659,7 @@ class BlockManager {
     }
   }
 
-  _onWindowMouseUp() {
+  _onWindowMouseUp(e) {
     if (this.panState) {
       if (this.panState.isRightButton && this.panState.moved) {
         this.suppressNextContextMenu = true;
@@ -2234,6 +2672,7 @@ class BlockManager {
     if (this.dragInfo) {
       const info = this.dragInfo;
       this.dragInfo = null;
+      this.snapGuides = [];
       this.dom.mainWorld?.querySelectorAll(".glb-node.is-swallow").forEach((el) => {
         el.classList.remove("drop-valid", "drop-invalid");
       });
@@ -2254,8 +2693,86 @@ class BlockManager {
     }
 
     if (this.wireDrag) {
+      const drag = this.wireDrag;
       this.wireDrag = null;
       this._clearPinHighlights();
+
+      const movedDist = Math.hypot((e?.clientX ?? drag.mouseX) - drag.startX, (e?.clientY ?? drag.mouseY) - drag.startY);
+      const surfaceEl = drag.scope === "dialog" ? this.dom.dialogSurface : this.dom.mainSurface;
+      const swallow = this._getActiveSwallow();
+      const graph = drag.scope === "dialog" && swallow ? swallow.subGraph : this.rootGraph;
+      const cam = drag.scope === "dialog" ? this.dialogCam : this.mainCam;
+
+      // Dropping a wire onto blank canvas spawns a reroute waypoint at the cursor
+      if (movedDist > 8 && surfaceEl && graph && e) {
+        const sRect = surfaceEl.getBoundingClientRect();
+        const insideSurface =
+          e.clientX >= sRect.left &&
+          e.clientX <= sRect.right &&
+          e.clientY >= sRect.top &&
+          e.clientY <= sRect.bottom;
+
+        if (insideSurface) {
+          const worldX = Math.round(e.clientX - sRect.left - cam.x);
+          const worldY = Math.round(e.clientY - sRect.top - cam.y);
+          const rrNode = this.createBlockInstance("__reroute__", worldX, worldY, {
+            pinType: drag.type
+          });
+          graph.nodes.push(rrNode);
+
+          if (drag.dir === "in") {
+            if (this._isSingleInputPin(graph, drag.toNode, drag.toPin)) {
+              graph.links = graph.links.filter((l) => !(l.toNode === drag.toNode && l.toPin === drag.toPin));
+            }
+            if (drag.scope === "dialog" && swallow && drag.toNode === "__boundary_out__") {
+              const mOut = swallow.outputs.find((p) => p.id === drag.toPin);
+              if (mOut) {
+                mOut.innerNodeId = rrNode.id;
+                mOut.innerPinId = "out";
+              }
+            } else {
+              graph.links.push({
+                id: Block.uid("lnk"),
+                fromNode: rrNode.id,
+                fromPin: "out",
+                toNode: drag.toNode,
+                toPin: drag.toPin,
+                type: drag.type
+              });
+            }
+          } else {
+            if (!this._supportsMultipleOutgoingLinks(graph, drag.fromNode, drag.fromPin)) {
+              graph.links = graph.links.filter((l) => !(l.fromNode === drag.fromNode && l.fromPin === drag.fromPin));
+            }
+            if (drag.scope === "dialog" && swallow && drag.fromNode === "__boundary_in__") {
+              const mIn = swallow.inputs.find((p) => p.id === drag.fromPin);
+              if (mIn) {
+                mIn.innerNodeId = rrNode.id;
+                mIn.innerPinId = "in";
+              }
+            } else {
+              graph.links.push({
+                id: Block.uid("lnk"),
+                fromNode: drag.fromNode,
+                fromPin: drag.fromPin,
+                toNode: rrNode.id,
+                toPin: "in",
+                type: drag.type
+              });
+            }
+          }
+
+          this._syncRerouteType(graph, rrNode);
+          if (drag.scope === "dialog" && swallow) {
+            this.selectedInnerNodeId = rrNode.id;
+            this.rebuildSwallowInterface(swallow);
+          } else {
+            this.selectedNodeId = rrNode.id;
+          }
+          this._notifyChange("insertReroute", { reroute: rrNode });
+        }
+      }
+
       this.render();
     }
   }
@@ -2707,12 +3224,22 @@ svg.glb-wires {
 
 .glb-node {
   position: absolute;
-  width: 232px;
+  width: max-content;
+  min-width: 236px;
+  max-width: 440px;
   background: #ffffff;
   border: 1.5px solid #cbd5e1;
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.07);
   cursor: default;
+}
+
+.glb-snap-guide {
+  stroke: #3b82f6;
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+  opacity: 0.85;
+  pointer-events: none;
 }
 
 .glb-node.selected {
@@ -2721,7 +3248,9 @@ svg.glb-wires {
 }
 
 .glb-node.is-swallow {
-  width: 272px;
+  width: max-content;
+  min-width: 276px;
+  max-width: 480px;
   border: 2px solid #4f46e5;
   box-shadow: 0 6px 18px rgba(79, 70, 229, 0.12);
 }
@@ -2739,7 +3268,9 @@ svg.glb-wires {
 }
 
 .glb-node.is-boundary {
-  width: 210px;
+  width: max-content;
+  min-width: 210px;
+  max-width: 360px;
   border: 1.5px dashed #4f46e5;
   background: #fafaff;
 }
@@ -2754,7 +3285,7 @@ svg.glb-wires {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
 }
 
 .glb-node-head.head-standard {
@@ -2770,7 +3301,7 @@ svg.glb-wires {
 .glb-node-head.head-boundary {
   background: #e0e7ff;
   color: #3730a3;
-  cursor: default;
+  cursor: move;
 }
 
 .glb-node-title-text {
@@ -2843,13 +3374,18 @@ svg.glb-wires {
   justify-content: space-between;
   font-size: 12px;
   min-height: 22px;
-  gap: 6px;
+  gap: 14px;
 }
 
 .glb-pin-side {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
+}
+
+.glb-pin-label {
+  white-space: nowrap;
 }
 
 .glb-node-body input[type="number"],
@@ -2871,6 +3407,7 @@ svg.glb-wires {
   background: #f1f5f9;
   padding: 1px 4px;
   border-radius: 3px;
+  white-space: nowrap;
 }
 
 .glb-swallow-well {
@@ -2915,35 +3452,71 @@ svg.glb-wires {
 .glb-reroute-dot {
   position: absolute;
   transform: translate(-50%, -50%);
-  width: 14px;
-  height: 14px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 2.5px solid #64748b;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+  background: transparent;
+  border: 2.5px solid transparent;
   cursor: move;
   z-index: 6;
-  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  transition: transform 0.1s ease;
+}
+
+.glb-reroute-dot::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2.5px solid currentColor;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
+  pointer-events: none;
+  transition: box-shadow 0.1s ease, transform 0.1s ease;
 }
 
 .glb-reroute-dot::after {
   content: "";
   position: absolute;
-  inset: 2px;
+  inset: 7px;
   border-radius: 50%;
   background: currentColor;
-  opacity: 0.85;
+  opacity: 0.9;
   pointer-events: none;
 }
 
-.glb-reroute-dot:hover,
-.glb-reroute-dot.selected {
-  transform: translate(-50%, -50%) scale(1.28);
+.glb-reroute-out {
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid currentColor;
+  cursor: crosshair;
+  opacity: 0;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.glb-reroute-dot:hover .glb-reroute-out,
+.glb-reroute-dot.selected .glb-reroute-out {
+  opacity: 1;
+}
+
+.glb-reroute-out:hover {
+  transform: translateY(-50%) scale(1.25);
+  background: currentColor;
+}
+
+.glb-reroute-dot:hover::before,
+.glb-reroute-dot.selected::before {
+  transform: scale(1.12);
   box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.22);
 }
 
-.glb-reroute-dot.compatible-target {
-  transform: translate(-50%, -50%) scale(1.38);
+.glb-reroute-dot.compatible-target::before {
+  transform: scale(1.22);
   box-shadow: 0 0 0 5px rgba(5, 150, 105, 0.32);
 }
 
