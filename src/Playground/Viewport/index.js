@@ -962,6 +962,7 @@ class Viewport {
     lines.push(`const canvas = document.getElementById("game-canvas");`);
     lines.push(`canvas.width = ${Number(vp.width || 1280)};`);
     lines.push(`canvas.height = ${Number(vp.height || 720)};`);
+    lines.push(`var game = null;`);
     lines.push(``);
 
     const embeddedAssets = {};
@@ -980,6 +981,36 @@ class Viewport {
 
     lines.push(`// --- Embedded Project Assets ---`);
     lines.push(`const EMBEDDED_ASSETS = ${JSON.stringify(embeddedAssets, null, 2)};`);
+    lines.push(``);
+
+    if (is2D) {
+      lines.push(`const renderCanvas = document.createElement("canvas");`);
+      lines.push(`renderCanvas.width = canvas.width;`);
+      lines.push(`renderCanvas.height = canvas.height;`);
+      lines.push(`const renderCtx = GameLib2D.GameLib.getContext(renderCanvas);`);
+      lines.push(`const viewportCtx = GameLib2D.GameLib.getContext(canvas);`);
+      lines.push(`game = new GameLib2D.GameLib(renderCanvas, renderCtx, canvas, viewportCtx, {`);
+      lines.push(`  canvas,`);
+      lines.push(`  width: canvas.width,`);
+      lines.push(`  height: canvas.height`);
+      lines.push(`});`);
+      lines.push(`const gl = null;`);
+    } else {
+      lines.push(`let gl = GameLib3D.GameLib.getContext(canvas, true);`);
+      lines.push(`let webGL2 = true;`);
+      lines.push(`if (!gl) {`);
+      lines.push(`  gl = GameLib3D.GameLib.getContext(canvas, false);`);
+      lines.push(`  webGL2 = false;`);
+      lines.push(`}`);
+      lines.push(`game = new GameLib3D.GameLib(canvas, gl, {`);
+      lines.push(`  canvas,`);
+      lines.push(`  width: canvas.width,`);
+      lines.push(`  height: canvas.height,`);
+      lines.push(`  webGL2`);
+      lines.push(`});`);
+    }
+
+    lines.push(``);
     lines.push(`game.getAssetDataUrl = (assetId) => EMBEDDED_ASSETS[assetId]?.dataUrl || null;`);
     lines.push(`game.getAssetBlob = (assetId) => {`);
     lines.push(`  const dataUrl = EMBEDDED_ASSETS[assetId]?.dataUrl;`);
@@ -1000,33 +1031,6 @@ class Viewport {
     lines.push(`  img.src = dataUrl;`);
     lines.push(`});`);
     lines.push(``);
-
-    if (is2D) {
-      lines.push(`const renderCanvas = document.createElement("canvas");`);
-      lines.push(`renderCanvas.width = canvas.width;`);
-      lines.push(`renderCanvas.height = canvas.height;`);
-      lines.push(`const renderCtx = GameLib2D.GameLib.getContext(renderCanvas);`);
-      lines.push(`const viewportCtx = GameLib2D.GameLib.getContext(canvas);`);
-      lines.push(`const game = new GameLib2D.GameLib(renderCanvas, renderCtx, canvas, viewportCtx, {`);
-      lines.push(`  canvas,`);
-      lines.push(`  width: canvas.width,`);
-      lines.push(`  height: canvas.height`);
-      lines.push(`});`);
-      lines.push(`const gl = null;`);
-    } else {
-      lines.push(`let gl = GameLib3D.GameLib.getContext(canvas, true);`);
-      lines.push(`let webGL2 = true;`);
-      lines.push(`if (!gl) {`);
-      lines.push(`  gl = GameLib3D.GameLib.getContext(canvas, false);`);
-      lines.push(`  webGL2 = false;`);
-      lines.push(`}`);
-      lines.push(`const game = new GameLib3D.GameLib(canvas, gl, {`);
-      lines.push(`  canvas,`);
-      lines.push(`  width: canvas.width,`);
-      lines.push(`  height: canvas.height,`);
-      lines.push(`  webGL2`);
-      lines.push(`});`);
-    }
 
     lines.push(`globalThis.game = game;`);
     lines.push(``);
@@ -1264,12 +1268,14 @@ class Viewport {
         const bodyCode = res.code && res.code.trim() ? res.code : "";
         if (!bodyCode) continue;
 
+        const safeBodyCode = bodyCode.replace(/\b(?:const|let)\s+game\b/g, "var game");
+
         lines.push(`await (async () => {`);
         lines.push(`  // Block Graph: ${ws.name}`);
         lines.push(`  const self = ${ws.targetObjectId ? `sceneObjects.get(${JSON.stringify(ws.targetObjectId)}) || null` : "null"};`);
         lines.push(`  const __telemetry = (nodeId, pinId, val) => window.__glbTelemetry?.(${JSON.stringify(ws.id)}, nodeId, pinId, val);`);
         lines.push(
-          bodyCode
+          safeBodyCode
             .split("\n")
             .map((l) => `  ${l}`)
             .join("\n")
@@ -1285,11 +1291,12 @@ class Viewport {
     lines.push(`// --- User Scripts ---`);
     for (const sc of project.scripts || []) {
       if (!sc.source || !sc.source.trim()) continue;
+      const safeScriptSource = sc.source.replace(/\b(?:const|let)\s+game\b/g, "var game");
       lines.push(`await (async () => {`);
       lines.push(`  // Script: ${sc.name}`);
       lines.push(`  const self = ${sc.targetObjectId ? `sceneObjects.get(${JSON.stringify(sc.targetObjectId)}) || null` : "null"};`);
       lines.push(
-        sc.source
+        safeScriptSource
           .split("\n")
           .map((l) => `  ${l}`)
           .join("\n")
@@ -1400,6 +1407,7 @@ class Viewport {
 <body>
   <canvas id="game-canvas" tabindex="0"></canvas>
   <script>
+    window.__glbPreviewActive = true;
     (function () {
       const sendToIde = (payload) => {
         try {
@@ -1530,7 +1538,7 @@ class Viewport {
 
       // Detect if the user navigated the popup away from about:blank
       try {
-        if (win.location.href !== "about:blank") {
+        if (win.__glbPreviewActive !== true) {
           this._handlePopupExited();
         }
       } catch {
@@ -1565,7 +1573,7 @@ class Viewport {
           return;
         }
         try {
-          if (win.location.href !== "about:blank") {
+          if (win.__glbPreviewActive !== true) {
             this._handlePopupExited();
           }
         } catch {
