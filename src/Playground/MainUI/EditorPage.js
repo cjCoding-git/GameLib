@@ -291,7 +291,7 @@ class EditorPage {
 
     const EditorMap = {
       logic: globalThis.Playground?.LogicEditor,
-      text: globalThis.Playground?.TextEditor || ScriptEditor,
+      text: ScriptEditor,
       shader: globalThis.Playground?.ShaderEditor,
       terrain: globalThis.Playground?.TerrainEditor
     };
