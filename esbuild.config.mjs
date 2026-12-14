@@ -25,6 +25,7 @@ const inlineTerrainWorkerPlugin = {
         external: ['ws', 'crypto', 'path', 'fs'],
         loader: {
           '.glsl': 'text',
+          '.include': 'text',
           '.txt': 'text'
         }
       });
@@ -47,7 +48,8 @@ try {
     external: ['ws', 'crypto', 'path', 'fs'],
     loader: {
       '.glsl': 'text',
-      '.txt': 'text',
+      '.include': 'text',
+      '.txt': 'text'
     },
     plugins: [inlineTerrainWorkerPlugin],
   });
