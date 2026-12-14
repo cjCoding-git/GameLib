@@ -197,7 +197,7 @@ class GameLib3DBlocks {
       { id: "texture", label: "Texture", type: PinTypes.TEXTURE_3D }
     ],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
-    compile: (_n, inp) => `${inp.material}.setTexture(${inp.texture}.texture);`
+    compile: (_n, inp) => `${inp.material}.setTexture(${inp.texture});`
   };
 
   static LOAD_TEXTURE_3D = {
