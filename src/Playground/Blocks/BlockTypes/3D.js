@@ -288,7 +288,8 @@ class GameLib3DBlocks {
       { id: "exec", label: "", type: PinTypes.EXEC },
       { id: "camera", label: "Camera", type: PinTypes.CAMERA_3D },
       { id: "moveSpeed", label: "Move Speed", type: PinTypes.NUMBER, defaultValue: 8 },
-      { id: "requirePointerLock", label: "Pointer Lock", type: PinTypes.BOOLEAN, defaultValue: false }
+      { id: "requirePointerLock", label: "Pointer Lock", type: PinTypes.BOOLEAN, defaultValue: false },
+      { id: "clickToLock", label: "Click to Lock", type: PinTypes.BOOLEAN, defaultValue: true }
     ],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
     compile: (_n, inp, { flags }) => {
@@ -305,6 +306,7 @@ class GameLib3DBlocks {
         `    up: [GameLibCore.InputManager.KEYS.SPACE],`,
         `    down: [GameLibCore.InputManager.KEYS.SHIFT]`,
         `  }`,
+        `  clickToLock: ${inp.clickToLock}`,
         `});`
       ].join("\n");
     }
