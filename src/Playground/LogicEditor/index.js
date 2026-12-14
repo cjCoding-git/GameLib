@@ -9,48 +9,18 @@ const ICONS = {
   target: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>`
 };
 
-function readIn(ctx, node, id, fallback = "0") {
-  let raw;
-  if (typeof ctx?.getInput === "function") raw = ctx.getInput(node, id);
-  else if (typeof ctx?.input === "function") raw = ctx.input(node, id);
-  else if (typeof ctx?.readInput === "function") raw = ctx.readInput(node, id);
-
-  if (raw !== undefined && raw !== null && String(raw).trim() !== "") {
-    return String(raw);
-  }
-
-  const pin = node.inputs?.find((p) => p.id === id);
-  if (!pin || pin.literal === undefined || pin.literal === null || pin.literal === "") {
-    return fallback;
-  }
-  if (typeof pin.literal === "object") return JSON.stringify(pin.literal);
-  return typeof pin.literal === "string" ? JSON.stringify(pin.literal) : String(pin.literal);
-}
-
-function readTarget(ctx, node, id = "target") {
-  const raw = readIn(ctx, node, id, "self");
-  if (!raw || raw === "self" || raw === '""' || raw === "null" || raw === "undefined") {
-    return "self";
-  }
-  return `((_t) => (typeof _t === "string" ? (game.getObject(_t) || self) : (_t || self)))(${raw})`;
-}
-
-function readExec(ctx, node, id, helpers) {
-  if (typeof helpers?.body === "function") return helpers.body(id) || "";
-  if (typeof helpers?.compileExec === "function") return helpers.compileExec(node, id) || "";
-  if (typeof ctx?.body === "function") return ctx.body(id) || "";
-  if (typeof ctx?.compileExec === "function") return ctx.compileExec(node, id) || "";
-  if (typeof ctx?.compileChain === "function") return ctx.compileChain(node, id) || "";
-  if (typeof ctx?.compileExecChain === "function") return ctx.compileExecChain(node, id) || "";
-  if (typeof ctx?.exec === "function") return ctx.exec(node, id) || "";
-  return "";
-}
-
 function indentBlock(code) {
   return String(code || "")
     .split("\n")
     .map((line) => (line ? `  ${line}` : line))
     .join("\n");
+}
+
+function resolveTarget(targetExpr) {
+  if (!targetExpr || targetExpr === '""' || targetExpr === "null" || targetExpr === "undefined") {
+    return "self";
+  }
+  return `((_t) => (typeof _t === "string" ? (game.getObject(_t) || self) : (_t || self)))(${targetExpr})`;
 }
 
 const KEY_OPTIONS = [
@@ -68,312 +38,253 @@ const KEY_OPTIONS = [
   "Escape"
 ];
 
-const EXTRA_LOGIC_BLOCKS = [
-  // --- Constants ---
-  {
-    typeId: "logic.const.number",
-    title: "Constant Number",
-    category: "Constants",
-    kind: "pure",
-    color: "#0284c7",
-    inputs: [{ id: "val", label: "Value", type: "number", literal: 1 }],
-    outputs: [{ id: "value", label: "Number", type: "number" }],
-    compile: (n, c) => ({ value: `Number(${readIn(c, n, "val", "0")})` }),
-    evaluate: (c) => ({ value: Number(c.getInput("val")) || 0 })
-  },
-  {
-    typeId: "logic.const.int",
-    title: "Constant Integer",
-    category: "Constants",
-    kind: "pure",
-    color: "#0284c7",
-    inputs: [{ id: "val", label: "Value", type: "int", literal: 0 }],
-    outputs: [{ id: "value", label: "Int", type: "number" }],
-    compile: (n, c) => ({ value: `Math.round(Number(${readIn(c, n, "val", "0")}))` }),
-    evaluate: (c) => ({ value: Math.round(Number(c.getInput("val")) || 0) })
-  },
-  {
-    typeId: "logic.const.string",
-    title: "Constant String",
-    category: "Constants",
-    kind: "pure",
-    color: "#0284c7",
-    inputs: [{ id: "val", label: "Text", type: "string", literal: "Hello" }],
-    outputs: [{ id: "value", label: "String", type: "string" }],
-    compile: (n, c) => ({ value: `String(${readIn(c, n, "val", '""')})` }),
-    evaluate: (c) => ({ value: String(c.getInput("val") ?? "") })
-  },
-  {
-    typeId: "logic.const.boolean",
-    title: "Constant Boolean",
-    category: "Constants",
-    kind: "pure",
-    color: "#0284c7",
-    inputs: [{ id: "val", label: "Flag", type: "boolean", literal: true }],
-    outputs: [{ id: "value", label: "Boolean", type: "boolean" }],
-    compile: (n, c) => ({ value: `Boolean(${readIn(c, n, "val", "false")})` }),
-    evaluate: (c) => ({ value: Boolean(c.getInput("val")) })
-  },
-  {
-    typeId: "logic.const.color",
-    title: "Constant Color",
-    category: "Constants",
-    kind: "pure",
-    color: "#0284c7",
-    inputs: [{ id: "val", label: "Color", type: "color", literal: "#2563eb" }],
-    outputs: [{ id: "value", label: "Hex Color", type: "string" }],
-    compile: (n, c) => ({ value: `String(${readIn(c, n, "val", '"#2563eb"')})` }),
-    evaluate: (c) => ({ value: String(c.getInput("val") || "#2563eb") })
-  },
-  {
-    typeId: "logic.const.vec2",
-    title: "Constant Vector2",
-    category: "Constants",
-    kind: "pure",
-    color: "#0284c7",
-    inputs: [
-      { id: "x", label: "X", type: "number", literal: 0 },
-      { id: "y", label: "Y", type: "number", literal: 0 }
-    ],
-    outputs: [{ id: "vec", label: "Vec2", type: "vec2" }],
-    compile: (n, c) => ({
-      vec: `({ x: Number(${readIn(c, n, "x", "0")}), y: Number(${readIn(c, n, "y", "0")}) })`
-    }),
-    evaluate: (c) => ({
-      vec: { x: Number(c.getInput("x")) || 0, y: Number(c.getInput("y")) || 0 }
-    })
-  },
-  {
-    typeId: "logic.const.vec3",
-    title: "Constant Vector3",
-    category: "Constants",
-    kind: "pure",
-    color: "#0284c7",
-    inputs: [
-      { id: "x", label: "X", type: "number", literal: 0 },
-      { id: "y", label: "Y", type: "number", literal: 0 },
-      { id: "z", label: "Z", type: "number", literal: 0 }
-    ],
-    outputs: [{ id: "vec", label: "Vec3", type: "vec3" }],
-    compile: (n, c) => ({
-      vec: `({ x: Number(${readIn(c, n, "x", "0")}), y: Number(${readIn(c, n, "y", "0")}), z: Number(${readIn(c, n, "z", "0")}) })`
-    }),
-    evaluate: (c) => ({
-      vec: {
-        x: Number(c.getInput("x")) || 0,
-        y: Number(c.getInput("y")) || 0,
-        z: Number(c.getInput("z")) || 0
-      }
-    })
-  },
-  {
-    typeId: "logic.const.object",
-    title: "Scene Object",
-    category: "Constants",
-    kind: "pure",
-    color: "#0284c7",
-    inputs: [{ id: "objId", label: "Object", type: "object", literal: "" }],
-    outputs: [{ id: "obj", label: "Object", type: "object" }],
-    compile: (n, c) => ({ obj: `(game.getObject(${readIn(c, n, "objId", '""')}) || self)` })
-  },
-  {
-    typeId: "logic.const.key",
-    title: "Keyboard Key",
-    category: "Constants",
-    kind: "pure",
-    color: "#0284c7",
-    inputs: [{ id: "key", label: "Key", type: "string", options: KEY_OPTIONS, literal: "Space" }],
-    outputs: [{ id: "key", label: "Key Code", type: "string" }],
-    compile: (n, c) => ({ key: `String(${readIn(c, n, "key", '"Space"')})` }),
-    evaluate: (c) => ({ key: String(c.getInput("key") || "Space") })
-  },
+function buildExtraLogicBlocks(PinTypes) {
+  const EXEC = PinTypes.EXEC || "exec";
+  const NUMBER = PinTypes.NUMBER || "number";
+  const STRING = PinTypes.STRING || "string";
+  const BOOLEAN = PinTypes.BOOLEAN || "boolean";
+  const ANY = PinTypes.ANY || "any";
+  const OBJECT_3D = PinTypes.OBJECT_3D || "object";
+  const VEC2 = PinTypes.VEC2 || "vec2";
+  const VEC3 = PinTypes.VEC3 || "vec3";
 
-  // --- Events ---
-  {
-    typeId: "gamelib.event.onStart",
-    title: "On Game Start",
-    category: "Events",
-    kind: "event",
-    color: "#dc2626",
-    inputs: [],
-    outputs: [{ id: "exec", label: "Exec", type: "exec" }],
-    compile: (n, c, h) =>
-      `game.onStart(() => {\n${indentBlock(readExec(c, n, "exec", h))}\n});\n`
-  },
-  {
-    typeId: "gamelib.event.onTick",
-    title: "On Tick (Every Frame)",
-    category: "Events",
-    kind: "event",
-    color: "#dc2626",
-    inputs: [],
-    outputs: [
-      { id: "exec", label: "Exec", type: "exec" },
-      { id: "dt", label: "Delta Time (dt)", type: "number" },
-      { id: "time", label: "Elapsed Time", type: "number" }
-    ],
-    compile: (n, c, h) => {
-      c?.setOutput?.(n, "dt", "dt");
-      c?.setOutput?.(n, "time", "time");
-      return `game.onTick((dt, time) => {\n${indentBlock(readExec(c, n, "exec", h))}\n});\n`;
-    }
-  },
-  {
-    typeId: "gamelib.event.onKeyDown",
-    title: "On Key Pressed",
-    category: "Events",
-    kind: "event",
-    color: "#dc2626",
-    inputs: [{ id: "key", label: "Key", type: "string", options: KEY_OPTIONS, literal: "Space" }],
-    outputs: [{ id: "exec", label: "Exec", type: "exec" }],
-    compile: (n, c, h) =>
-      `game.onKeyDown(${readIn(c, n, "key", '"Space"')}, () => {\n${indentBlock(readExec(c, n, "exec", h))}\n});\n`
-  },
+  return [
+    // --- Constants ---
+    {
+      id: "logic.const.number",
+      category: "Constants",
+      label: "Constant Number",
+      inputs: [{ id: "val", label: "Value", type: NUMBER, defaultValue: 1 }],
+      outputs: [{ id: "value", label: "Number", type: NUMBER }],
+      expr: (_n, inp) => `Number(${inp.val})`
+    },
+    {
+      id: "logic.const.int",
+      category: "Constants",
+      label: "Constant Integer",
+      inputs: [{ id: "val", label: "Value", type: NUMBER, defaultValue: 0 }],
+      outputs: [{ id: "value", label: "Int", type: NUMBER }],
+      expr: (_n, inp) => `Math.round(Number(${inp.val}))`
+    },
+    {
+      id: "logic.const.string",
+      category: "Constants",
+      label: "Constant String",
+      inputs: [{ id: "val", label: "Text", type: STRING, defaultValue: "Hello" }],
+      outputs: [{ id: "value", label: "String", type: STRING }],
+      expr: (_n, inp) => `String(${inp.val})`
+    },
+    {
+      id: "logic.const.boolean",
+      category: "Constants",
+      label: "Constant Boolean",
+      inputs: [{ id: "val", label: "Flag", type: BOOLEAN, defaultValue: true }],
+      outputs: [{ id: "value", label: "Boolean", type: BOOLEAN }],
+      expr: (_n, inp) => `Boolean(${inp.val})`
+    },
+    {
+      id: "logic.const.color",
+      category: "Constants",
+      label: "Constant Hex Color",
+      inputs: [{ id: "val", label: "Color", type: STRING, defaultValue: "#2563eb" }],
+      outputs: [{ id: "value", label: "Hex Color", type: STRING }],
+      expr: (_n, inp) => `String(${inp.val})`
+    },
+    {
+      id: "logic.const.vec2",
+      category: "Constants",
+      label: "Constant Vector2",
+      inputs: [
+        { id: "x", label: "X", type: NUMBER, defaultValue: 0 },
+        { id: "y", label: "Y", type: NUMBER, defaultValue: 0 }
+      ],
+      outputs: [{ id: "vec", label: "Vec2", type: VEC2 }],
+      expr: (_n, inp) => `[${inp.x}, ${inp.y}]`
+    },
+    {
+      id: "logic.const.vec3",
+      category: "Constants",
+      label: "Constant Vector3",
+      inputs: [
+        { id: "x", label: "X", type: NUMBER, defaultValue: 0 },
+        { id: "y", label: "Y", type: NUMBER, defaultValue: 0 },
+        { id: "z", label: "Z", type: NUMBER, defaultValue: 0 }
+      ],
+      outputs: [{ id: "vec", label: "Vec3", type: VEC3 }],
+      expr: (_n, inp) => `[${inp.x}, ${inp.y}, ${inp.z}]`
+    },
+    {
+      id: "logic.const.object",
+      category: "Constants",
+      label: "Scene Object",
+      inputs: [{ id: "objId", label: "Object ID", type: STRING, defaultValue: "" }],
+      outputs: [{ id: "obj", label: "Object", type: OBJECT_3D }],
+      expr: (_n, inp) => `(game.getObject(${inp.objId}) || self)`
+    },
+    {
+      id: "logic.const.key",
+      category: "Constants",
+      label: "Keyboard Key",
+      inputs: [{ id: "key", label: "Key", type: STRING, options: KEY_OPTIONS, defaultValue: "Space" }],
+      outputs: [{ id: "key", label: "Key Code", type: STRING }],
+      expr: (_n, inp) => `String(${inp.key})`
+    },
 
-  // --- Variables & Flow ---
-  {
-    typeId: "logic.var.set",
-    title: "Set Variable",
-    category: "Variables",
-    kind: "action",
-    color: "#7c3aed",
-    inputs: [
-      { id: "exec", label: "Exec", type: "exec" },
-      { id: "name", label: "Name", type: "string", literal: "score" },
-      { id: "value", label: "Value", type: "any", literal: 0 }
-    ],
-    outputs: [
-      { id: "next", label: "Next", type: "exec" },
-      { id: "value", label: "Value", type: "any" }
-    ],
-    compile: (n, c, h) => {
-      const k = readIn(c, n, "name", '"var"');
-      const v = readIn(c, n, "value", "0");
-      c?.setOutput?.(n, "value", `(game.vars?.[${k}])`);
-      return `(game.vars = game.vars || {})[${k}] = ${v};\n${readExec(c, n, "next", h)}`;
-    }
-  },
-  {
-    typeId: "logic.var.get",
-    title: "Get Variable",
-    category: "Variables",
-    kind: "pure",
-    color: "#7c3aed",
-    inputs: [{ id: "name", label: "Name", type: "string", literal: "score" }],
-    outputs: [{ id: "value", label: "Value", type: "any" }],
-    compile: (n, c) => ({ value: `(game.vars?.[${readIn(c, n, "name", '"var"')}])` })
-  },
-  {
-    typeId: "logic.flow.delay",
-    title: "Delay (Seconds)",
-    category: "Flow",
-    kind: "action",
-    color: "#d97706",
-    inputs: [
-      { id: "exec", label: "Exec", type: "exec" },
-      { id: "seconds", label: "Seconds", type: "number", literal: 1 }
-    ],
-    outputs: [{ id: "exec", label: "After", type: "exec" }],
-    compile: (n, c, h) =>
-      `setTimeout(() => {\n${indentBlock(readExec(c, n, "exec", h))}\n}, Math.max(0, Number(${readIn(c, n, "seconds", "1")}) * 1000));\n`
-  },
+    // --- Events ---
+    {
+      id: "gamelib.event.onStart",
+      category: "Events",
+      label: "On Game Start",
+      isEvent: true,
+      inputs: [],
+      outputs: [{ id: "exec", label: "", type: EXEC }],
+      compile: (_n, _inp, { body }) => `game.onStart(() => {\n${indentBlock(body("exec"))}\n});`
+    },
+    {
+      id: "gamelib.event.onTick",
+      category: "Events",
+      label: "On Tick (Every Frame)",
+      isEvent: true,
+      inputs: [],
+      outputs: [
+        { id: "exec", label: "", type: EXEC },
+        { id: "dt", label: "Delta Time (dt)", type: NUMBER },
+        { id: "time", label: "Elapsed Time", type: NUMBER }
+      ],
+      compile: (_n, _inp, { body }) =>
+        `game.onTick((dt, time) => {\n${indentBlock(body("exec"))}\n});`
+    },
+    {
+      id: "gamelib.event.onKeyDown",
+      category: "Events",
+      label: "On Key Pressed",
+      isEvent: true,
+      inputs: [{ id: "key", label: "Key", type: STRING, options: KEY_OPTIONS, defaultValue: "Space" }],
+      outputs: [{ id: "exec", label: "", type: EXEC }],
+      compile: (_n, inp, { body }) =>
+        `game.onKeyDown(${inp.key}, () => {\n${indentBlock(body("exec"))}\n});`
+    },
 
-  // --- Input & Transform / Physics / Scene Actions ---
-  {
-    typeId: "gamelib.input.isKeyDown",
-    title: "Is Key Held Down",
-    category: "Input",
-    kind: "pure",
-    color: "#059669",
-    inputs: [{ id: "key", label: "Key", type: "string", options: KEY_OPTIONS, literal: "KeyW" }],
-    outputs: [{ id: "pressed", label: "Is Down", type: "boolean" }],
-    compile: (n, c) => ({ pressed: `Boolean(game.isKeyDown(${readIn(c, n, "key", '"KeyW"')}))` })
-  },
-  {
-    typeId: "gamelib.object.move",
-    title: "Move Object",
-    category: "Transform",
-    kind: "action",
-    color: "#2563eb",
-    inputs: [
-      { id: "exec", label: "Exec", type: "exec" },
-      { id: "target", label: "Object", type: "object" },
-      { id: "dx", label: "Delta X", type: "number", literal: 0 },
-      { id: "dy", label: "Delta Y", type: "number", literal: 0 },
-      { id: "dz", label: "Delta Z", type: "number", literal: 0 }
-    ],
-    outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c, h) =>
-      `game.move(${readTarget(c, n, "target")}, Number(${readIn(c, n, "dx", "0")}), Number(${readIn(c, n, "dy", "0")}), Number(${readIn(c, n, "dz", "0")}));\n${readExec(c, n, "next", h)}`
-  },
-  {
-    typeId: "gamelib.object.setPosition",
-    title: "Set Object Position",
-    category: "Transform",
-    kind: "action",
-    color: "#2563eb",
-    inputs: [
-      { id: "exec", label: "Exec", type: "exec" },
-      { id: "target", label: "Object", type: "object" },
-      { id: "x", label: "X", type: "number", literal: 0 },
-      { id: "y", label: "Y", type: "number", literal: 0 },
-      { id: "z", label: "Z", type: "number", literal: 0 }
-    ],
-    outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c, h) =>
-      `game.setPosition(${readTarget(c, n, "target")}, Number(${readIn(c, n, "x", "0")}), Number(${readIn(c, n, "y", "0")}), Number(${readIn(c, n, "z", "0")}));\n${readExec(c, n, "next", h)}`
-  },
-  {
-    typeId: "gamelib.object.rotate",
-    title: "Rotate Object",
-    category: "Transform",
-    kind: "action",
-    color: "#2563eb",
-    inputs: [
-      { id: "exec", label: "Exec", type: "exec" },
-      { id: "target", label: "Object", type: "object" },
-      { id: "rx", label: "Rot X", type: "number", literal: 0 },
-      { id: "ry", label: "Rot Y", type: "number", literal: 45 },
-      { id: "rz", label: "Rot Z", type: "number", literal: 0 }
-    ],
-    outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c, h) =>
-      `game.rotate(${readTarget(c, n, "target")}, Number(${readIn(c, n, "rx", "0")}), Number(${readIn(c, n, "ry", "0")}), Number(${readIn(c, n, "rz", "0")}));\n${readExec(c, n, "next", h)}`
-  },
-  {
-    typeId: "gamelib.physics.setVelocity",
-    title: "Set Velocity",
-    category: "Physics",
-    kind: "action",
-    color: "#0891b2",
-    inputs: [
-      { id: "exec", label: "Exec", type: "exec" },
-      { id: "target", label: "Object", type: "object" },
-      { id: "vx", label: "VX", type: "number", literal: 0 },
-      { id: "vy", label: "VY", type: "number", literal: 5 },
-      { id: "vz", label: "VZ", type: "number", literal: 0 }
-    ],
-    outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c, h) =>
-      `game.setVelocity(${readTarget(c, n, "target")}, Number(${readIn(c, n, "vx", "0")}), Number(${readIn(c, n, "vy", "0")}), Number(${readIn(c, n, "vz", "0")}));\n${readExec(c, n, "next", h)}`
-  },
-  {
-    typeId: "gamelib.scene.load",
-    title: "Switch Scene",
-    category: "Scene",
-    kind: "action",
-    color: "#db2777",
-    inputs: [
-      { id: "exec", label: "Exec", type: "exec" },
-      { id: "sceneId", label: "Scene", type: "scene", literal: "" }
-    ],
-    outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c, h) => {
-      const sid = readIn(c, n, "sceneId", '""');
-      return `if (${sid}) game.loadScene(${sid});\n${readExec(c, n, "next", h)}`;
+    // --- Variables & Flow ---
+    {
+      id: "logic.var.set",
+      category: "Variables",
+      label: "Set Variable",
+      inputs: [
+        { id: "exec", label: "", type: EXEC },
+        { id: "name", label: "Name", type: STRING, defaultValue: "score" },
+        { id: "value", label: "Value", type: ANY, defaultValue: 0 }
+      ],
+      outputs: [
+        { id: "exec", label: "", type: EXEC },
+        { id: "value", label: "Value", type: ANY }
+      ],
+      compile: (_n, inp, { vars }) =>
+        `const ${vars.value} = ((game.vars = game.vars || {})[${inp.name}] = ${inp.value});`
+    },
+    {
+      id: "logic.var.get",
+      category: "Variables",
+      label: "Get Variable",
+      inputs: [{ id: "name", label: "Name", type: STRING, defaultValue: "score" }],
+      outputs: [{ id: "value", label: "Value", type: ANY }],
+      expr: (_n, inp) => `(game.vars?.[${inp.name}])`
+    },
+    {
+      id: "logic.flow.delay",
+      category: "Flow",
+      label: "Delay (Seconds)",
+      inputs: [
+        { id: "exec", label: "", type: EXEC },
+        { id: "seconds", label: "Seconds", type: NUMBER, defaultValue: 1 }
+      ],
+      outputs: [{ id: "exec", label: "After", type: EXEC }],
+      compile: (_n, inp, { body }) =>
+        `setTimeout(() => {\n${indentBlock(body("exec"))}\n}, Math.max(0, Number(${inp.seconds}) * 1000));`
+    },
+
+    // --- Input & Transform / Physics / Scene Actions ---
+    {
+      id: "gamelib.input.isKeyDown",
+      category: "Input",
+      label: "Is Key Held Down",
+      inputs: [{ id: "key", label: "Key", type: STRING, options: KEY_OPTIONS, defaultValue: "KeyW" }],
+      outputs: [{ id: "pressed", label: "Is Down", type: BOOLEAN }],
+      expr: (_n, inp) => `Boolean(game.isKeyDown(${inp.key}))`
+    },
+    {
+      id: "gamelib.object.move",
+      category: "Transform",
+      label: "Move Object",
+      inputs: [
+        { id: "exec", label: "", type: EXEC },
+        { id: "target", label: "Object", type: ANY, defaultValue: "self" },
+        { id: "dx", label: "Delta X", type: NUMBER, defaultValue: 0 },
+        { id: "dy", label: "Delta Y", type: NUMBER, defaultValue: 0 },
+        { id: "dz", label: "Delta Z", type: NUMBER, defaultValue: 0 }
+      ],
+      outputs: [{ id: "exec", label: "", type: EXEC }],
+      compile: (_n, inp) =>
+        `game.move(${resolveTarget(inp.target)}, ${inp.dx}, ${inp.dy}, ${inp.dz});`
+    },
+    {
+      id: "gamelib.object.setPosition",
+      category: "Transform",
+      label: "Set Object Position",
+      inputs: [
+        { id: "exec", label: "", type: EXEC },
+        { id: "target", label: "Object", type: ANY, defaultValue: "self" },
+        { id: "x", label: "X", type: NUMBER, defaultValue: 0 },
+        { id: "y", label: "Y", type: NUMBER, defaultValue: 0 },
+        { id: "z", label: "Z", type: NUMBER, defaultValue: 0 }
+      ],
+      outputs: [{ id: "exec", label: "", type: EXEC }],
+      compile: (_n, inp) =>
+        `game.setPosition(${resolveTarget(inp.target)}, ${inp.x}, ${inp.y}, ${inp.z});`
+    },
+    {
+      id: "gamelib.object.rotate",
+      category: "Transform",
+      label: "Rotate Object",
+      inputs: [
+        { id: "exec", label: "", type: EXEC },
+        { id: "target", label: "Object", type: ANY, defaultValue: "self" },
+        { id: "rx", label: "Rot X", type: NUMBER, defaultValue: 0 },
+        { id: "ry", label: "Rot Y", type: NUMBER, defaultValue: 45 },
+        { id: "rz", label: "Rot Z", type: NUMBER, defaultValue: 0 }
+      ],
+      outputs: [{ id: "exec", label: "", type: EXEC }],
+      compile: (_n, inp) =>
+        `game.rotate(${resolveTarget(inp.target)}, ${inp.rx}, ${inp.ry}, ${inp.rz});`
+    },
+    {
+      id: "gamelib.physics.setVelocity",
+      category: "Physics",
+      label: "Set Velocity",
+      inputs: [
+        { id: "exec", label: "", type: EXEC },
+        { id: "target", label: "Object", type: ANY, defaultValue: "self" },
+        { id: "vx", label: "VX", type: NUMBER, defaultValue: 0 },
+        { id: "vy", label: "VY", type: NUMBER, defaultValue: 5 },
+        { id: "vz", label: "VZ", type: NUMBER, defaultValue: 0 }
+      ],
+      outputs: [{ id: "exec", label: "", type: EXEC }],
+      compile: (_n, inp) =>
+        `game.setVelocity(${resolveTarget(inp.target)}, ${inp.vx}, ${inp.vy}, ${inp.vz});`
+    },
+    {
+      id: "gamelib.scene.load",
+      category: "Scene",
+      label: "Switch Scene",
+      inputs: [
+        { id: "exec", label: "", type: EXEC },
+        { id: "sceneId", label: "Scene", type: STRING, defaultValue: "init" }
+      ],
+      outputs: [{ id: "exec", label: "", type: EXEC }],
+      compile: (_n, inp) => `game.loadScene(${inp.sceneId});`
     }
-  }
-];
+  ];
+}
 
 class LogicEditor {
   static async init() {
@@ -559,16 +470,30 @@ class LogicEditor {
     this.defMap = new Map(baseDefs.map((d) => [d.typeId, d]));
 
     const extraNormalized = BlockTypes.normalizeBlocks({
-      getAll: () => EXTRA_LOGIC_BLOCKS
+      getAll: () => buildExtraLogicBlocks(BlockTypes.PinTypes)
     });
-    const rawExtraMap = new Map(EXTRA_LOGIC_BLOCKS.map((b) => [b.typeId, b]));
-
     for (const def of extraNormalized) {
       if (!this.defMap.has(def.typeId)) {
-        const raw = rawExtraMap.get(def.typeId);
-        if (raw?.compile) def.compile = raw.compile;
-        if (raw?.evaluate) def.evaluate = raw.evaluate;
         this.defMap.set(def.typeId, def);
+      }
+    }
+
+    // Surface the exact failing block typeId if any BlockTypes definition references `body`
+    for (const [typeId, def] of this.defMap.entries()) {
+      if (typeof def.compile === "function") {
+        const origCompile = def.compile;
+        def.compile = function wrappedCompile(node, inp, helpers) {
+          try {
+            return origCompile.call(this, node, inp, helpers);
+          } catch (err) {
+            if (err instanceof ReferenceError && /\bbody\b/.test(err.message)) {
+              throw new Error(
+                `Block "${typeId}" references undefined "body" in its compile() function.`
+              );
+            }
+            throw err;
+          }
+        };
       }
     }
 
