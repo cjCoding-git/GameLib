@@ -20,10 +20,10 @@ class GameLib3DBlocks {
     category: "Lifecycle",
     label: "Stop Loading",
     inputs: [
-      { id: "in_exec", label: "", type: PinTypes.EXEC }
+      { id: "exec", label: "", type: PinTypes.EXEC }
     ],
     outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
-    compile: (_n, _inp, { body }) => `game.stopLoading();\n${body("exec")}`
+    compile: (_n, _inp, { body }) => `game.stopLoading();`
   };
 
   static ON_UPDATE_3D = {
