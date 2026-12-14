@@ -7,6 +7,7 @@ class UILoading extends UIObject {
     var width = gameLib._canvas.width;
     var height = gameLib._canvas.height
     super(gameLib, "loading", x, y, width, height, [1.0, 1.0, 1.0, 1.0]);
+    this._noRemove = true;
     this.isTexturedUI = true;
     this.source = document.createElement('canvas');
     this.source.width = width;
