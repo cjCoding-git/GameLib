@@ -205,6 +205,17 @@ function projectClippedSegment3D(a, b, viewProj, width, height) {
   ];
 }
 
+function distToSegmentSq(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq <= 0.0001) return (px - x1) * (px - x1) + (py - y1) * (py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+  const projX = x1 + t * dx;
+  const projY = y1 + t * dy;
+  return (px - projX) * (px - projX) + (py - projY) * (py - projY);
+}
+
 class Viewport {
   static async init() {
     return true;
@@ -240,6 +251,7 @@ class Viewport {
     this._editEngineType = null;
     this._editObjectMap = new Map();
     this._screenHitBoxes = [];
+    this._gizmoHandles = [];
 
     this.selectedObjectId = null;
     this.showGrid = true;
@@ -255,6 +267,7 @@ class Viewport {
     this._editorFlyRaf = null;
     this._editRenderRaf = null;
     this._editorLastFlyTime = 0;
+    this._resizeObserver = null;
 
     // Popup preview window state
     this._previewWindow = null;
@@ -308,7 +321,7 @@ class Viewport {
           ${
             is2D
               ? "Drag object: Move · Drag canvas: Pan · Wheel: Zoom"
-              : "Left-drag: Orbit · Right-drag: Pan (+ WASD Fly) · Wheel: Zoom"
+              : "Left-drag: Orbit · Shift/Middle-drag: Pan · Right-drag + WASD: Fly · Wheel: Zoom"
           }
         </div>
       </div>
@@ -329,6 +342,12 @@ class Viewport {
     this._resetCamera();
     this._bindEvents();
     this._bootEditEngine();
+
+    if (typeof ResizeObserver !== "undefined") {
+      this._resizeObserver = new ResizeObserver(() => this.resize());
+      this._resizeObserver.observe(container);
+    }
+
     this.resize();
     void this.compileProjectCode();
     return this;
@@ -338,6 +357,10 @@ class Viewport {
     this.stop();
     cancelAnimationFrame(this._editorFlyRaf);
     cancelAnimationFrame(this._editRenderRaf);
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
     window.removeEventListener("resize", this._boundResize);
     window.removeEventListener("mousemove", this._boundWindowMouseMove);
     window.removeEventListener("mouseup", this._boundWindowMouseUp);
@@ -355,6 +378,8 @@ class Viewport {
     this.engineCanvas = null;
     this.overlayCanvas = null;
     this.overlayCtx = null;
+    this._gizmoHandles = [];
+    this._screenHitBoxes = [];
     this.dom = {};
   }
 
@@ -363,15 +388,16 @@ class Viewport {
     const rect = this.container.getBoundingClientRect();
     const w = Math.max(1, Math.floor(rect.width));
     const h = Math.max(1, Math.floor(rect.height));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
 
     if (this.engineCanvas) {
-      this.engineCanvas.width = w;
-      this.engineCanvas.height = h;
-      this.editGame?.resize?.(w, h);
+      this.engineCanvas.width = Math.round(w * dpr);
+      this.engineCanvas.height = Math.round(h * dpr);
+      this.editGame?.resize?.(this.engineCanvas.width, this.engineCanvas.height);
     }
     if (this.overlayCanvas) {
-      this.overlayCanvas.width = w;
-      this.overlayCanvas.height = h;
+      this.overlayCanvas.width = Math.round(w * dpr);
+      this.overlayCanvas.height = Math.round(h * dpr);
     }
 
     this.renderEditPreview();
@@ -452,8 +478,9 @@ class Viewport {
     }
 
     const rect = this.container.getBoundingClientRect();
-    const width = Math.max(1, Math.floor(rect.width) || 960);
-    const height = Math.max(1, Math.floor(rect.height) || 540);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.max(1, Math.round((Math.floor(rect.width) || 960) * dpr));
+    const height = Math.max(1, Math.round((Math.floor(rect.height) || 540) * dpr));
     this.engineCanvas.width = width;
     this.engineCanvas.height = height;
 
@@ -547,9 +574,11 @@ class Viewport {
       const GL2D = globalThis.GameLib2D;
       if (!GL2D || !scene) return;
 
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
       const cx = (this.engineCanvas?.width || 800) / 2;
       const cy = (this.engineCanvas?.height || 600) / 2;
       const { x: camX, y: camY, zoom } = this.cam2D;
+      const scaledZoom = zoom * dpr;
 
       for (const obj of scene.objects || []) {
         if (obj.visible === false || obj.type !== "sprite2d") continue;
@@ -558,10 +587,10 @@ class Viewport {
         const worldX = obj.transform?.position?.x || 0;
         const worldY = obj.transform?.position?.y || 0;
 
-        const screenW = rawW * zoom;
-        const screenH = rawH * zoom;
-        const screenX = cx + (worldX - camX) * zoom - screenW / 2;
-        const screenY = cy + (worldY - camY) * zoom - screenH / 2;
+        const screenW = rawW * scaledZoom;
+        const screenH = rawH * scaledZoom;
+        const screenX = cx + (worldX - camX) * scaledZoom - screenW / 2;
+        const screenY = cy + (worldY - camY) * scaledZoom - screenH / 2;
 
         const isSelected = obj.id === this.selectedObjectId;
         const sprite = new GL2D.Sprite(
@@ -572,7 +601,7 @@ class Viewport {
         sprite.fillColor = obj.appearance?.color || "#2563eb";
         if (isSelected) {
           sprite.strokeColor = "#f59e0b";
-          sprite.lineWidth = 3;
+          sprite.lineWidth = 3 * dpr;
         }
         if (sprite.transform && typeof obj.transform?.rotation === "number") {
           sprite.transform.rotation = (obj.transform.rotation * Math.PI) / 180;
@@ -595,7 +624,8 @@ class Viewport {
     if (Array.isArray(game._terrains)) game._terrains.length = 0;
     if (Array.isArray(game.physics?.bodies)) game.physics.bodies.length = 0;
 
-    const bgRgba = hexToRgba(this.project.config.viewport?.backgroundColor || "#0f172a");
+    const rawBg = this.project.config.viewport?.backgroundColor;
+    const bgRgba = hexToRgba(!rawBg || rawBg === "#000000" ? "#111827" : rawBg);
     if (typeof game.setClearColor === "function") {
       if (game.setClearColor.length >= 3) {
         game.setClearColor(bgRgba[0], bgRgba[1], bgRgba[2], bgRgba[3]);
@@ -610,6 +640,7 @@ class Viewport {
     const sceneKey = "init";
     const deg2rad = Math.PI / 180;
     let hasLight = false;
+    let ambientIntensityTotal = 0;
 
     for (const obj of scene.objects || []) {
       if (obj.visible === false) continue;
@@ -628,6 +659,7 @@ class Viewport {
 
         let lightObj = null;
         if (lt.lightType === "ambient" && GL3D.Lighting?.AmbientLight) {
+          ambientIntensityTotal += intensity;
           lightObj = new GL3D.Lighting.AmbientLight(game, sceneKey, makePos(0), opts);
         } else if (lt.lightType === "directional" && GL3D.Lighting?.DirectionalLight) {
           lightObj = new GL3D.Lighting.DirectionalLight(game, sceneKey, makePos(10), {
@@ -657,16 +689,8 @@ class Viewport {
         else if (prim === "plane" && G.Plane) geom = new G.Plane(1, 1);
         else geom = new G.Box(1, 1, 1);
 
-        const isSelected = obj.id === this.selectedObjectId;
-        const baseRgba = hexToRgba(obj.appearance?.color || "#2563eb");
-        const rgba = isSelected
-          ? [
-              Math.min(1, baseRgba[0] * 0.72 + 0.28),
-              Math.min(1, baseRgba[1] * 0.72 + 0.2),
-              Math.min(1, baseRgba[2] * 0.6),
-              baseRgba[3]
-            ]
-          : baseRgba;
+        const linkedMat = this.project.materials?.find((m) => m.id === obj.appearance?.materialId);
+        const rgba = hexToRgba(linkedMat?.color || obj.appearance?.color || "#2563eb");
         const mat = new GL3D.Material(game).setColor(rgba);
         const mesh = new GL3D.Mesh(game, sceneKey, geom, mat);
 
@@ -688,18 +712,29 @@ class Viewport {
       }
     }
 
-    if (!hasLight && GL3D.Lighting) {
-      if (GL3D.Lighting.AmbientLight) {
+    // Editor-only fill lighting so unlit sides of meshes never vanish into pitch black while editing
+    if (GL3D.Lighting) {
+      if (!hasLight) {
+        if (GL3D.Lighting.AmbientLight) {
+          const p = GL3D.Position ? new GL3D.Position(0, 0, 0) : { x: 0, y: 0, z: 0 };
+          game.addObject?.(new GL3D.Lighting.AmbientLight(game, sceneKey, p, { color: [0.85, 0.9, 1, 1], intensity: 0.55 }));
+        }
+        if (GL3D.Lighting.DirectionalLight) {
+          const p = GL3D.Position ? new GL3D.Position(6, 12, 8) : { x: 6, y: 12, z: 8 };
+          game.addObject?.(
+            new GL3D.Lighting.DirectionalLight(game, sceneKey, p, {
+              color: [1, 1, 1, 1],
+              intensity: 0.85,
+              direction: { x: -0.5, y: -1, z: -0.4 }
+            })
+          );
+        }
+      } else if (ambientIntensityTotal < 0.45 && GL3D.Lighting.AmbientLight) {
         const p = GL3D.Position ? new GL3D.Position(0, 0, 0) : { x: 0, y: 0, z: 0 };
-        game.addObject?.(new GL3D.Lighting.AmbientLight(game, sceneKey, p, { color: [1, 1, 1, 1], intensity: 0.5 }));
-      }
-      if (GL3D.Lighting.DirectionalLight) {
-        const p = GL3D.Position ? new GL3D.Position(6, 12, 8) : { x: 6, y: 12, z: 8 };
         game.addObject?.(
-          new GL3D.Lighting.DirectionalLight(game, sceneKey, p, {
-            color: [1, 1, 1, 1],
-            intensity: 0.9,
-            direction: { x: -0.5, y: -1, z: -0.4 }
+          new GL3D.Lighting.AmbientLight(game, sceneKey, p, {
+            color: [0.82, 0.88, 1, 1],
+            intensity: 0.45 - ambientIntensityTotal
           })
         );
       }
@@ -709,7 +744,6 @@ class Viewport {
   renderEditPreview() {
     if (!this.project) return;
     if (this.project.engineType === "2d") {
-      // Re-sync 2D sprite screen positions from current cam2D pan/zoom before engine render
       this._syncEditEngineScene();
     }
     this.editGame?.render?.();
@@ -721,18 +755,29 @@ class Viewport {
     });
   }
 
-  _apply3DCamera() {
-    const cam = this.editCamera;
-    if (!cam?.transform) return;
-    const { target, yaw, pitch, distance } = this.cam3D;
+  _get3DCameraBasis() {
+    const { yaw, pitch } = this.cam3D;
     const cosP = Math.cos(pitch);
     const sinP = Math.sin(pitch);
     const sinY = Math.sin(yaw);
     const cosY = Math.cos(yaw);
 
-    cam.transform.position.x = target.x - sinY * cosP * distance;
-    cam.transform.position.y = target.y - sinP * distance;
-    cam.transform.position.z = target.z + cosY * cosP * distance;
+    return {
+      forward: { x: sinY * cosP, y: sinP, z: -cosY * cosP },
+      right: { x: cosY, y: 0, z: sinY },
+      up: { x: -sinY * sinP, y: cosP, z: cosY * sinP }
+    };
+  }
+
+  _apply3DCamera() {
+    const cam = this.editCamera;
+    if (!cam?.transform) return;
+    const { target, yaw, pitch, distance } = this.cam3D;
+    const { forward } = this._get3DCameraBasis();
+
+    cam.transform.position.x = target.x - forward.x * distance;
+    cam.transform.position.y = target.y - forward.y * distance;
+    cam.transform.position.z = target.z - forward.z * distance;
     cam.transform.rotation.x = pitch;
     cam.transform.rotation.y = yaw;
     cam.transform.rotation.z = 0;
@@ -748,7 +793,7 @@ class Viewport {
       };
     } else {
       const cfg3D = this.project?.config?.engine?.mode3d || {};
-      const pos = cfg3D.cameraPosition || { x: 0, y: 4, z: 10 };
+      const pos = cfg3D.cameraPosition || { x: 0, y: 5, z: 11 };
       const target = cfg3D.cameraTarget || { x: 0, y: 0, z: 0 };
       const dx = target.x - pos.x;
       const dy = target.y - pos.y;
@@ -767,7 +812,7 @@ class Viewport {
   }
 
   /* =========================================================================
-   * Editor Overlay (Grid, Selection Boxes, Light Gizmos, Hit-Boxes)
+   * Editor Overlay (Grid, Selection Boxes, Transform Gizmos, Light Gizmos)
    * ========================================================================= */
 
   _renderEditorOverlay() {
@@ -775,20 +820,28 @@ class Viewport {
     const canvas = this.overlayCanvas;
     if (!ctx || !canvas || !this.project) return;
 
-    const width = canvas.width;
-    const height = canvas.height;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const width = canvas.width / dpr;
+    const height = canvas.height / dpr;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, width, height);
+
     this._screenHitBoxes = [];
+    this._gizmoHandles = [];
 
     const is2D = this.project.engineType === "2d";
     const scene = this.project.getActiveScene();
-    if (!scene) return;
-
-    if (is2D) {
-      this._render2DOverlay(ctx, width, height, scene);
-    } else {
-      this._render3DOverlay(ctx, width, height, scene);
+    if (scene) {
+      if (is2D) {
+        this._render2DOverlay(ctx, width, height, scene);
+      } else {
+        this._render3DOverlay(ctx, width, height, scene);
+      }
     }
+
+    ctx.restore();
   }
 
   _render2DOverlay(ctx, width, height, scene) {
@@ -817,7 +870,8 @@ class Viewport {
         // World origin axes
         const ox = cx - camX * zoom;
         const oy = cy - camY * zoom;
-        ctx.strokeStyle = "rgba(37, 99, 235, 0.35)";
+        ctx.strokeStyle = "rgba(37, 99, 235, 0.45)";
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(ox, 0);
         ctx.lineTo(ox, height);
@@ -848,10 +902,12 @@ class Viewport {
 
         this._screenHitBoxes.push({
           id: obj.id,
-          minX: sx - 14,
-          maxX: sx + 14,
-          minY: sy - 14,
-          maxY: sy + 14
+          isGizmo: true,
+          area: 100,
+          minX: sx - 12,
+          maxX: sx + 12,
+          minY: sy - 12,
+          maxY: sy + 12
         });
         continue;
       }
@@ -862,6 +918,7 @@ class Viewport {
 
       this._screenHitBoxes.push({
         id: obj.id,
+        area: Math.max(1, w * h),
         cx: sx,
         cy: sy,
         halfW: w / 2,
@@ -902,60 +959,106 @@ class Viewport {
     const view = cam.getViewMatrix();
     const viewProj = multiplyMat4(new Float32Array(16), proj, view);
 
+    // 1. Multi-scale Ground Grid + World X/Z Axes
     if (this.showGrid) {
-      const extent = 12;
+      const extent = 16;
       ctx.save();
       for (let i = -extent; i <= extent; i++) {
-        const isAxis = i === 0;
-        ctx.strokeStyle = isAxis ? "rgba(59, 130, 246, 0.55)" : "rgba(148, 163, 184, 0.22)";
-        ctx.lineWidth = isAxis ? 1.5 : 1;
+        if (i === 0) continue;
+        const isMajor = i % 4 === 0;
+        ctx.strokeStyle = isMajor ? "rgba(148, 163, 184, 0.28)" : "rgba(148, 163, 184, 0.13)";
+        ctx.lineWidth = isMajor ? 1.15 : 1;
 
-        const a1 = projectPoint3D([i, 0, -extent], viewProj, width, height);
-        const a2 = projectPoint3D([i, 0, extent], viewProj, width, height);
-        if (a1 && a2) {
+        const zSeg = projectClippedSegment3D([i, 0, -extent], [i, 0, extent], viewProj, width, height);
+        if (zSeg) {
           ctx.beginPath();
-          ctx.moveTo(a1.x, a1.y);
-          ctx.lineTo(a2.x, a2.y);
+          ctx.moveTo(zSeg[0].x, zSeg[0].y);
+          ctx.lineTo(zSeg[1].x, zSeg[1].y);
           ctx.stroke();
         }
 
-        const b1 = projectPoint3D([-extent, 0, i], viewProj, width, height);
-        const b2 = projectPoint3D([extent, 0, i], viewProj, width, height);
-        if (b1 && b2) {
+        const xSeg = projectClippedSegment3D([-extent, 0, i], [extent, 0, i], viewProj, width, height);
+        if (xSeg) {
           ctx.beginPath();
-          ctx.moveTo(b1.x, b1.y);
-          ctx.lineTo(b2.x, b2.y);
+          ctx.moveTo(xSeg[0].x, xSeg[0].y);
+          ctx.lineTo(xSeg[1].x, xSeg[1].y);
           ctx.stroke();
         }
+      }
+
+      // World X Axis (Red) & Z Axis (Blue)
+      const xAxisSeg = projectClippedSegment3D([-extent, 0, 0], [extent, 0, 0], viewProj, width, height);
+      if (xAxisSeg) {
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.72)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(xAxisSeg[0].x, xAxisSeg[0].y);
+        ctx.lineTo(xAxisSeg[1].x, xAxisSeg[1].y);
+        ctx.stroke();
+      }
+      const zAxisSeg = projectClippedSegment3D([0, 0, -extent], [0, 0, extent], viewProj, width, height);
+      if (zAxisSeg) {
+        ctx.strokeStyle = "rgba(59, 130, 246, 0.78)";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(zAxisSeg[0].x, zAxisSeg[0].y);
+        ctx.lineTo(zAxisSeg[1].x, zAxisSeg[1].y);
+        ctx.stroke();
       }
       ctx.restore();
     }
 
+    let selectedObj = null;
+
+    // 2. Scene Objects: Wireframe Selection & Light Gizmos
     for (const obj of scene.objects || []) {
       if (obj.visible === false) continue;
       const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
       const scl = obj.transform?.scale || { x: 1, y: 1, z: 1 };
       const isSelected = obj.id === this.selectedObjectId;
+      if (isSelected) selectedObj = obj;
 
       if (obj.type === "light") {
+        const ltType = obj.light?.lightType || "point";
+        // Skip drawing an ambient light orb at (0,0,0) so it never obscures objects at the world origin
+        if (ltType === "ambient") continue;
+
         const pt = projectPoint3D([pos.x || 0, pos.y || 0, pos.z || 0], viewProj, width, height);
         if (!pt) continue;
+
+        const lightColor = obj.light?.color || "#fbbf24";
         ctx.save();
-        ctx.fillStyle = obj.light?.color || "#f59e0b";
-        ctx.strokeStyle = isSelected ? "#f59e0b" : "#0f172a";
-        ctx.lineWidth = isSelected ? 2.2 : 1.2;
+        // Sunburst rays around positional/directional light gizmo
+        ctx.strokeStyle = isSelected ? "#f59e0b" : lightColor;
+        ctx.lineWidth = isSelected ? 1.8 : 1.25;
+        const rInner = 8.5;
+        const rOuter = 13;
         ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+        for (let a = 0; a < 8; a++) {
+          const ang = (a * Math.PI) / 4;
+          ctx.moveTo(pt.x + Math.cos(ang) * rInner, pt.y + Math.sin(ang) * rInner);
+          ctx.lineTo(pt.x + Math.cos(ang) * rOuter, pt.y + Math.sin(ang) * rOuter);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = lightColor;
+        ctx.strokeStyle = isSelected ? "#f59e0b" : "#0f172a";
+        ctx.lineWidth = isSelected ? 2.2 : 1.4;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.restore();
 
         this._screenHitBoxes.push({
           id: obj.id,
-          minX: pt.x - 14,
-          maxX: pt.x + 14,
-          minY: pt.y - 14,
-          maxY: pt.y + 14
+          isGizmo: true,
+          area: 120,
+          depth: pt.w,
+          minX: pt.x - 13,
+          maxX: pt.x + 13,
+          minY: pt.y - 13,
+          maxY: pt.y + 13
         });
         continue;
       }
@@ -963,32 +1066,47 @@ class Viewport {
       const hx = Math.abs(scl.x ?? 1) * 0.5;
       const hy = Math.abs(scl.y ?? 1) * 0.5;
       const prim = resolvePrimitive(obj);
-      const hz = prim === "plane" ? 0.01 : Math.abs(scl.z ?? 1) * 0.5;
+      const hz = Math.abs(scl.z ?? 1) * 0.5;
       const cx = pos.x || 0;
       const cy = pos.y || 0;
       const cz = pos.z || 0;
       const rot = obj.transform?.rotation || { x: 0, y: 0, z: 0 };
 
-      const localCorners = [
-        [cx - hx, cy - hy, cz - hz],
-        [cx + hx, cy - hy, cz - hz],
-        [cx + hx, cy + hy, cz - hz],
-        [cx - hx, cy + hy, cz - hz],
-        [cx - hx, cy - hy, cz + hz],
-        [cx + hx, cy - hy, cz + hz],
-        [cx + hx, cy + hy, cz + hz],
-        [cx - hx, cy + hy, cz + hz]
-      ];
+      // Local-space corners centered at (0,0,0), rotated, then translated once by (cx, cy, cz)
+      const localCorners =
+        prim === "plane"
+          ? [
+              [-hx, -hy, 0],
+              [ hx, -hy, 0],
+              [ hx,  hy, 0],
+              [-hx,  hy, 0]
+            ]
+          : [
+              [-hx, -hy, -hz],
+              [ hx, -hy, -hz],
+              [ hx,  hy, -hz],
+              [-hx,  hy, -hz],
+              [-hx, -hy,  hz],
+              [ hx, -hy,  hz],
+              [ hx,  hy,  hz],
+              [-hx,  hy,  hz]
+            ];
+
       const corners3D = localCorners.map(([lx, ly, lz]) => {
         const [rx, ry, rz] = rotateEulerXYZ(lx, ly, lz, rot.x, rot.y, rot.z);
         return [cx + rx, cy + ry, cz + rz];
       });
 
-      const edges = [
-        [0, 1], [1, 2], [2, 3], [3, 0],
-        [4, 5], [5, 6], [6, 7], [7, 4],
-        [0, 4], [1, 5], [2, 6], [3, 7]
-      ];
+      const edges =
+        prim === "plane"
+          ? [
+              [0, 1], [1, 2], [2, 3], [3, 0]
+            ]
+          : [
+              [0, 1], [1, 2], [2, 3], [3, 0],
+              [4, 5], [5, 6], [6, 7], [7, 4],
+              [0, 4], [1, 5], [2, 6], [3, 7]
+            ];
 
       let minX = Infinity;
       let maxX = -Infinity;
@@ -1006,9 +1124,19 @@ class Viewport {
           if (p.y > maxY) maxY = p.y;
         }
       }
- 
+
       if (projectedEdges.length === 0) continue;
-      this._screenHitBoxes.push({ id: obj.id, minX, maxX, minY, maxY });
+      const centerPt = projectPoint3D([cx, cy, cz], viewProj, width, height);
+      const area = Math.max(1, (maxX - minX) * (maxY - minY));
+      this._screenHitBoxes.push({
+        id: obj.id,
+        area,
+        depth: centerPt?.w ?? 999,
+        minX,
+        maxX,
+        minY,
+        maxY
+      });
 
       if (isSelected) {
         ctx.save();
@@ -1023,6 +1151,139 @@ class Viewport {
         ctx.restore();
       }
     }
+
+    // 3. Interactive XYZ Translation Gizmo on Selected 3D Object
+    if (selectedObj?.transform?.position) {
+      const p = selectedObj.transform.position;
+      const ox = p.x || 0;
+      const oy = p.y || 0;
+      const oz = p.z || 0;
+      const originPt = projectPoint3D([ox, oy, oz], viewProj, width, height);
+
+      if (originPt) {
+        const camPos = cam.transform.position;
+        const distToObj = Math.max(1.5, Math.hypot(ox - camPos.x, oy - camPos.y, oz - camPos.z));
+        const gizmoLen = distToObj * 0.15;
+
+        const axes = [
+          { axis: "x", dir: [1, 0, 0], color: "#ef4444", label: "X" },
+          { axis: "y", dir: [0, 1, 0], color: "#22c55e", label: "Y" },
+          { axis: "z", dir: [0, 0, 1], color: "#3b82f6", label: "Z" }
+        ];
+
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.font = "700 10px ui-sans-serif, system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        for (const item of axes) {
+          const endWorld = [
+            ox + item.dir[0] * gizmoLen,
+            oy + item.dir[1] * gizmoLen,
+            oz + item.dir[2] * gizmoLen
+          ];
+          const endPt = projectPoint3D(endWorld, viewProj, width, height);
+          if (!endPt) continue;
+
+          const sdx = endPt.x - originPt.x;
+          const sdy = endPt.y - originPt.y;
+          const screenLen = Math.hypot(sdx, sdy);
+          if (screenLen < 4) continue;
+
+          ctx.strokeStyle = item.color;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(originPt.x, originPt.y);
+          ctx.lineTo(endPt.x, endPt.y);
+          ctx.stroke();
+
+          ctx.fillStyle = item.color;
+          ctx.beginPath();
+          ctx.arc(endPt.x, endPt.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          const ux = sdx / screenLen;
+          const uy = sdy / screenLen;
+          ctx.fillText(item.label, endPt.x + ux * 11, endPt.y + uy * 11);
+
+          this._gizmoHandles.push({
+            objectId: selectedObj.id,
+            axis: item.axis,
+            x1: originPt.x,
+            y1: originPt.y,
+            x2: endPt.x,
+            y2: endPt.y,
+            ux,
+            uy,
+            worldPerPixel: gizmoLen / screenLen
+          });
+        }
+
+        // Center pivot dot
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(originPt.x, originPt.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 4. Top-Right Camera Orientation Triad (X / Y / Z)
+    this._renderOrientationTriad(ctx, width - 40, 74);
+  }
+
+  _renderOrientationTriad(ctx, cx, cy) {
+    const { right, up, forward } = this._get3DCameraBasis();
+    const radius = 22;
+
+    const projectAxis = (wx, wy, wz) => ({
+      sx: (wx * right.x + wy * right.y + wz * right.z) * radius,
+      sy: -(wx * up.x + wy * up.y + wz * up.z) * radius,
+      depth: wx * forward.x + wy * forward.y + wz * forward.z
+    });
+
+    const triad = [
+      { label: "X", color: "#ef4444", ...projectAxis(1, 0, 0) },
+      { label: "Y", color: "#22c55e", ...projectAxis(0, 1, 0) },
+      { label: "Z", color: "#3b82f6", ...projectAxis(0, 0, 1) }
+    ].sort((a, b) => b.depth - a.depth);
+
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 30, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = "700 9.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    for (const ax of triad) {
+      const ex = cx + ax.sx;
+      const ey = cy + ax.sy;
+      ctx.strokeStyle = ax.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      ctx.fillStyle = ax.color;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(ax.label, ex, ey + 0.5);
+    }
+    ctx.restore();
   }
 
   /* =========================================================================
@@ -1216,7 +1477,7 @@ class Viewport {
     // Camera (3D)
     if (!is2D) {
       const cfg3D = project.config.engine?.mode3d || {};
-      const camPos = cfg3D.cameraPosition || { x: 0, y: 4, z: 10 };
+      const camPos = cfg3D.cameraPosition || { x: 0, y: 5, z: 11 };
       const camTarget = cfg3D.cameraTarget || { x: 0, y: 0, z: 0 };
       const dx = camTarget.x - camPos.x;
       const dy = camTarget.y - camPos.y;
@@ -1228,8 +1489,8 @@ class Viewport {
       lines.push(`// --- Camera Setup ---`);
       lines.push(`const mainCamera = new GameLib3D.Camera(game, ${Number(cfg3D.fov ?? 60)}, ${Number(cfg3D.near ?? 0.1)}, ${Number(cfg3D.far ?? 1000)});`);
       lines.push(`mainCamera.transform.position.x = ${Number(camPos.x || 0)};`);
-      lines.push(`mainCamera.transform.position.y = ${Number(camPos.y || 4)};`);
-      lines.push(`mainCamera.transform.position.z = ${Number(camPos.z || 10)};`);
+      lines.push(`mainCamera.transform.position.y = ${Number(camPos.y || 5)};`);
+      lines.push(`mainCamera.transform.position.z = ${Number(camPos.z || 11)};`);
       lines.push(`mainCamera.transform.rotation.x = ${pitch.toFixed(6)};`);
       lines.push(`mainCamera.transform.rotation.y = ${yaw.toFixed(6)};`);
       lines.push(`game.setCamera?.(mainCamera);`);
@@ -1634,13 +1895,11 @@ class Viewport {
         return;
       }
 
-      // Detect if the user navigated the popup away from about:blank
       try {
         if (win.__glbPreviewActive !== true) {
           this._handlePopupExited();
         }
       } catch {
-        // Accessing win.location.href throws SecurityError if navigated cross-origin
         this._handlePopupExited();
       }
     }, 250);
@@ -1673,8 +1932,53 @@ class Viewport {
   }
 
   /* =========================================================================
-   * Editor Viewport Input & Camera Controls
+   * Editor Viewport Input, Gizmo Dragging & Camera Controls
    * ========================================================================= */
+
+  _pick3DGizmo(px, py) {
+    let best = null;
+    let bestDistSq = 10 * 10;
+    for (const h of this._gizmoHandles) {
+      const dSq = distToSegmentSq(px, py, h.x1, h.y1, h.x2, h.y2);
+      if (dSq <= bestDistSq) {
+        bestDistSq = dSq;
+        best = h;
+      }
+    }
+    return best;
+  }
+
+  _pickSceneObject(px, py) {
+    let bestId = null;
+    let bestScore = Infinity;
+
+    for (let i = this._screenHitBoxes.length - 1; i >= 0; i--) {
+      const b = this._screenHitBoxes[i];
+      if ("halfW" in b) {
+        const dx = px - b.cx;
+        const dy = py - b.cy;
+        const cos = Math.cos(-b.rotRad);
+        const sin = Math.sin(-b.rotRad);
+        const lx = dx * cos - dy * sin;
+        const ly = dx * sin + dy * cos;
+        if (Math.abs(lx) <= b.halfW && Math.abs(ly) <= b.halfH) {
+          if (b.area < bestScore) {
+            bestScore = b.area;
+            bestId = b.id;
+          }
+        }
+      } else if (px >= b.minX && px <= b.maxX && py >= b.minY && py <= b.maxY) {
+        // Prioritize small gizmos first, then smaller screen-area meshes so objects sitting on a ground plane win
+        const score = b.isGizmo ? -1000 : b.area;
+        if (score < bestScore) {
+          bestScore = score;
+          bestId = b.id;
+        }
+      }
+    }
+
+    return bestId;
+  }
 
   _bindEvents() {
     window.addEventListener("resize", this._boundResize);
@@ -1702,26 +2006,27 @@ class Viewport {
       const rect = this.engineCanvas.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
+      const is2D = this.project?.engineType === "2d";
 
-      let hitId = null;
-      for (let i = this._screenHitBoxes.length - 1; i >= 0; i--) {
-        const b = this._screenHitBoxes[i];
-        if ("halfW" in b) {
-          const dx = px - b.cx;
-          const dy = py - b.cy;
-          const cos = Math.cos(-b.rotRad);
-          const sin = Math.sin(-b.rotRad);
-          const lx = dx * cos - dy * sin;
-          const ly = dx * sin + dy * cos;
-          if (Math.abs(lx) <= b.halfW && Math.abs(ly) <= b.halfH) {
-            hitId = b.id;
-            break;
-          }
-        } else if (px >= b.minX && px <= b.maxX && py >= b.minY && py <= b.maxY) {
-          hitId = b.id;
-          break;
-        }
+      // 1. Check 3D XYZ gizmo arrow drag first
+      const gizmo = !is2D && e.button === 0 && !e.shiftKey && !e.altKey ? this._pick3DGizmo(px, py) : null;
+      if (gizmo) {
+        this.pointerState = {
+          button: e.button,
+          shiftKey: e.shiftKey,
+          altKey: e.altKey,
+          startX: e.clientX,
+          startY: e.clientY,
+          lastX: e.clientX,
+          lastY: e.clientY,
+          moved: false,
+          hitId: gizmo.objectId,
+          gizmoDrag: gizmo
+        };
+        return;
       }
+
+      const hitId = this._pickSceneObject(px, py);
 
       this.pointerState = {
         button: e.button,
@@ -1733,7 +2038,7 @@ class Viewport {
         lastY: e.clientY,
         moved: false,
         hitId,
-        dragging2DObject: this.project?.engineType === "2d" && e.button === 0 && !e.altKey && Boolean(hitId)
+        dragging2DObject: is2D && e.button === 0 && !e.altKey && Boolean(hitId)
       };
 
       if (this.pointerState.dragging2DObject && hitId !== this.selectedObjectId) {
@@ -1742,7 +2047,7 @@ class Viewport {
         this._renderEditorOverlay();
       }
 
-      if (e.button === 2 && this.project?.engineType === "3d") {
+      if (e.button === 2 && !is2D) {
         this._start3DFlyLoop();
       }
     });
@@ -1751,12 +2056,13 @@ class Viewport {
       "wheel",
       (e) => {
         e.preventDefault();
+        const clamped = Math.max(-120, Math.min(120, e.deltaY));
         if (this.project?.engineType === "2d") {
-          const factor = e.deltaY < 0 ? 1.1 : 0.9;
+          const factor = Math.pow(1.0018, -clamped);
           this.cam2D.zoom = Math.min(5, Math.max(0.2, this.cam2D.zoom * factor));
         } else {
-          const factor = e.deltaY < 0 ? 0.9 : 1.1;
-          this.cam3D.distance = Math.min(200, Math.max(0.8, this.cam3D.distance * factor));
+          const factor = Math.pow(1.0018, clamped);
+          this.cam3D.distance = Math.min(250, Math.max(0.6, this.cam3D.distance * factor));
           this._apply3DCamera();
         }
         this.renderEditPreview();
@@ -1776,22 +2082,16 @@ class Viewport {
 
       const cam = this.editCamera;
       if (cam && this._editorKeysDown.size > 0) {
-        const speed = (this._editorKeysDown.has("ShiftLeft") ? 18 : 8) * dt;
-        const { yaw, pitch } = this.cam3D;
-        const cosP = Math.cos(pitch);
-        const fx = Math.sin(yaw) * cosP;
-        const fy = Math.sin(pitch);
-        const fz = -Math.cos(yaw) * cosP;
-        const rx = Math.cos(yaw);
-        const rz = Math.sin(yaw);
+        const speed = (this._editorKeysDown.has("ShiftLeft") ? 20 : 9) * dt;
+        const { forward, right } = this._get3DCameraBasis();
 
         let dx = 0;
         let dy = 0;
         let dz = 0;
-        if (this._editorKeysDown.has("KeyW")) { dx += fx * speed; dy += fy * speed; dz += fz * speed; }
-        if (this._editorKeysDown.has("KeyS")) { dx -= fx * speed; dy -= fy * speed; dz -= fz * speed; }
-        if (this._editorKeysDown.has("KeyD")) { dx += rx * speed; dz += rz * speed; }
-        if (this._editorKeysDown.has("KeyA")) { dx -= rx * speed; dz -= rz * speed; }
+        if (this._editorKeysDown.has("KeyW")) { dx += forward.x * speed; dy += forward.y * speed; dz += forward.z * speed; }
+        if (this._editorKeysDown.has("KeyS")) { dx -= forward.x * speed; dy -= forward.y * speed; dz -= forward.z * speed; }
+        if (this._editorKeysDown.has("KeyD")) { dx += right.x * speed; dz += right.z * speed; }
+        if (this._editorKeysDown.has("KeyA")) { dx -= right.x * speed; dz -= right.z * speed; }
         if (this._editorKeysDown.has("KeyE")) { dy += speed; }
         if (this._editorKeysDown.has("KeyQ")) { dy -= speed; }
 
@@ -1809,7 +2109,17 @@ class Viewport {
   }
 
   _onWindowMouseMove(e) {
-    if (!this.pointerState) return;
+    if (!this.pointerState) {
+      // Hover cursor feedback over 3D gizmo handles
+      if (this.engineCanvas && this.project?.engineType !== "2d" && this._gizmoHandles.length > 0) {
+        const rect = this.engineCanvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        this.engineCanvas.style.cursor = this._pick3DGizmo(px, py) ? "pointer" : "grab";
+      }
+      return;
+    }
+
     const dx = e.clientX - this.pointerState.lastX;
     const dy = e.clientY - this.pointerState.lastY;
     if (Math.hypot(e.clientX - this.pointerState.startX, e.clientY - this.pointerState.startY) > 4) {
@@ -1837,30 +2147,54 @@ class Viewport {
       return;
     }
 
+    // 3D Gizmo Axis Drag
+    if (this.pointerState.gizmoDrag) {
+      const g = this.pointerState.gizmoDrag;
+      const scene = this.project.getActiveScene();
+      const obj = scene?.objects.find((o) => o.id === g.objectId);
+      if (obj?.transform?.position) {
+        const projectedDelta = (dx * g.ux + dy * g.uy) * g.worldPerPixel;
+        obj.transform.position[g.axis] = Number(((obj.transform.position[g.axis] || 0) + projectedDelta).toFixed(3));
+        this._syncEditEngineScene();
+        this.renderEditPreview();
+      }
+      return;
+    }
+
     // 3D Camera Controls
     const isPan =
       this.pointerState.button === 1 ||
       (this.pointerState.button === 0 && this.pointerState.shiftKey);
 
     if (isPan) {
-      const panScale = this.cam3D.distance * 0.0018;
-      const { yaw, pitch } = this.cam3D;
-      const cosP = Math.cos(pitch);
-      const sinP = Math.sin(pitch);
-      const sinY = Math.sin(yaw);
-      const cosY = Math.cos(yaw);
-
-      // Right vector = [cosY, 0, sinY], Up vector = [-sinY*sinP, cosP, cosY*sinP]
-      this.cam3D.target.x += (-dx * cosY + dy * -sinY * sinP) * panScale;
-      this.cam3D.target.y += dy * cosP * panScale;
-      this.cam3D.target.z += (-dx * sinY + dy * cosY * sinP) * panScale;
+      const panScale = this.cam3D.distance * 0.0016;
+      const { right, up } = this._get3DCameraBasis();
+      this.cam3D.target.x += (-dx * right.x + dy * up.x) * panScale;
+      this.cam3D.target.y += (dy * up.y) * panScale;
+      this.cam3D.target.z += (-dx * right.z + dy * up.z) * panScale;
+      this._apply3DCamera();
+    } else if (this.pointerState.button === 2) {
+      // Free-look around current camera eye position (for FPS fly-through)
+      const cam = this.editCamera;
+      const eye = cam?.transform?.position
+        ? { x: cam.transform.position.x, y: cam.transform.position.y, z: cam.transform.position.z }
+        : null;
+      this.cam3D.yaw += dx * 0.0055;
+      this.cam3D.pitch = Math.max(-1.48, Math.min(1.48, this.cam3D.pitch - dy * 0.0055));
+      if (eye) {
+        const { forward } = this._get3DCameraBasis();
+        this.cam3D.target.x = eye.x + forward.x * this.cam3D.distance;
+        this.cam3D.target.y = eye.y + forward.y * this.cam3D.distance;
+        this.cam3D.target.z = eye.z + forward.z * this.cam3D.distance;
+      }
+      this._apply3DCamera();
     } else {
-      // Orbit (left-drag) or look-around (right-drag)
+      // Orbit around target
       this.cam3D.yaw += dx * 0.0065;
       this.cam3D.pitch = Math.max(-1.48, Math.min(1.48, this.cam3D.pitch - dy * 0.0065));
+      this._apply3DCamera();
     }
 
-    this._apply3DCamera();
     this.renderEditPreview();
   }
 
@@ -1868,14 +2202,21 @@ class Viewport {
     if (!this.pointerState) return;
     cancelAnimationFrame(this._editorFlyRaf);
 
-    if (this.pointerState.dragging2DObject && this.pointerState.moved) {
+    if (this.pointerState.gizmoDrag && this.pointerState.moved) {
+      const scene = this.project?.getActiveScene();
+      const obj = scene?.objects.find((o) => o.id === this.pointerState.gizmoDrag.objectId);
+      if (obj) {
+        this.onObjectChanged?.(obj);
+        void this.compileProjectCode();
+      }
+    } else if (this.pointerState.dragging2DObject && this.pointerState.moved) {
       const scene = this.project?.getActiveScene();
       const obj = scene?.objects.find((o) => o.id === this.pointerState.hitId);
       if (obj) {
         this.onObjectChanged?.(obj);
         void this.compileProjectCode();
       }
-    } else if (!this.pointerState.moved && this.pointerState.button === 0) {
+    } else if (!this.pointerState.moved && this.pointerState.button === 0 && !this.pointerState.gizmoDrag) {
       this.selectedObjectId = this.pointerState.hitId;
       this.onSelectObject?.(this.pointerState.hitId);
       this._renderEditorOverlay();
@@ -1895,7 +2236,7 @@ Viewport.STYLES = `
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #0f172a;
+  background: #111827;
 }
 
 .glb-vp-canvas {
