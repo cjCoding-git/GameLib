@@ -21,7 +21,7 @@ for (const match of matches) {
     loader: {
       '.glsl': 'text',
       '.include': 'text',
-      '.txt': 'text
+      '.txt': 'text'
     }
   });
   const bundledCode = result.outputFiles[0].text;
