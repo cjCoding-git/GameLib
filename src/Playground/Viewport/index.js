@@ -20,6 +20,16 @@ const PRIMITIVE_NAMES = new Set([
   "plane"
 ]);
 
+function blobToDataUrl(blob) {
+  if (!(blob instanceof Blob)) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(blob);
+  });
+}
+
 function resolvePrimitive(obj) {
   const raw = obj?.primitive ?? obj?.shape ?? obj?.geometry ?? obj?.type;
   const norm = typeof raw === "string" ? raw.trim().toLowerCase() : "box";
@@ -275,7 +285,7 @@ class Viewport {
     this._bindEvents();
     this._bootEditEngine();
     this.resize();
-    this.compileProjectCode();
+    void this.compileProjectCode();
     return this;
   }
 
@@ -325,7 +335,7 @@ class Viewport {
     this.selectedObjectId = scene?.objects?.[0]?.id || null;
     this._syncEditEngineScene();
     this.renderEditPreview();
-    this.compileProjectCode();
+    void this.compileProjectCode();
   }
 
   selectObject(objectId) {
@@ -336,20 +346,20 @@ class Viewport {
   syncObject() {
     this._syncEditEngineScene();
     this.renderEditPreview();
-    this.compileProjectCode();
+    void this.compileProjectCode();
   }
 
   syncSceneSettings() {
     this._syncEditEngineScene();
     this.renderEditPreview();
-    this.compileProjectCode();
+    void this.compileProjectCode();
   }
 
   addObject(obj) {
     this.selectedObjectId = obj?.id || this.selectedObjectId;
     this._syncEditEngineScene();
     this.renderEditPreview();
-    this.compileProjectCode();
+    void this.compileProjectCode();
   }
 
   removeObject(objectId) {
@@ -358,7 +368,7 @@ class Viewport {
     }
     this._syncEditEngineScene();
     this.renderEditPreview();
-    this.compileProjectCode();
+    void this.compileProjectCode();
   }
 
   /* =========================================================================
@@ -928,7 +938,7 @@ class Viewport {
    * Standalone Compiled Code Builder (Transparent Engine + Scene + Logic)
    * ========================================================================= */
 
-  compileProjectCode() {
+  async compileProjectCode() {
     if (!this.project) return "";
     const project = this.project;
     const is2D = project.engineType === "2d";
@@ -952,6 +962,43 @@ class Viewport {
     lines.push(`const canvas = document.getElementById("game-canvas");`);
     lines.push(`canvas.width = ${Number(vp.width || 1280)};`);
     lines.push(`canvas.height = ${Number(vp.height || 720)};`);
+    lines.push(``);
+
+    const embeddedAssets = {};
+    for (const asset of project.assets || []) {
+      const blob = await project.getAssetBlob?.(asset.id);
+      const dataUrl = await blobToDataUrl(blob);
+      embeddedAssets[asset.id] = {
+        id: asset.id,
+        name: asset.name,
+        category: asset.category || "other",
+        mimeType: asset.mimeType || blob?.type || "application/octet-stream",
+        meta: asset.meta || {},
+        dataUrl
+      };
+    }
+
+    lines.push(`// --- Embedded Project Assets ---`);
+    lines.push(`const EMBEDDED_ASSETS = ${JSON.stringify(embeddedAssets, null, 2)};`);
+    lines.push(`game.getAssetDataUrl = (assetId) => EMBEDDED_ASSETS[assetId]?.dataUrl || null;`);
+    lines.push(`game.getAssetBlob = (assetId) => {`);
+    lines.push(`  const dataUrl = EMBEDDED_ASSETS[assetId]?.dataUrl;`);
+    lines.push(`  if (!dataUrl) return null;`);
+    lines.push(`  const [header, b64] = dataUrl.split(",");`);
+    lines.push(`  const mime = header.match(/:(.*?);/)?.[1] || "application/octet-stream";`);
+    lines.push(`  const bin = atob(b64);`);
+    lines.push(`  const bytes = new Uint8Array(bin.length);`);
+    lines.push(`  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);`);
+    lines.push(`  return new Blob([bytes], { type: mime });`);
+    lines.push(`};`);
+    lines.push(`game.loadAssetImage = (assetId) => new Promise((resolve) => {`);
+    lines.push(`  const dataUrl = EMBEDDED_ASSETS[assetId]?.dataUrl;`);
+    lines.push(`  if (!dataUrl) return resolve(null);`);
+    lines.push(`  const img = new Image();`);
+    lines.push(`  img.onload = () => resolve(img);`);
+    lines.push(`  img.onerror = () => resolve(null);`);
+    lines.push(`  img.src = dataUrl;`);
+    lines.push(`});`);
     lines.push(``);
 
     if (is2D) {
@@ -1258,6 +1305,21 @@ class Viewport {
     lines.push(`game.setActive?.(true);`);
     lines.push(`game.setRendering?.(true);`);
     lines.push(`game.inputManager?.setActive?.(true);`);
+    lines.push(`window.addEventListener("message", (e) => {`);
+    lines.push(`  const msg = e.data;`);
+    lines.push(`  if (!msg || msg.source !== "gamelib-ide") return;`);
+    lines.push(`  if (msg.type === "pause") {`);
+    lines.push(`    game.pause?.();`);
+    lines.push(`    game.setActive?.(false);`);
+    lines.push(`    game.setRendering?.(false);`);
+    lines.push(`    game.inputManager?.setActive?.(false);`);
+    lines.push(`  } else if (msg.type === "resume") {`);
+    lines.push(`    game.resume?.();`);
+    lines.push(`    game.setActive?.(true);`);
+    lines.push(`    game.setRendering?.(true);`);
+    lines.push(`    game.inputManager?.setActive?.(true);`);
+    lines.push(`  }`);
+    lines.push(`});`);
     lines.push(`for (const fn of startHandlers) {`);
     lines.push(`  await fn(game);`);
     lines.push(`}`);
@@ -1282,7 +1344,6 @@ class Viewport {
 
     this._closePopupWindow();
 
-    const compiledCode = this.compileProjectCode();
     const vp = this.project.config.viewport || {};
     const winW = Math.min(window.screen.availWidth - 40, Number(vp.width || 1280));
     const winH = Math.min(window.screen.availHeight - 60, Number(vp.height || 720));
@@ -1299,6 +1360,9 @@ class Viewport {
       this.onStop?.();
       return;
     }
+
+    const compiledCode = await this.compileProjectCode();
+    if (popup.closed) return;
 
     this._previewWindow = popup;
     this.isPlaying = true;
@@ -1391,24 +1455,6 @@ class Viewport {
         telemetrySent.set(key, now);
         sendToIde({ type: "telemetry", workspaceId, nodeId, pinId, value });
       };
-
-      window.addEventListener("message", (e) => {
-        const msg = e.data;
-        if (!msg || msg.source !== "gamelib-ide") return;
-        const g = globalThis.game;
-        if (!g) return;
-        if (msg.type === "pause") {
-          g.pause?.();
-          g.setActive?.(false);
-          g.setRendering?.(false);
-          g.inputManager?.setActive?.(false);
-        } else if (msg.type === "resume") {
-          g.resume?.();
-          g.setActive?.(true);
-          g.setRendering?.(true);
-          g.inputManager?.setActive?.(true);
-        }
-      });
 
       const notifyClosed = () => sendToIde({ type: "closed" });
       window.addEventListener("pagehide", notifyClosed);
@@ -1720,7 +1766,7 @@ class Viewport {
       const obj = scene?.objects.find((o) => o.id === this.pointerState.hitId);
       if (obj) {
         this.onObjectChanged?.(obj);
-        this.compileProjectCode();
+        void this.compileProjectCode();
       }
     } else if (!this.pointerState.moved && this.pointerState.button === 0) {
       this.selectedObjectId = this.pointerState.hitId;
