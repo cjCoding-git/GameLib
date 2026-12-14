@@ -39,6 +39,27 @@ class GameLib3DBlocks {
       `game.addHook(${inp.phase}, () => {\n${body("exec")}\n});`
   };
 
+  static SET_SCENE_3D = {
+    id: "3d.scene.set",
+    category: "Lifecycle",
+    label: "Set Scene",
+    inputs: [
+      { id: "exec", label: "", type: PinTypes.EXEC },
+      { id: "scene", label: "Scene", type: PinTypes.STRING, defaultValue: "init" }
+    ],
+    outputs: [{ id: "exec", label: "", type: PinTypes.EXEC }],
+    compile: (_n, inp) => `game.setScene(${inp.scene});`
+  };
+
+  static GET_SCENE_3D = {
+    id: "3d.scene.get",
+    category: "Lifecycle",
+    label: "Get Scene",
+    inputs: [],
+    outputs: [{ id: "scene", label: "Scene", type: PinTypes.STRING }],
+    expr: () => `game.getScene()`
+  };
+
   static ADD_OBJECT_3D = {
     id: "3d.scene.addObject",
     category: "Scene",
