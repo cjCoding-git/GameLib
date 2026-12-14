@@ -35,7 +35,10 @@ function readTarget(ctx, node, id = "target") {
   return `((_t) => (typeof _t === "string" ? (game.getObject(_t) || self) : (_t || self)))(${raw})`;
 }
 
-function readExec(ctx, node, id) {
+function readExec(ctx, node, id, helpers) {
+  if (typeof helpers?.body === "function") return helpers.body(id) || "";
+  if (typeof helpers?.compileExec === "function") return helpers.compileExec(node, id) || "";
+  if (typeof ctx?.body === "function") return ctx.body(id) || "";
   if (typeof ctx?.compileExec === "function") return ctx.compileExec(node, id) || "";
   if (typeof ctx?.compileChain === "function") return ctx.compileChain(node, id) || "";
   if (typeof ctx?.compileExecChain === "function") return ctx.compileExecChain(node, id) || "";
@@ -194,7 +197,8 @@ const EXTRA_LOGIC_BLOCKS = [
     color: "#dc2626",
     inputs: [],
     outputs: [{ id: "exec", label: "Exec", type: "exec" }],
-    compile: (n, c) => `game.onStart(() => {\n${indentBlock(readExec(c, n, "exec"))}\n});\n`
+    compile: (n, c, h) =>
+      `game.onStart(() => {\n${indentBlock(readExec(c, n, "exec", h))}\n});\n`
   },
   {
     typeId: "gamelib.event.onTick",
@@ -208,10 +212,10 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "dt", label: "Delta Time (dt)", type: "number" },
       { id: "time", label: "Elapsed Time", type: "number" }
     ],
-    compile: (n, c) => {
+    compile: (n, c, h) => {
       c?.setOutput?.(n, "dt", "dt");
       c?.setOutput?.(n, "time", "time");
-      return `game.onTick((dt, time) => {\n${indentBlock(readExec(c, n, "exec"))}\n});\n`;
+      return `game.onTick((dt, time) => {\n${indentBlock(readExec(c, n, "exec", h))}\n});\n`;
     }
   },
   {
@@ -222,8 +226,8 @@ const EXTRA_LOGIC_BLOCKS = [
     color: "#dc2626",
     inputs: [{ id: "key", label: "Key", type: "string", options: KEY_OPTIONS, literal: "Space" }],
     outputs: [{ id: "exec", label: "Exec", type: "exec" }],
-    compile: (n, c) =>
-      `game.onKeyDown(${readIn(c, n, "key", '"Space"')}, () => {\n${indentBlock(readExec(c, n, "exec"))}\n});\n`
+    compile: (n, c, h) =>
+      `game.onKeyDown(${readIn(c, n, "key", '"Space"')}, () => {\n${indentBlock(readExec(c, n, "exec", h))}\n});\n`
   },
 
   // --- Variables & Flow ---
@@ -242,11 +246,11 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "next", label: "Next", type: "exec" },
       { id: "value", label: "Value", type: "any" }
     ],
-    compile: (n, c) => {
+    compile: (n, c, h) => {
       const k = readIn(c, n, "name", '"var"');
       const v = readIn(c, n, "value", "0");
       c?.setOutput?.(n, "value", `(game.vars?.[${k}])`);
-      return `(game.vars = game.vars || {})[${k}] = ${v};\n${readExec(c, n, "next")}`;
+      return `(game.vars = game.vars || {})[${k}] = ${v};\n${readExec(c, n, "next", h)}`;
     }
   },
   {
@@ -269,9 +273,9 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "exec", label: "Exec", type: "exec" },
       { id: "seconds", label: "Seconds", type: "number", literal: 1 }
     ],
-    outputs: [{ id: "next", label: "After", type: "exec" }],
-    compile: (n, c, { body }) =>
-      `setTimeout(() => {\n${indentBlock(body("next"))}\n}, Math.max(0, Number(${readIn(c, n, "seconds", "1")}) * 1000));\n`
+    outputs: [{ id: "exec", label: "After", type: "exec" }],
+    compile: (n, c, h) =>
+      `setTimeout(() => {\n${indentBlock(readExec(c, n, "exec", h))}\n}, Math.max(0, Number(${readIn(c, n, "seconds", "1")}) * 1000));\n`
   },
 
   // --- Input & Transform / Physics / Scene Actions ---
@@ -299,8 +303,8 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "dz", label: "Delta Z", type: "number", literal: 0 }
     ],
     outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c) =>
-      `game.move(${readTarget(c, n, "target")}, Number(${readIn(c, n, "dx", "0")}), Number(${readIn(c, n, "dy", "0")}), Number(${readIn(c, n, "dz", "0")}));\n${readExec(c, n, "next")}`
+    compile: (n, c, h) =>
+      `game.move(${readTarget(c, n, "target")}, Number(${readIn(c, n, "dx", "0")}), Number(${readIn(c, n, "dy", "0")}), Number(${readIn(c, n, "dz", "0")}));\n${readExec(c, n, "next", h)}`
   },
   {
     typeId: "gamelib.object.setPosition",
@@ -316,8 +320,8 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "z", label: "Z", type: "number", literal: 0 }
     ],
     outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c) =>
-      `game.setPosition(${readTarget(c, n, "target")}, Number(${readIn(c, n, "x", "0")}), Number(${readIn(c, n, "y", "0")}), Number(${readIn(c, n, "z", "0")}));\n${readExec(c, n, "next")}`
+    compile: (n, c, h) =>
+      `game.setPosition(${readTarget(c, n, "target")}, Number(${readIn(c, n, "x", "0")}), Number(${readIn(c, n, "y", "0")}), Number(${readIn(c, n, "z", "0")}));\n${readExec(c, n, "next", h)}`
   },
   {
     typeId: "gamelib.object.rotate",
@@ -333,8 +337,8 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "rz", label: "Rot Z", type: "number", literal: 0 }
     ],
     outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c) =>
-      `game.rotate(${readTarget(c, n, "target")}, Number(${readIn(c, n, "rx", "0")}), Number(${readIn(c, n, "ry", "0")}), Number(${readIn(c, n, "rz", "0")}));\n${readExec(c, n, "next")}`
+    compile: (n, c, h) =>
+      `game.rotate(${readTarget(c, n, "target")}, Number(${readIn(c, n, "rx", "0")}), Number(${readIn(c, n, "ry", "0")}), Number(${readIn(c, n, "rz", "0")}));\n${readExec(c, n, "next", h)}`
   },
   {
     typeId: "gamelib.physics.setVelocity",
@@ -350,8 +354,8 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "vz", label: "VZ", type: "number", literal: 0 }
     ],
     outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c) =>
-      `game.setVelocity(${readTarget(c, n, "target")}, Number(${readIn(c, n, "vx", "0")}), Number(${readIn(c, n, "vy", "0")}), Number(${readIn(c, n, "vz", "0")}));\n${readExec(c, n, "next")}`
+    compile: (n, c, h) =>
+      `game.setVelocity(${readTarget(c, n, "target")}, Number(${readIn(c, n, "vx", "0")}), Number(${readIn(c, n, "vy", "0")}), Number(${readIn(c, n, "vz", "0")}));\n${readExec(c, n, "next", h)}`
   },
   {
     typeId: "gamelib.scene.load",
@@ -364,9 +368,9 @@ const EXTRA_LOGIC_BLOCKS = [
       { id: "sceneId", label: "Scene", type: "scene", literal: "" }
     ],
     outputs: [{ id: "next", label: "Next", type: "exec" }],
-    compile: (n, c) => {
+    compile: (n, c, h) => {
       const sid = readIn(c, n, "sceneId", '""');
-      return `if (${sid}) game.loadScene(${sid});\n${readExec(c, n, "next")}`;
+      return `if (${sid}) game.loadScene(${sid});\n${readExec(c, n, "next", h)}`;
     }
   }
 ];
