@@ -1,6 +1,10 @@
 import { GameLibCore } from "../../Core/index.js"
 import { mat4 } from "../../Core/Matrix/mat4.js"
 import { Box } from "./Box.js"
+import { Capsule } from "./Capsule.js"
+import { Cylinder } from "./Cylinder.js"
+import { Plane } from "./Plane.js"
+import { Torus } from "./Torus.js"
 import { Sphere } from "./Sphere.js"
 import { Cone } from "./Cone.js"
 import { Pyramid } from "./Pyramid.js"
@@ -12,6 +16,10 @@ class Geometry {
     throw new GameLibCore.Error("Class Geometry may not be constructed!");
   }
   static Box = Box;
+  static Capsule = Capsule;
+  static Cylinder = Cylinder;
+  static Plane = Plane;
+  static Torus = Torus;
   static Sphere = Sphere;
   static Cone = Cone;
   static Pyramid = Pyramid;
