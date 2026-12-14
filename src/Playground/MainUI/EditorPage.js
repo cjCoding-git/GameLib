@@ -496,6 +496,71 @@ class EditorPage {
     this._markDirty();
   }
 
+  deleteResource(kind, id) {
+    if (!this.project || !id) return;
+  
+    const detachObjectLinks = (key) => {
+      for (const scene of this.project.scenes || []) {
+        for (const obj of scene.objects || []) {
+          if (Array.isArray(obj[key])) {
+            obj[key] = obj[key].filter((itemId) => itemId !== id);
+          }
+        }
+      }
+    };
+  
+    if (kind === "script") {
+      this.project.scripts = (this.project.scripts || []).filter((s) => s.id !== id);
+      detachObjectLinks("scriptIds");
+    } else if (kind === "codeBlock") {
+      this.project.codeBlocks = (this.project.codeBlocks || []).filter((cb) => cb.id !== id);
+      detachObjectLinks("codeBlockIds");
+      if (this.project.codeBlocks.length === 0) {
+        this.project.addCodeBlockWorkspace({ name: "Main Logic" });
+      }
+    } else if (kind === "scene") {
+      if ((this.project.scenes || []).length <= 1) {
+        this.log?.("Cannot delete the last remaining scene.", "warn");
+        return;
+      }
+      this.project.scenes = this.project.scenes.filter((sc) => sc.id !== id);
+      if (this.project.activeSceneId === id) {
+        this.project.activeSceneId = this.project.scenes[0].id;
+        this.viewport?.loadScene(this.project.getActiveScene());
+      }
+    } else {
+      // Generic project assets (models, textures, audio, materials, sprites, etc.)
+      const collections = ["assets", "models", "textures", "audio", "materials", "sprites", "resources"];
+      for (const key of collections) {
+        if (Array.isArray(this.project[key])) {
+          this.project[key] = this.project[key].filter((r) => r.id !== id);
+        }
+      }
+      for (const scene of this.project.scenes || []) {
+        for (const obj of scene.objects || []) {
+          if (obj.assetId === id) obj.assetId = null;
+          if (obj.modelId === id) obj.modelId = null;
+          if (obj.materialId === id) obj.materialId = null;
+          if (obj.appearance?.textureId === id) obj.appearance.textureId = null;
+        }
+      }
+    }
+  
+    // Fallback active resource if the deleted item was currently open
+    if (this.activeResource?.id === id) {
+      const nextResource =
+        this.project.scripts?.[0] ||
+        this.project.codeBlocks?.[0] ||
+        this.project.assets?.[0] ||
+        null;
+      this.selectResource?.(nextResource);
+    }
+
+    
+    this.viewport?.renderEditPreview?.();
+    this.saveProject?.();
+  }
+
   _handleToggleVisibility(objectId) {
     const scene = this.project?.getActiveScene();
     const obj = scene?.objects.find((o) => o.id === objectId);
