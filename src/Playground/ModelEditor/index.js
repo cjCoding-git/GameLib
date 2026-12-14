@@ -1,4 +1,5 @@
 import { CustomSelect } from "../MainUI/CustomSelect.js";
+import { CustomSlider } from "../MainUI/CustomSlider.js";
 import {
   parseGML1,
   encodeGML1,
@@ -263,8 +264,9 @@ class ModelEditor {
     container.querySelectorAll("[data-ref]").forEach((el) => {
       this.dom[el.dataset.ref] = el;
     });
-
+    
     CustomSelect?.enhanceAll?.(this.container);
+    CustomSlider?.enhanceAll?.(this.container);
     this.viewport = new WebGLViewport(this.dom.glCanvas);
     this._bindEvents();
 
@@ -290,6 +292,8 @@ class ModelEditor {
     window.removeEventListener("keydown", this._boundWindowKeyDown);
     window.removeEventListener("keyup", this._boundWindowKeyUp);
 
+    this.dom.radiusRange?._customSlider?.destroy();
+    this.dom.strengthRange?._customSlider?.destroy();
     this.dom.modelSelect?._customSelect?.destroy();
     this.dom.materialSelect?._customSelect?.destroy();
     this.dom.primitiveSelect?._customSelect?.destroy();
