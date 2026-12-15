@@ -58,6 +58,66 @@ function sanitizeIdent(raw, fallback = "item") {
   return cleaned || fallback;
 }
 
+function centerGeometryVertices(geom) {
+  const verts = geom?.vertices;
+  if (!verts || typeof verts.length !== "number" || verts.length < 9) return geom;
+
+  if (typeof verts[0] === "number" && verts.length % 3 === 0) {
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    let minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < verts.length; i += 3) {
+      const x = verts[i], y = verts[i + 1], z = verts[i + 2];
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    const cz = (minZ + maxZ) * 0.5;
+    if (Math.abs(cx) > 1e-4 || Math.abs(cy) > 1e-4 || Math.abs(cz) > 1e-4) {
+      for (let i = 0; i < verts.length; i += 3) {
+        verts[i] -= cx;
+        verts[i + 1] -= cy;
+        verts[i + 2] -= cz;
+      }
+    }
+  }
+  return geom;
+}
+
+function getGeometryLocalBounds(geom, fallbackHx, fallbackHy, fallbackHz) {
+  const verts = geom?.vertices;
+  if (verts && typeof verts[0] === "number" && verts.length >= 9 && verts.length % 3 === 0) {
+    let minX = Infinity, maxX = -Infinity;
+    let minY = Infinity, maxY = -Infinity;
+    let minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < verts.length; i += 3) {
+      const x = verts[i], y = verts[i + 1], z = verts[i + 2];
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+      if (z < minZ) minZ = z;
+      if (z > maxZ) maxZ = z;
+    }
+    if (Number.isFinite(minX) && Number.isFinite(maxX)) {
+      return { minX, maxX, minY, maxY, minZ, maxZ };
+    }
+  }
+  return {
+    minX: -fallbackHx,
+    maxX: fallbackHx,
+    minY: -fallbackHy,
+    maxY: fallbackHy,
+    minZ: -fallbackHz,
+    maxZ: fallbackHz
+  };
+}
+
 const MIGRATED_EXEC_OUT_PINS = {
   "logic.flow.delay": "after",
   "3d.lifecycle.onUpdate": "body",
@@ -161,22 +221,144 @@ function multiplyMat4(out, a, b) {
   return out;
 }
 
-function rotateEulerXYZ(x, y, z, rxDeg, ryDeg, rzDeg) {
-  const rad = Math.PI / 180;
-  const rx = (rxDeg || 0) * rad;
-  const ry = (ryDeg || 0) * rad;
-  const rz = (rzDeg || 0) * rad;
+function invertMat4(out, m) {
+  const m00 = m[0], m01 = m[1], m02 = m[2], m03 = m[3];
+  const m10 = m[4], m11 = m[5], m12 = m[6], m13 = m[7];
+  const m20 = m[8], m21 = m[9], m22 = m[10], m23 = m[11];
+  const m30 = m[12], m31 = m[13], m32 = m[14], m33 = m[15];
 
-  const cx = Math.cos(rx), sx = Math.sin(rx);
-  const y1 = y * cx - z * sx;
-  const z1 = y * sx + z * cx;
+  const b00 = m00 * m11 - m01 * m10;
+  const b01 = m00 * m12 - m02 * m10;
+  const b02 = m00 * m13 - m03 * m10;
+  const b03 = m01 * m12 - m02 * m11;
+  const b04 = m01 * m13 - m03 * m11;
+  const b05 = m02 * m13 - m03 * m12;
+  const b06 = m20 * m31 - m21 * m30;
+  const b07 = m20 * m32 - m22 * m30;
+  const b08 = m20 * m33 - m23 * m30;
+  const b09 = m21 * m32 - m22 * m31;
+  const b10 = m21 * m33 - m23 * m31;
+  const b11 = m22 * m33 - m23 * m32;
 
-  const cy = Math.cos(ry), sy = Math.sin(ry);
-  const x2 = x * cy + z1 * sy;
-  const z2 = -x * sy + z1 * cy;
+  let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+  if (Math.abs(det) < 1e-10) return null;
+  det = 1.0 / det;
 
-  const cz = Math.cos(rz), sz = Math.sin(rz);
-  return [x2 * cz - y1 * sz, x2 * sz + y1 * cz, z2];
+  out[0] = (m11 * b11 - m12 * b10 + m13 * b09) * det;
+  out[1] = (m02 * b10 - m01 * b11 - m03 * b09) * det;
+  out[2] = (m31 * b05 - m32 * b04 + m33 * b03) * det;
+  out[3] = (m22 * b04 - m21 * b05 - m23 * b03) * det;
+  out[4] = (m12 * b08 - m10 * b11 - m13 * b07) * det;
+  out[5] = (m00 * b11 - m02 * b08 + m03 * b07) * det;
+  out[6] = (m32 * b02 - m30 * b05 - m33 * b01) * det;
+  out[7] = (m20 * b05 - m22 * b02 + m23 * b01) * det;
+  out[8] = (m10 * b10 - m11 * b08 + m13 * b06) * det;
+  out[9] = (m01 * b08 - m00 * b10 - m03 * b06) * det;
+  out[10] = (m30 * b04 - m31 * b02 + m33 * b00) * det;
+  out[11] = (m21 * b02 - m20 * b04 - m23 * b00) * det;
+  out[12] = (m11 * b07 - m10 * b09 - m12 * b06) * det;
+  out[13] = (m00 * b09 - m01 * b07 + m02 * b06) * det;
+  out[14] = (m31 * b01 - m30 * b03 - m32 * b00) * det;
+  out[15] = (m20 * b03 - m21 * b01 + m22 * b00) * det;
+  return out;
+}
+
+function buildTRSMat4(pos, rotRad, scale) {
+  const px = pos?.x || 0, py = pos?.y || 0, pz = pos?.z || 0;
+  const rx = rotRad?.x || 0, ry = rotRad?.y || 0, rz = rotRad?.z || 0;
+  const sx = scale?.x ?? 1, sy = scale?.y ?? 1, sz = scale?.z ?? 1;
+
+  const cx = Math.cos(rx), sxn = Math.sin(rx);
+  const cy = Math.cos(ry), syn = Math.sin(ry);
+  const cz = Math.cos(rz), szn = Math.sin(rz);
+
+  // Intrinsic XYZ / extrinsic ZYX rotation matrix * Scale + Translation
+  const r00 = cy * cz;
+  const r01 = cy * szn;
+  const r02 = -syn;
+
+  const r10 = sxn * syn * cz - cx * szn;
+  const r11 = sxn * syn * szn + cx * cz;
+  const r12 = sxn * cy;
+
+  const r20 = cx * syn * cz + sxn * szn;
+  const r21 = cx * syn * szn - sxn * cz;
+  const r22 = cx * cy;
+
+  return new Float32Array([
+    r00 * sx, r01 * sx, r02 * sx, 0,
+    r10 * sy, r11 * sy, r12 * sy, 0,
+    r20 * sz, r21 * sz, r22 * sz, 0,
+    px,       py,       pz,       1
+  ]);
+}
+
+function getMeshModelMatrix(mesh, obj) {
+  if (typeof mesh?.getModelMatrix === "function") {
+    const m = mesh.getModelMatrix();
+    if (m && m.length === 16) return m;
+  }
+  if (typeof mesh?.transform?.getMatrix === "function") {
+    const m = mesh.transform.getMatrix();
+    if (m && m.length === 16) return m;
+  }
+  if (mesh?.modelMatrix && mesh.modelMatrix.length === 16) {
+    return mesh.modelMatrix;
+  }
+  if (mesh?.transform) {
+    return buildTRSMat4(mesh.transform.position, mesh.transform.rotation, mesh.transform.scale);
+  }
+  const deg2rad = Math.PI / 180;
+  const rot = obj?.transform?.rotation || { x: 0, y: 0, z: 0 };
+  return buildTRSMat4(
+    obj?.transform?.position,
+    { x: (rot.x || 0) * deg2rad, y: (rot.y || 0) * deg2rad, z: (rot.z || 0) * deg2rad },
+    obj?.transform?.scale
+  );
+}
+
+function transformPointMat4(m, x, y, z) {
+  const w = m[3] * x + m[7] * y + m[11] * z + m[15] || 1;
+  return [
+    (m[0] * x + m[4] * y + m[8] * z + m[12]) / w,
+    (m[1] * x + m[5] * y + m[9] * z + m[13]) / w,
+    (m[2] * x + m[6] * y + m[10] * z + m[14]) / w
+  ];
+}
+
+function transformDirMat4(m, x, y, z) {
+  return [
+    m[0] * x + m[4] * y + m[8] * z,
+    m[1] * x + m[5] * y + m[9] * z,
+    m[2] * x + m[6] * y + m[10] * z
+  ];
+}
+
+function intersectRayAABB(ro, rd, bMin, bMax) {
+  let tmin = -Infinity;
+  let tmax = Infinity;
+  for (let axis = 0; axis < 3; axis++) {
+    const o = ro[axis];
+    const d = rd[axis];
+    const minV = bMin[axis];
+    const maxV = bMax[axis];
+    if (Math.abs(d) < 1e-8) {
+      if (o < minV || o > maxV) return null;
+    } else {
+      let t1 = (minV - o) / d;
+      let t2 = (maxV - o) / d;
+      if (t1 > t2) {
+        const tmp = t1;
+        t1 = t2;
+        t2 = tmp;
+      }
+      if (t1 > tmin) tmin = t1;
+      if (t2 < tmax) tmax = t2;
+      if (tmin > tmax) return null;
+    }
+  }
+  if (tmax < 0) return null;
+  return tmin >= 0 ? tmin : tmax;
 }
 
 function projectClippedSegment3D(a, b, viewProj, width, height) {
@@ -216,6 +398,122 @@ function distToSegmentSq(px, py, x1, y1, x2, y2) {
   return (px - projX) * (px - projX) + (py - projY) * (py - projY);
 }
 
+function compileWebGLProgram(gl, vsSource, fsSource) {
+  const vs = gl.createShader(gl.VERTEX_SHADER);
+  gl.shaderSource(vs, vsSource);
+  gl.compileShader(vs);
+  if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
+    const info = gl.getShaderInfoLog(vs);
+    gl.deleteShader(vs);
+    throw new Error(`Vertex shader compile error: ${info}`);
+  }
+
+  const fs = gl.createShader(gl.FRAGMENT_SHADER);
+  gl.shaderSource(fs, fsSource);
+  gl.compileShader(fs);
+  if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
+    const info = gl.getShaderInfoLog(fs);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    throw new Error(`Fragment shader compile error: ${info}`);
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+    const info = gl.getProgramInfoLog(prog);
+    gl.deleteProgram(prog);
+    throw new Error(`Shader link error: ${info}`);
+  }
+  return prog;
+}
+
+function createCoordinateGridCanvas(worldSpan = 32) {
+  const size = 1024;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+
+  ctx.clearRect(0, 0, size, size);
+  const pxPerUnit = size / worldSpan;
+  const half = size / 2;
+
+  // Minor grid lines (every 1 unit)
+  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+  ctx.beginPath();
+  for (let u = -worldSpan / 2; u <= worldSpan / 2; u += 1) {
+    if (u === 0 || u % 4 === 0) continue;
+    const p = half + u * pxPerUnit;
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, size);
+    ctx.moveTo(0, p);
+    ctx.lineTo(size, p);
+  }
+  ctx.stroke();
+
+  // Major grid lines (every 4 units)
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(203, 213, 225, 0.52)";
+  ctx.beginPath();
+  for (let u = -worldSpan / 2; u <= worldSpan / 2; u += 4) {
+    if (u === 0) continue;
+    const p = half + u * pxPerUnit;
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, size);
+    ctx.moveTo(0, p);
+    ctx.lineTo(size, p);
+  }
+  ctx.stroke();
+
+  // World X Axis (Red, Z = 0)
+  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = "rgba(239, 68, 68, 0.92)";
+  ctx.beginPath();
+  ctx.moveTo(0, half);
+  ctx.lineTo(size, half);
+  ctx.stroke();
+
+  // World Z Axis (Blue, X = 0)
+  ctx.lineWidth = 3.2;
+  ctx.strokeStyle = "rgba(59, 130, 246, 0.95)";
+  ctx.beginPath();
+  ctx.moveTo(half, 0);
+  ctx.lineTo(half, size);
+  ctx.stroke();
+
+  // Subtle coordinate labels along X and Z axes
+  ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.fillStyle = "rgba(226, 232, 240, 0.65)";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "bottom";
+  for (let u = -worldSpan / 2 + 4; u <= worldSpan / 2 - 4; u += 4) {
+    if (u === 0) continue;
+    const p = half + u * pxPerUnit;
+    ctx.fillText(String(u), p + 4, half - 4);
+    ctx.fillText(String(-u), half + 5, p - 3);
+  }
+
+  // Soft radial fade at the outer boundary of the grid plane
+  ctx.globalCompositeOperation = "destination-in";
+  const grad = ctx.createRadialGradient(half, half, size * 0.26, half, half, size * 0.5);
+  grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+  grad.addColorStop(0.78, "rgba(255, 255, 255, 0.85)");
+  grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  ctx.globalCompositeOperation = "source-over";
+
+  return canvas;
+}
+
 class Viewport {
   static async init() {
     return true;
@@ -252,6 +550,10 @@ class Viewport {
     this._editObjectMap = new Map();
     this._screenHitBoxes = [];
     this._gizmoHandles = [];
+
+    // WebGL Shader resources for non-selectable 3D coordinate grid & shader object outlines
+    this._glResources = null;
+    this._outlineGeomCache = new WeakMap();
 
     this.selectedObjectId = null;
     this.showGrid = true;
@@ -303,7 +605,7 @@ class Viewport {
             ${is2D ? "2D Scene Editor (GameLib2D)" : "3D Scene Editor (GameLib3D)"}
           </div>
           <div class="glb-vp-hud-actions">
-            <button type="button" class="glb-vp-btn active" data-ref="btnGrid" title="Toggle Grid">
+            <button type="button" class="glb-vp-btn active" data-ref="btnGrid" title="Toggle Coordinate Grid Plane">
               ${ICONS.grid}
               <span>Grid</span>
             </button>
@@ -393,7 +695,15 @@ class Viewport {
     if (this.engineCanvas) {
       this.engineCanvas.width = Math.round(w * dpr);
       this.engineCanvas.height = Math.round(h * dpr);
-      this.editGame?.resize?.(this.engineCanvas.width, this.engineCanvas.height);
+      if (this.editGame) {
+        this.editGame.width = this.engineCanvas.width;
+        this.editGame.height = this.engineCanvas.height;
+        if (this.editCamera && "aspect" in this.editCamera) {
+          this.editCamera.aspect = this.engineCanvas.width / Math.max(1, this.engineCanvas.height);
+        }
+        this.editGame.gl?.viewport?.(0, 0, this.engineCanvas.width, this.engineCanvas.height);
+        this.editGame.resize?.(this.engineCanvas.width, this.engineCanvas.height);
+      }
     }
     if (this.overlayCanvas) {
       this.overlayCanvas.width = Math.round(w * dpr);
@@ -448,7 +758,26 @@ class Viewport {
    * Patched Edit-Mode GameLib Instance (3D & 2D Variants)
    * ========================================================================= */
 
+  _destroyGLResources() {
+    const res = this._glResources;
+    const gl = res?.gl;
+    if (res && gl) {
+      try {
+        res.gridProgram && gl.deleteProgram(res.gridProgram);
+        res.gridPosBuf && gl.deleteBuffer(res.gridPosBuf);
+        res.gridUvBuf && gl.deleteBuffer(res.gridUvBuf);
+        res.gridTex && gl.deleteTexture(res.gridTex);
+        res.outlineProgram && gl.deleteProgram(res.outlineProgram);
+      } catch {
+        // Ignore GL cleanup errors when context is already lost
+      }
+    }
+    this._glResources = null;
+    this._outlineGeomCache = new WeakMap();
+  }
+
   _destroyEditEngine() {
+    this._destroyGLResources();
     if (this.editGame) {
       try {
         this.editGame.setActive?.(false);
@@ -547,12 +876,398 @@ class Viewport {
         game.setCamera?.(cam);
         this.editCamera = cam;
         this._apply3DCamera();
+        this._init3DEditorShaders(game.gl);
       }
 
       this._syncEditEngineScene();
     } catch (err) {
       this.onLog?.(`Edit viewport initialization failed: ${err.message}`, "error");
     }
+  }
+
+  /* =========================================================================
+   * WebGL Shaders: Non-Selectable Coordinate Grid Plane & Object Outline Shader
+   * ========================================================================= */
+
+  _init3DEditorShaders(gl) {
+    if (!gl) return;
+    this._destroyGLResources();
+
+    const prevVao = gl.getParameter?.(gl.VERTEX_ARRAY_BINDING) ?? null;
+    if (gl.bindVertexArray) gl.bindVertexArray(null);
+
+    try {
+      // 1. Non-Selectable Coordinate Grid Plane Shader + Procedural Texture
+      const gridVs = `
+        attribute vec3 aPosition;
+        attribute vec2 aUv;
+        uniform mat4 uModel;
+        uniform mat4 uView;
+        uniform mat4 uProjection;
+        varying vec2 vUv;
+        void main() {
+          vUv = aUv;
+          gl_Position = uProjection * uView * uModel * vec4(aPosition, 1.0);
+        }
+      `;
+      const gridFs = `
+        precision mediump float;
+        uniform sampler2D uGridTex;
+        varying vec2 vUv;
+        void main() {
+          vec4 texel = texture2D(uGridTex, vUv);
+          if (texel.a < 0.01) discard;
+          gl_FragColor = texel;
+        }
+      `;
+      const gridProgram = compileWebGLProgram(gl, gridVs, gridFs);
+
+      const gridPositions = new Float32Array([
+        -0.5, 0, -0.5,
+         0.5, 0, -0.5,
+         0.5, 0,  0.5,
+        -0.5, 0, -0.5,
+         0.5, 0,  0.5,
+        -0.5, 0,  0.5
+      ]);
+      const gridUvs = new Float32Array([
+        0, 0,
+        1, 0,
+        1, 1,
+        0, 0,
+        1, 1,
+        0, 1
+      ]);
+
+      const gridPosBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, gridPosBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, gridPositions, gl.STATIC_DRAW);
+
+      const gridUvBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, gridUvBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, gridUvs, gl.STATIC_DRAW);
+
+      const gridSpan = 32;
+      const gridCanvas = createCoordinateGridCanvas(gridSpan);
+      const gridTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, gridTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gridCanvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.generateMipmap(gl.TEXTURE_2D);
+
+      // 2. 3D Object Selection Outline Shader (Clip-space extruded smooth-normal shell)
+      const outlineVs = `
+        attribute vec3 aPosition;
+        attribute vec3 aNormal;
+        uniform mat4 uModel;
+        uniform mat4 uView;
+        uniform mat4 uProjection;
+        uniform vec2 uViewport;
+        uniform float uOutlineWidth;
+        void main() {
+          vec4 worldPos = uModel * vec4(aPosition, 1.0);
+          vec4 clipPos = uProjection * uView * worldPos;
+          vec3 worldNormal = mat3(uModel) * aNormal;
+          vec3 viewNormal = mat3(uView) * worldNormal;
+          vec2 clipNormal = (mat3(uProjection) * viewNormal).xy;
+          float len = length(clipNormal);
+          if (len > 0.0001) {
+            vec2 offset = (clipNormal / len) * (uOutlineWidth / max(uViewport, vec2(1.0))) * 2.0 * clipPos.w;
+            clipPos.xy += offset;
+          }
+          gl_Position = clipPos;
+        }
+      `;
+      const outlineFs = `
+        precision mediump float;
+        uniform vec4 uOutlineColor;
+        void main() {
+          gl_FragColor = uOutlineColor;
+        }
+      `;
+      const outlineProgram = compileWebGLProgram(gl, outlineVs, outlineFs);
+
+      this._glResources = {
+        gl,
+        gridSpan,
+        gridProgram,
+        gridPosBuf,
+        gridUvBuf,
+        gridTex,
+        gridLoc: {
+          aPosition: gl.getAttribLocation(gridProgram, "aPosition"),
+          aUv: gl.getAttribLocation(gridProgram, "aUv"),
+          uModel: gl.getUniformLocation(gridProgram, "uModel"),
+          uView: gl.getUniformLocation(gridProgram, "uView"),
+          uProjection: gl.getUniformLocation(gridProgram, "uProjection"),
+          uGridTex: gl.getUniformLocation(gridProgram, "uGridTex")
+        },
+        outlineProgram,
+        outlineLoc: {
+          aPosition: gl.getAttribLocation(outlineProgram, "aPosition"),
+          aNormal: gl.getAttribLocation(outlineProgram, "aNormal"),
+          uModel: gl.getUniformLocation(outlineProgram, "uModel"),
+          uView: gl.getUniformLocation(outlineProgram, "uView"),
+          uProjection: gl.getUniformLocation(outlineProgram, "uProjection"),
+          uViewport: gl.getUniformLocation(outlineProgram, "uViewport"),
+          uOutlineWidth: gl.getUniformLocation(outlineProgram, "uOutlineWidth"),
+          uOutlineColor: gl.getUniformLocation(outlineProgram, "uOutlineColor")
+        }
+      };
+    } catch (err) {
+      this.onLog?.(`Editor shader setup warning: ${err.message}`, "warn");
+    } finally {
+      if (gl.bindVertexArray) gl.bindVertexArray(prevVao);
+    }
+  }
+
+  _getOutlineBuffersForGeometry(gl, geom, isPlane) {
+    if (!geom) return null;
+    const cached = this._outlineGeomCache.get(geom);
+    if (cached) return cached;
+
+    const rawVerts = geom.vertices;
+    if (!rawVerts || typeof rawVerts[0] !== "number" || rawVerts.length < 9) return null;
+
+    const rawIndices = geom.indices;
+    const hasIndices = rawIndices && rawIndices.length >= 3;
+    const triCount = hasIndices ? Math.floor(rawIndices.length / 3) : Math.floor(rawVerts.length / 9);
+    if (triCount <= 0) return null;
+
+    const positions = new Float32Array(triCount * 9);
+    const smoothNormals = new Float32Array(triCount * 9);
+    const normalMap = new Map();
+
+    const keyFor = (x, y, z) => `${Math.round(x * 10000)},${Math.round(y * 10000)},${Math.round(z * 10000)}`;
+
+    // First pass: expand triangles & accumulate smooth normals per shared vertex position
+    for (let t = 0; t < triCount; t++) {
+      const i0 = hasIndices ? rawIndices[t * 3] : t * 3;
+      const i1 = hasIndices ? rawIndices[t * 3 + 1] : t * 3 + 1;
+      const i2 = hasIndices ? rawIndices[t * 3 + 2] : t * 3 + 2;
+
+      const x0 = rawVerts[i0 * 3], y0 = rawVerts[i0 * 3 + 1], z0 = rawVerts[i0 * 3 + 2];
+      const x1 = rawVerts[i1 * 3], y1 = rawVerts[i1 * 3 + 1], z1 = rawVerts[i1 * 3 + 2];
+      const x2 = rawVerts[i2 * 3], y2 = rawVerts[i2 * 3 + 1], z2 = rawVerts[i2 * 3 + 2];
+
+      const base = t * 9;
+      positions[base] = x0; positions[base + 1] = y0; positions[base + 2] = z0;
+      positions[base + 3] = x1; positions[base + 4] = y1; positions[base + 5] = z1;
+      positions[base + 6] = x2; positions[base + 7] = y2; positions[base + 8] = z2;
+
+      const ux = x1 - x0, uy = y1 - y0, uz = z1 - z0;
+      const vx = x2 - x0, vy = y2 - y0, vz = z2 - z0;
+      let nx = uy * vz - uz * vy;
+      let ny = uz * vx - ux * vz;
+      let nz = ux * vy - uy * vx;
+      const nLen = Math.hypot(nx, ny, nz) || 1;
+      nx /= nLen;
+      ny /= nLen;
+      nz /= nLen;
+
+      for (const [vxPos, vyPos, vzPos] of [[x0, y0, z0], [x1, y1, z1], [x2, y2, z2]]) {
+        const k = keyFor(vxPos, vyPos, vzPos);
+        let acc = normalMap.get(k);
+        if (!acc) {
+          acc = [0, 0, 0];
+          normalMap.set(k, acc);
+        }
+        acc[0] += nx;
+        acc[1] += ny;
+        acc[2] += nz;
+      }
+    }
+
+    // Second pass: write normalized smooth normals (with radial in-plane expansion for flat planes)
+    for (let v = 0; v < triCount * 3; v++) {
+      const vx = positions[v * 3];
+      const vy = positions[v * 3 + 1];
+      const vz = positions[v * 3 + 2];
+      const acc = normalMap.get(keyFor(vx, vy, vz)) || [0, 1, 0];
+      let nx = acc[0];
+      let ny = acc[1];
+      let nz = acc[2];
+
+      if (isPlane) {
+        const rLen = Math.hypot(vx, vy, vz) || 1;
+        nx = vx / rLen;
+        ny = vy / rLen;
+        nz = vz / rLen;
+      } else {
+        const len = Math.hypot(nx, ny, nz);
+        if (len > 1e-5) {
+          nx /= len;
+          ny /= len;
+          nz /= len;
+        } else {
+          const rLen = Math.hypot(vx, vy, vz) || 1;
+          nx = vx / rLen;
+          ny = vy / rLen;
+          nz = vz / rLen;
+        }
+      }
+
+      smoothNormals[v * 3] = nx;
+      smoothNormals[v * 3 + 1] = ny;
+      smoothNormals[v * 3 + 2] = nz;
+    }
+
+    const posBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
+
+    const normalBuffer = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, normalBuffer);
+    gl.bufferData(gl.ARRAY_BUFFER, smoothNormals, gl.STATIC_DRAW);
+
+    const entry = {
+      posBuffer,
+      normalBuffer,
+      vertexCount: triCount * 3,
+      isPlane
+    };
+    this._outlineGeomCache.set(geom, entry);
+    return entry;
+  }
+
+  _render3DShadersPass() {
+    const res = this._glResources;
+    const cam = this.editCamera;
+    const canvas = this.engineCanvas;
+    if (!res || !cam || !canvas || this.project?.engineType !== "3d") return;
+
+    const gl = res.gl;
+    const width = canvas.width;
+    const height = canvas.height;
+    if (width <= 0 || height <= 0) return;
+
+    const proj = cam.getProjectionMatrix(width / height);
+    const view = cam.getViewMatrix();
+
+    // Save current WebGL state so GameLib3D stays untouched
+    const prevProgram = gl.getParameter(gl.CURRENT_PROGRAM);
+    const prevVao = gl.getParameter?.(gl.VERTEX_ARRAY_BINDING) ?? null;
+    const prevArrayBuf = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
+    const prevActiveTex = gl.getParameter(gl.ACTIVE_TEXTURE);
+    const prevTex2D = gl.getParameter(gl.TEXTURE_BINDING_2D);
+    const prevBlend = gl.isEnabled(gl.BLEND);
+    const prevDepthTest = gl.isEnabled(gl.DEPTH_TEST);
+    const prevDepthMask = gl.getParameter(gl.DEPTH_WRITEMASK);
+    const prevDepthFunc = gl.getParameter(gl.DEPTH_FUNC);
+    const prevCull = gl.isEnabled(gl.CULL_FACE);
+    const prevCullMode = gl.getParameter(gl.CULL_FACE_MODE);
+    const prevPolyOffset = gl.isEnabled(gl.POLYGON_OFFSET_FILL);
+
+    if (gl.bindVertexArray) gl.bindVertexArray(null);
+
+    // 1. Render Non-Selectable Coordinate Grid Plane
+    if (this.showGrid) {
+      gl.useProgram(res.gridProgram);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LEQUAL);
+      gl.depthMask(false);
+      gl.disable(gl.CULL_FACE);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(-1, -1);
+
+      const gridModel = buildTRSMat4(
+        { x: 0, y: 0, z: 0 },
+        { x: 0, y: 0, z: 0 },
+        { x: res.gridSpan, y: 1, z: res.gridSpan }
+      );
+      gl.uniformMatrix4fv(res.gridLoc.uModel, false, gridModel);
+      gl.uniformMatrix4fv(res.gridLoc.uView, false, view);
+      gl.uniformMatrix4fv(res.gridLoc.uProjection, false, proj);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, res.gridTex);
+      gl.uniform1i(res.gridLoc.uGridTex, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, res.gridPosBuf);
+      gl.enableVertexAttribArray(res.gridLoc.aPosition);
+      gl.vertexAttribPointer(res.gridLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, res.gridUvBuf);
+      gl.enableVertexAttribArray(res.gridLoc.aUv);
+      gl.vertexAttribPointer(res.gridLoc.aUv, 2, gl.FLOAT, false, 0, 0);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      gl.disableVertexAttribArray(res.gridLoc.aPosition);
+      gl.disableVertexAttribArray(res.gridLoc.aUv);
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.depthMask(true);
+    }
+
+    // 2. Render Shader Outline for Selected 3D Mesh
+    const scene = this.project?.getActiveScene();
+    const selectedObj = scene?.objects?.find(
+      (o) => o.id === this.selectedObjectId && o.visible !== false && o.type === "mesh3d"
+    );
+    if (selectedObj) {
+      const mesh = this._editObjectMap.get(selectedObj.id);
+      const isPlane = resolvePrimitive(selectedObj) === "plane";
+      const outlineBuffers = this._getOutlineBuffersForGeometry(gl, mesh?.geometry, isPlane);
+
+      if (outlineBuffers) {
+        const modelMatrix = getMeshModelMatrix(mesh, selectedObj);
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+        gl.useProgram(res.outlineProgram);
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthFunc(gl.LEQUAL);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+
+        if (isPlane) {
+          gl.disable(gl.CULL_FACE);
+          gl.enable(gl.POLYGON_OFFSET_FILL);
+          gl.polygonOffset(1.5, 2.0);
+        } else {
+          gl.enable(gl.CULL_FACE);
+          gl.cullFace(gl.FRONT);
+        }
+
+        gl.uniformMatrix4fv(res.outlineLoc.uModel, false, modelMatrix);
+        gl.uniformMatrix4fv(res.outlineLoc.uView, false, view);
+        gl.uniformMatrix4fv(res.outlineLoc.uProjection, false, proj);
+        gl.uniform2f(res.outlineLoc.uViewport, width, height);
+        gl.uniform1f(res.outlineLoc.uOutlineWidth, 2.75 * dpr);
+        gl.uniform4f(res.outlineLoc.uOutlineColor, 0.961, 0.620, 0.043, 1.0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, outlineBuffers.posBuffer);
+        gl.enableVertexAttribArray(res.outlineLoc.aPosition);
+        gl.vertexAttribPointer(res.outlineLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, outlineBuffers.normalBuffer);
+        gl.enableVertexAttribArray(res.outlineLoc.aNormal);
+        gl.vertexAttribPointer(res.outlineLoc.aNormal, 3, gl.FLOAT, false, 0, 0);
+
+        gl.drawArrays(gl.TRIANGLES, 0, outlineBuffers.vertexCount);
+
+        gl.disableVertexAttribArray(res.outlineLoc.aPosition);
+        gl.disableVertexAttribArray(res.outlineLoc.aNormal);
+      }
+    }
+
+    // Restore WebGL state
+    prevPolyOffset ? gl.enable(gl.POLYGON_OFFSET_FILL) : gl.disable(gl.POLYGON_OFFSET_FILL);
+    prevCull ? gl.enable(gl.CULL_FACE) : gl.disable(gl.CULL_FACE);
+    gl.cullFace(prevCullMode);
+    prevDepthTest ? gl.enable(gl.DEPTH_TEST) : gl.disable(gl.DEPTH_TEST);
+    gl.depthFunc(prevDepthFunc);
+    gl.depthMask(prevDepthMask);
+    prevBlend ? gl.enable(gl.BLEND) : gl.disable(gl.BLEND);
+    gl.activeTexture(prevActiveTex);
+    gl.bindTexture(gl.TEXTURE_2D, prevTex2D);
+    gl.bindBuffer(gl.ARRAY_BUFFER, prevArrayBuf);
+    gl.useProgram(prevProgram);
+    if (gl.bindVertexArray) gl.bindVertexArray(prevVao);
   }
 
   _syncEditEngineScene() {
@@ -625,13 +1340,22 @@ class Viewport {
     if (Array.isArray(game.physics?.bodies)) game.physics.bodies.length = 0;
 
     const rawBg = this.project.config.viewport?.backgroundColor;
-    const bgRgba = hexToRgba(!rawBg || rawBg === "#000000" ? "#111827" : rawBg);
+    const bgRgba = hexToRgba(!rawBg || rawBg === "#000000" ? "#1e293b" : rawBg);
     if (typeof game.setClearColor === "function") {
       if (game.setClearColor.length >= 3) {
         game.setClearColor(bgRgba[0], bgRgba[1], bgRgba[2], bgRgba[3]);
       } else {
         game.setClearColor(bgRgba);
       }
+    }
+    if (Array.isArray(game.clearColor)) {
+      game.clearColor[0] = bgRgba[0];
+      game.clearColor[1] = bgRgba[1];
+      game.clearColor[2] = bgRgba[2];
+      game.clearColor[3] = bgRgba[3];
+    }
+    if (game.gl?.clearColor) {
+      game.gl.clearColor(bgRgba[0], bgRgba[1], bgRgba[2], bgRgba[3]);
     }
 
     const GL3D = globalThis.GameLib3D;
@@ -686,7 +1410,7 @@ class Viewport {
         else if (prim === "cylinder" && G.Cylinder) geom = new G.Cylinder(0.5, 1, 24);
         else if (prim === "torus" && G.Torus) geom = new G.Torus(0.35, 0.15, 16, 24);
         else if (prim === "capsule" && G.Capsule) geom = new G.Capsule(0.3, 1, 8, 24);
-        else if (prim === "plane" && G.Plane) geom = new G.Plane(1, 1);
+        else if (prim === "plane" && G.Plane) geom = centerGeometryVertices(new G.Plane(1, 1));
         else geom = new G.Box(1, 1, 1);
 
         const linkedMat = this.project.materials?.find((m) => m.id === obj.appearance?.materialId);
@@ -712,7 +1436,7 @@ class Viewport {
       }
     }
 
-    // Editor-only fill lighting so unlit sides of meshes never vanish into pitch black while editing
+    // Editor-only fill lighting so unlit sides of meshes remain readable while editing
     if (GL3D.Lighting) {
       if (!hasLight) {
         if (GL3D.Lighting.AmbientLight) {
@@ -747,10 +1471,12 @@ class Viewport {
       this._syncEditEngineScene();
     }
     this.editGame?.render?.();
+    this._render3DShadersPass();
     this._renderEditorOverlay();
     cancelAnimationFrame(this._editRenderRaf);
     this._editRenderRaf = requestAnimationFrame(() => {
       this.editGame?.render?.();
+      this._render3DShadersPass();
       this._renderEditorOverlay();
     });
   }
@@ -812,7 +1538,7 @@ class Viewport {
   }
 
   /* =========================================================================
-   * Editor Overlay (Grid, Selection Boxes, Transform Gizmos, Light Gizmos)
+   * Editor Overlay (2D Grid/Boxes, 3D Gizmo Arrows, Light Icons & Triad)
    * ========================================================================= */
 
   _renderEditorOverlay() {
@@ -867,7 +1593,6 @@ class Viewport {
         }
         ctx.stroke();
 
-        // World origin axes
         const ox = cx - camX * zoom;
         const oy = cy - camY * zoom;
         ctx.strokeStyle = "rgba(37, 99, 235, 0.45)";
@@ -959,200 +1684,87 @@ class Viewport {
     const view = cam.getViewMatrix();
     const viewProj = multiplyMat4(new Float32Array(16), proj, view);
 
-    // 1. Multi-scale Ground Grid + World X/Z Axes
-    if (this.showGrid) {
-      const extent = 16;
-      ctx.save();
-      for (let i = -extent; i <= extent; i++) {
-        if (i === 0) continue;
-        const isMajor = i % 4 === 0;
-        ctx.strokeStyle = isMajor ? "rgba(148, 163, 184, 0.28)" : "rgba(148, 163, 184, 0.13)";
-        ctx.lineWidth = isMajor ? 1.15 : 1;
-
-        const zSeg = projectClippedSegment3D([i, 0, -extent], [i, 0, extent], viewProj, width, height);
-        if (zSeg) {
-          ctx.beginPath();
-          ctx.moveTo(zSeg[0].x, zSeg[0].y);
-          ctx.lineTo(zSeg[1].x, zSeg[1].y);
-          ctx.stroke();
-        }
-
-        const xSeg = projectClippedSegment3D([-extent, 0, i], [extent, 0, i], viewProj, width, height);
-        if (xSeg) {
-          ctx.beginPath();
-          ctx.moveTo(xSeg[0].x, xSeg[0].y);
-          ctx.lineTo(xSeg[1].x, xSeg[1].y);
-          ctx.stroke();
-        }
-      }
-
-      // World X Axis (Red) & Z Axis (Blue)
-      const xAxisSeg = projectClippedSegment3D([-extent, 0, 0], [extent, 0, 0], viewProj, width, height);
-      if (xAxisSeg) {
-        ctx.strokeStyle = "rgba(239, 68, 68, 0.72)";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(xAxisSeg[0].x, xAxisSeg[0].y);
-        ctx.lineTo(xAxisSeg[1].x, xAxisSeg[1].y);
-        ctx.stroke();
-      }
-      const zAxisSeg = projectClippedSegment3D([0, 0, -extent], [0, 0, extent], viewProj, width, height);
-      if (zAxisSeg) {
-        ctx.strokeStyle = "rgba(59, 130, 246, 0.78)";
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(zAxisSeg[0].x, zAxisSeg[0].y);
-        ctx.lineTo(zAxisSeg[1].x, zAxisSeg[1].y);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
     let selectedObj = null;
 
-    // 2. Scene Objects: Wireframe Selection & Light Gizmos
+    // 1. Positional / Directional Light Gizmos (Grid & Mesh Outlines are rendered in WebGL shaders)
     for (const obj of scene.objects || []) {
       if (obj.visible === false) continue;
-      const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
-      const scl = obj.transform?.scale || { x: 1, y: 1, z: 1 };
       const isSelected = obj.id === this.selectedObjectId;
       if (isSelected) selectedObj = obj;
 
-      if (obj.type === "light") {
-        const ltType = obj.light?.lightType || "point";
-        // Skip drawing an ambient light orb at (0,0,0) so it never obscures objects at the world origin
-        if (ltType === "ambient") continue;
+      if (obj.type !== "light") continue;
+      const ltType = obj.light?.lightType || "point";
+      if (ltType === "ambient") continue;
 
-        const pt = projectPoint3D([pos.x || 0, pos.y || 0, pos.z || 0], viewProj, width, height);
-        if (!pt) continue;
+      const pos = obj.transform?.position || { x: 0, y: 0, z: 0 };
+      const lx = pos.x || 0;
+      const ly = pos.y || 0;
+      const lz = pos.z || 0;
+      const pt = projectPoint3D([lx, ly, lz], viewProj, width, height);
+      const groundPt = projectPoint3D([lx, 0, lz], viewProj, width, height);
+      const lightColor = obj.light?.color || "#fbbf24";
 
-        const lightColor = obj.light?.color || "#fbbf24";
-        ctx.save();
-        // Sunburst rays around positional/directional light gizmo
-        ctx.strokeStyle = isSelected ? "#f59e0b" : lightColor;
-        ctx.lineWidth = isSelected ? 1.8 : 1.25;
-        const rInner = 8.5;
-        const rOuter = 13;
-        ctx.beginPath();
-        for (let a = 0; a < 8; a++) {
-          const ang = (a * Math.PI) / 4;
-          ctx.moveTo(pt.x + Math.cos(ang) * rInner, pt.y + Math.sin(ang) * rInner);
-          ctx.lineTo(pt.x + Math.cos(ang) * rOuter, pt.y + Math.sin(ang) * rOuter);
+      if (Math.abs(ly) > 0.05) {
+        const dropSeg = projectClippedSegment3D([lx, ly, lz], [lx, 0, lz], viewProj, width, height);
+        if (dropSeg) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = isSelected ? "rgba(245, 158, 11, 0.78)" : "rgba(251, 191, 36, 0.45)";
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(dropSeg[0].x, dropSeg[0].y);
+          ctx.lineTo(dropSeg[1].x, dropSeg[1].y);
+          ctx.stroke();
+          ctx.restore();
         }
-        ctx.stroke();
-
-        ctx.fillStyle = lightColor;
-        ctx.strokeStyle = isSelected ? "#f59e0b" : "#0f172a";
-        ctx.lineWidth = isSelected ? 2.2 : 1.4;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-
-        this._screenHitBoxes.push({
-          id: obj.id,
-          isGizmo: true,
-          area: 120,
-          depth: pt.w,
-          minX: pt.x - 13,
-          maxX: pt.x + 13,
-          minY: pt.y - 13,
-          maxY: pt.y + 13
-        });
-        continue;
-      }
-
-      const hx = Math.abs(scl.x ?? 1) * 0.5;
-      const hy = Math.abs(scl.y ?? 1) * 0.5;
-      const prim = resolvePrimitive(obj);
-      const hz = Math.abs(scl.z ?? 1) * 0.5;
-      const cx = pos.x || 0;
-      const cy = pos.y || 0;
-      const cz = pos.z || 0;
-      const rot = obj.transform?.rotation || { x: 0, y: 0, z: 0 };
-
-      // Local-space corners centered at (0,0,0), rotated, then translated once by (cx, cy, cz)
-      const localCorners =
-        prim === "plane"
-          ? [
-              [-hx, -hy, 0],
-              [ hx, -hy, 0],
-              [ hx,  hy, 0],
-              [-hx,  hy, 0]
-            ]
-          : [
-              [-hx, -hy, -hz],
-              [ hx, -hy, -hz],
-              [ hx,  hy, -hz],
-              [-hx,  hy, -hz],
-              [-hx, -hy,  hz],
-              [ hx, -hy,  hz],
-              [ hx,  hy,  hz],
-              [-hx,  hy,  hz]
-            ];
-
-      const corners3D = localCorners.map(([lx, ly, lz]) => {
-        const [rx, ry, rz] = rotateEulerXYZ(lx, ly, lz, rot.x, rot.y, rot.z);
-        return [cx + rx, cy + ry, cz + rz];
-      });
-
-      const edges =
-        prim === "plane"
-          ? [
-              [0, 1], [1, 2], [2, 3], [3, 0]
-            ]
-          : [
-              [0, 1], [1, 2], [2, 3], [3, 0],
-              [4, 5], [5, 6], [6, 7], [7, 4],
-              [0, 4], [1, 5], [2, 6], [3, 7]
-            ];
-
-      let minX = Infinity;
-      let maxX = -Infinity;
-      let minY = Infinity;
-      let maxY = -Infinity;
-      const projectedEdges = [];
-      for (const [i, j] of edges) {
-        const seg = projectClippedSegment3D(corners3D[i], corners3D[j], viewProj, width, height);
-        if (!seg) continue;
-        projectedEdges.push(seg);
-        for (const p of seg) {
-          if (p.x < minX) minX = p.x;
-          if (p.x > maxX) maxX = p.x;
-          if (p.y < minY) minY = p.y;
-          if (p.y > maxY) maxY = p.y;
+        if (groundPt) {
+          ctx.save();
+          ctx.strokeStyle = isSelected ? "#f59e0b" : "rgba(251, 191, 36, 0.52)";
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(groundPt.x, groundPt.y, 3.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
         }
       }
 
-      if (projectedEdges.length === 0) continue;
-      const centerPt = projectPoint3D([cx, cy, cz], viewProj, width, height);
-      const area = Math.max(1, (maxX - minX) * (maxY - minY));
+      if (!pt) continue;
+
+      ctx.save();
+      ctx.strokeStyle = isSelected ? "#f59e0b" : lightColor;
+      ctx.lineWidth = isSelected ? 1.8 : 1.25;
+      const rInner = 8.5;
+      const rOuter = 13;
+      ctx.beginPath();
+      for (let a = 0; a < 8; a++) {
+        const ang = (a * Math.PI) / 4;
+        ctx.moveTo(pt.x + Math.cos(ang) * rInner, pt.y + Math.sin(ang) * rInner);
+        ctx.lineTo(pt.x + Math.cos(ang) * rOuter, pt.y + Math.sin(ang) * rOuter);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = lightColor;
+      ctx.strokeStyle = isSelected ? "#f59e0b" : "#0f172a";
+      ctx.lineWidth = isSelected ? 2.2 : 1.4;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
       this._screenHitBoxes.push({
         id: obj.id,
-        area,
-        depth: centerPt?.w ?? 999,
-        minX,
-        maxX,
-        minY,
-        maxY
+        isGizmo: true,
+        area: 120,
+        depth: pt.w,
+        minX: pt.x - 13,
+        maxX: pt.x + 13,
+        minY: pt.y - 13,
+        maxY: pt.y + 13
       });
-
-      if (isSelected) {
-        ctx.save();
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        for (const [p0, p1] of projectedEdges) {
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
-        }
-        ctx.stroke();
-        ctx.restore();
-      }
     }
 
-    // 3. Interactive XYZ Translation Gizmo on Selected 3D Object
+    // 2. Interactive XYZ Translation Gizmo on Selected 3D Object
     if (selectedObj?.transform?.position) {
       const p = selectedObj.transform.position;
       const ox = p.x || 0;
@@ -1220,7 +1832,6 @@ class Viewport {
           });
         }
 
-        // Center pivot dot
         ctx.fillStyle = "#ffffff";
         ctx.strokeStyle = "#0f172a";
         ctx.lineWidth = 1.5;
@@ -1232,7 +1843,7 @@ class Viewport {
       }
     }
 
-    // 4. Top-Right Camera Orientation Triad (X / Y / Z)
+    // 3. Top-Right Camera Orientation Triad (X / Y / Z)
     this._renderOrientationTriad(ctx, width - 40, 74);
   }
 
@@ -1387,7 +1998,6 @@ class Viewport {
     lines.push(`globalThis.game = game;`);
     lines.push(``);
 
-    // Clear color
     const bgHex = vp.backgroundColor || (is2D ? "#f8fafc" : "#0f172a");
     if (is2D) {
       lines.push(`game.setClearColor?.(${JSON.stringify(bgHex)});`);
@@ -1400,7 +2010,6 @@ class Viewport {
     }
     lines.push(``);
 
-    // Explicit runtime helper bindings (transparent, no hidden magic)
     lines.push(`// --- Runtime Helpers & Event Hooks ---`);
     lines.push(`const sceneObjects = new Map();`);
     lines.push(`const sceneObjectsByName = new Map();`);
@@ -1460,7 +2069,6 @@ class Viewport {
     lines.push(`game.loadScene = (sceneId) => game.setScene?.(sceneId);`);
     lines.push(``);
 
-    // Project Resources
     lines.push(`// --- Project Resources ---`);
     lines.push(`const PROJECT_RESOURCES = ${JSON.stringify(
       {
@@ -1474,7 +2082,6 @@ class Viewport {
     )};`);
     lines.push(``);
 
-    // Camera (3D)
     if (!is2D) {
       const cfg3D = project.config.engine?.mode3d || {};
       const camPos = cfg3D.cameraPosition || { x: 0, y: 5, z: 11 };
@@ -1497,7 +2104,6 @@ class Viewport {
       lines.push(``);
     }
 
-    // Scene Objects
     lines.push(`// --- Scene Objects (${scene?.name || "Main Scene"}) ---`);
     let hasLight = false;
     (scene?.objects || []).forEach((obj, idx) => {
@@ -1615,7 +2221,6 @@ class Viewport {
       lines.push(``);
     }
 
-    // Compiled Logic Block Graphs
     lines.push(`// --- Compiled Logic Block Graphs ---`);
     for (const ws of project.codeBlocks || []) {
       const graph = migrateGraphLinks(ws.state?.graph || { nodes: ws.blocks || [], links: [] });
@@ -1643,7 +2248,6 @@ class Viewport {
       }
     }
 
-    // Text Scripts
     lines.push(`// --- User Scripts ---`);
     for (const sc of project.scripts || []) {
       if (!sc.source || !sc.source.trim()) continue;
@@ -1710,7 +2314,6 @@ class Viewport {
     const winW = Math.min(window.screen.availWidth - 40, Number(vp.width || 1280));
     const winH = Math.min(window.screen.availHeight - 60, Number(vp.height || 720));
 
-    // Open synchronously on user gesture so popup blockers do not block it
     const popup = window.open(
       "about:blank",
       "gamelib_playtest_window",
@@ -1932,7 +2535,7 @@ class Viewport {
   }
 
   /* =========================================================================
-   * Editor Viewport Input, Gizmo Dragging & Camera Controls
+   * Editor Viewport Input, Gizmo Dragging, 3D Raycast Picking & Camera Controls
    * ========================================================================= */
 
   _pick3DGizmo(px, py) {
@@ -1948,7 +2551,65 @@ class Viewport {
     return best;
   }
 
+  _pickSceneObject3DRaycast(px, py) {
+    const cam = this.editCamera;
+    const canvas = this.engineCanvas;
+    const scene = this.project?.getActiveScene();
+    if (!cam || !canvas || !scene) return null;
+
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.max(1, rect.width);
+    const cssH = Math.max(1, rect.height);
+    const ndcX = (px / cssW) * 2 - 1;
+    const ndcY = 1 - (py / cssH) * 2;
+
+    const proj = cam.getProjectionMatrix(canvas.width / Math.max(1, canvas.height));
+    const view = cam.getViewMatrix();
+    const viewProj = multiplyMat4(new Float32Array(16), proj, view);
+    const invViewProj = invertMat4(new Float32Array(16), viewProj);
+    if (!invViewProj) return null;
+
+    const nearWorld = transformPointMat4(invViewProj, ndcX, ndcY, -1);
+    const farWorld = transformPointMat4(invViewProj, ndcX, ndcY, 1);
+    const rdx = farWorld[0] - nearWorld[0];
+    const rdy = farWorld[1] - nearWorld[1];
+    const rdz = farWorld[2] - nearWorld[2];
+    const rLen = Math.hypot(rdx, rdy, rdz) || 1;
+    const rayDir = [rdx / rLen, rdy / rLen, rdz / rLen];
+
+    let bestId = null;
+    let bestDist = Infinity;
+    const invModel = new Float32Array(16);
+
+    for (const obj of scene.objects || []) {
+      if (obj.visible === false || obj.type !== "mesh3d") continue;
+      const mesh = this._editObjectMap.get(obj.id);
+      const model = getMeshModelMatrix(mesh, obj);
+      if (!invertMat4(invModel, model)) continue;
+
+      const localOrigin = transformPointMat4(invModel, nearWorld[0], nearWorld[1], nearWorld[2]);
+      const localDir = transformDirMat4(invModel, rayDir[0], rayDir[1], rayDir[2]);
+      const prim = resolvePrimitive(obj);
+      const bounds = getGeometryLocalBounds(mesh?.geometry, 0.5, 0.5, prim === "plane" ? 0.02 : 0.5);
+      const pad = 0.02;
+
+      const t = intersectRayAABB(
+        localOrigin,
+        localDir,
+        [bounds.minX - pad, bounds.minY - pad, bounds.minZ - pad],
+        [bounds.maxX + pad, bounds.maxY + pad, bounds.maxZ + pad]
+      );
+      if (t !== null && t < bestDist) {
+        bestDist = t;
+        bestId = obj.id;
+      }
+    }
+
+    return bestId;
+  }
+
   _pickSceneObject(px, py) {
+    // 1. Check 2D overlay hitboxes (positional light icons in 3D, or sprites/lights in 2D)
     let bestId = null;
     let bestScore = Infinity;
 
@@ -1968,7 +2629,6 @@ class Viewport {
           }
         }
       } else if (px >= b.minX && px <= b.maxX && py >= b.minY && py <= b.maxY) {
-        // Prioritize small gizmos first, then smaller screen-area meshes so objects sitting on a ground plane win
         const score = b.isGizmo ? -1000 : b.area;
         if (score < bestScore) {
           bestScore = score;
@@ -1977,7 +2637,14 @@ class Viewport {
       }
     }
 
-    return bestId;
+    if (bestId) return bestId;
+
+    // 2. In 3D mode, raycast against transformed mesh geometry bounds (ignores non-selectable grid plane)
+    if (this.project?.engineType !== "2d") {
+      return this._pickSceneObject3DRaycast(px, py);
+    }
+
+    return null;
   }
 
   _bindEvents() {
@@ -1992,7 +2659,7 @@ class Viewport {
     this.dom.btnGrid.addEventListener("click", () => {
       this.showGrid = !this.showGrid;
       this.dom.btnGrid.classList.toggle("active", this.showGrid);
-      this._renderEditorOverlay();
+      this.renderEditPreview();
     });
 
     this.dom.btnResetCam.addEventListener("click", () => {
@@ -2008,7 +2675,6 @@ class Viewport {
       const py = e.clientY - rect.top;
       const is2D = this.project?.engineType === "2d";
 
-      // 1. Check 3D XYZ gizmo arrow drag first
       const gizmo = !is2D && e.button === 0 && !e.shiftKey && !e.altKey ? this._pick3DGizmo(px, py) : null;
       if (gizmo) {
         this.pointerState = {
@@ -2044,7 +2710,7 @@ class Viewport {
       if (this.pointerState.dragging2DObject && hitId !== this.selectedObjectId) {
         this.selectedObjectId = hitId;
         this.onSelectObject?.(hitId);
-        this._renderEditorOverlay();
+        this.renderEditPreview();
       }
 
       if (e.button === 2 && !is2D) {
@@ -2110,7 +2776,6 @@ class Viewport {
 
   _onWindowMouseMove(e) {
     if (!this.pointerState) {
-      // Hover cursor feedback over 3D gizmo handles
       if (this.engineCanvas && this.project?.engineType !== "2d" && this._gizmoHandles.length > 0) {
         const rect = this.engineCanvas.getBoundingClientRect();
         const px = e.clientX - rect.left;
@@ -2147,7 +2812,6 @@ class Viewport {
       return;
     }
 
-    // 3D Gizmo Axis Drag
     if (this.pointerState.gizmoDrag) {
       const g = this.pointerState.gizmoDrag;
       const scene = this.project.getActiveScene();
@@ -2161,7 +2825,6 @@ class Viewport {
       return;
     }
 
-    // 3D Camera Controls
     const isPan =
       this.pointerState.button === 1 ||
       (this.pointerState.button === 0 && this.pointerState.shiftKey);
@@ -2174,7 +2837,6 @@ class Viewport {
       this.cam3D.target.z += (-dx * right.z + dy * up.z) * panScale;
       this._apply3DCamera();
     } else if (this.pointerState.button === 2) {
-      // Free-look around current camera eye position (for FPS fly-through)
       const cam = this.editCamera;
       const eye = cam?.transform?.position
         ? { x: cam.transform.position.x, y: cam.transform.position.y, z: cam.transform.position.z }
@@ -2189,7 +2851,6 @@ class Viewport {
       }
       this._apply3DCamera();
     } else {
-      // Orbit around target
       this.cam3D.yaw += dx * 0.0065;
       this.cam3D.pitch = Math.max(-1.48, Math.min(1.48, this.cam3D.pitch - dy * 0.0065));
       this._apply3DCamera();
@@ -2219,7 +2880,7 @@ class Viewport {
     } else if (!this.pointerState.moved && this.pointerState.button === 0 && !this.pointerState.gizmoDrag) {
       this.selectedObjectId = this.pointerState.hitId;
       this.onSelectObject?.(this.pointerState.hitId);
-      this._renderEditorOverlay();
+      this.renderEditPreview();
     }
 
     this.pointerState = null;
@@ -2236,7 +2897,7 @@ Viewport.STYLES = `
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #111827;
+  background: #1e293b;
 }
 
 .glb-vp-canvas {
