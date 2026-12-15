@@ -58,45 +58,109 @@ function sanitizeIdent(raw, fallback = "item") {
   return cleaned || fallback;
 }
 
-function centerGeometryVertices(geom) {
+function extractGeometryPositions(geom) {
   const verts = geom?.vertices;
-  if (!verts || typeof verts.length !== "number" || verts.length < 9) return geom;
+  if (!verts || typeof verts.length !== "number" || verts.length === 0) return null;
 
-  if (typeof verts[0] === "number" && verts.length % 3 === 0) {
-    let minX = Infinity, maxX = -Infinity;
-    let minY = Infinity, maxY = -Infinity;
-    let minZ = Infinity, maxZ = -Infinity;
-    for (let i = 0; i < verts.length; i += 3) {
-      const x = verts[i], y = verts[i + 1], z = verts[i + 2];
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-      if (z < minZ) minZ = z;
-      if (z > maxZ) maxZ = z;
+  if (typeof verts[0] === "number") {
+    const stride = Number(geom.stride || geom.vertexStride || 3);
+    if (stride >= 3 && verts.length >= stride * 3) {
+      const count = Math.floor(verts.length / stride);
+      const out = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        out[i * 3] = verts[i * stride];
+        out[i * 3 + 1] = verts[i * stride + 1];
+        out[i * 3 + 2] = verts[i * stride + 2];
+      }
+      return out;
     }
-    const cx = (minX + maxX) * 0.5;
-    const cy = (minY + maxY) * 0.5;
-    const cz = (minZ + maxZ) * 0.5;
-    if (Math.abs(cx) > 1e-4 || Math.abs(cy) > 1e-4 || Math.abs(cz) > 1e-4) {
-      for (let i = 0; i < verts.length; i += 3) {
-        verts[i] -= cx;
-        verts[i + 1] -= cy;
-        verts[i + 2] -= cz;
+  } else if (Array.isArray(verts[0])) {
+    const out = new Float32Array(verts.length * 3);
+    for (let i = 0; i < verts.length; i++) {
+      out[i * 3] = Number(verts[i][0]) || 0;
+      out[i * 3 + 1] = Number(verts[i][1]) || 0;
+      out[i * 3 + 2] = Number(verts[i][2]) || 0;
+    }
+    return out;
+  } else if (typeof verts[0] === "object" && verts[0] !== null) {
+    const out = new Float32Array(verts.length * 3);
+    for (let i = 0; i < verts.length; i++) {
+      const p = verts[i].position || verts[i];
+      out[i * 3] = Number(p.x ?? p[0]) || 0;
+      out[i * 3 + 1] = Number(p.y ?? p[1]) || 0;
+      out[i * 3 + 2] = Number(p.z ?? p[2]) || 0;
+    }
+    return out;
+  }
+
+  return null;
+}
+
+function centerGeometryVertices(geom) {
+  const positions = extractGeometryPositions(geom);
+  if (!positions || positions.length < 9) return geom;
+
+  let minX = Infinity, maxX = -Infinity;
+  let minY = Infinity, maxY = -Infinity;
+  let minZ = Infinity, maxZ = -Infinity;
+  for (let i = 0; i < positions.length; i += 3) {
+    const x = positions[i], y = positions[i + 1], z = positions[i + 2];
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+    if (z < minZ) minZ = z;
+    if (z > maxZ) maxZ = z;
+  }
+
+  const cx = (minX + maxX) * 0.5;
+  const cy = (minY + maxY) * 0.5;
+  const cz = (minZ + maxZ) * 0.5;
+  if (Math.abs(cx) <= 1e-4 && Math.abs(cy) <= 1e-4 && Math.abs(cz) <= 1e-4) return geom;
+
+  const verts = geom.vertices;
+  if (typeof verts[0] === "number") {
+    const stride = Number(geom.stride || geom.vertexStride || 3);
+    const count = Math.floor(verts.length / stride);
+    for (let i = 0; i < count; i++) {
+      verts[i * stride] -= cx;
+      verts[i * stride + 1] -= cy;
+      verts[i * stride + 2] -= cz;
+    }
+  } else if (Array.isArray(verts[0])) {
+    for (let i = 0; i < verts.length; i++) {
+      verts[i][0] -= cx;
+      verts[i][1] -= cy;
+      verts[i][2] -= cz;
+    }
+  } else if (typeof verts[0] === "object" && verts[0] !== null) {
+    for (let i = 0; i < verts.length; i++) {
+      const p = verts[i].position || verts[i];
+      if ("x" in p) {
+        p.x -= cx;
+        p.y -= cy;
+        p.z -= cz;
+      } else {
+        p[0] -= cx;
+        p[1] -= cy;
+        p[2] -= cz;
       }
     }
   }
+
+  geom.updateBuffers?.();
+  geom.upload?.();
   return geom;
 }
 
 function getGeometryLocalBounds(geom, fallbackHx, fallbackHy, fallbackHz) {
-  const verts = geom?.vertices;
-  if (verts && typeof verts[0] === "number" && verts.length >= 9 && verts.length % 3 === 0) {
+  const positions = extractGeometryPositions(geom);
+  if (positions && positions.length >= 9) {
     let minX = Infinity, maxX = -Infinity;
     let minY = Infinity, maxY = -Infinity;
     let minZ = Infinity, maxZ = -Infinity;
-    for (let i = 0; i < verts.length; i += 3) {
-      const x = verts[i], y = verts[i + 1], z = verts[i + 2];
+    for (let i = 0; i < positions.length; i += 3) {
+      const x = positions[i], y = positions[i + 1], z = positions[i + 2];
       if (x < minX) minX = x;
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;
@@ -263,6 +327,35 @@ function invertMat4(out, m) {
   return out;
 }
 
+function computeNormalMat3FromMat4(m) {
+  const a00 = m[0], a01 = m[1], a02 = m[2];
+  const a10 = m[4], a11 = m[5], a12 = m[6];
+  const a20 = m[8], a21 = m[9], a22 = m[10];
+
+  const b01 = a22 * a11 - a12 * a21;
+  const b11 = -a22 * a10 + a12 * a20;
+  const b21 = a21 * a10 - a11 * a20;
+
+  let det = a00 * b01 + a01 * b11 + a02 * b21;
+  if (Math.abs(det) < 1e-10) {
+    return new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  }
+  det = 1.0 / det;
+
+  // Inverse-transpose of upper-left 3x3 in column-major order
+  return new Float32Array([
+    b01 * det,
+    b11 * det,
+    b21 * det,
+    (-a22 * a01 + a02 * a21) * det,
+    (a22 * a00 - a02 * a20) * det,
+    (-a21 * a00 + a01 * a20) * det,
+    (a12 * a01 - a02 * a11) * det,
+    (-a12 * a00 + a02 * a10) * det,
+    (a11 * a00 - a01 * a10) * det
+  ]);
+}
+
 function buildTRSMat4(pos, rotRad, scale) {
   const px = pos?.x || 0, py = pos?.y || 0, pz = pos?.z || 0;
   const rx = rotRad?.x || 0, ry = rotRad?.y || 0, rz = rotRad?.z || 0;
@@ -272,38 +365,41 @@ function buildTRSMat4(pos, rotRad, scale) {
   const cy = Math.cos(ry), syn = Math.sin(ry);
   const cz = Math.cos(rz), szn = Math.sin(rz);
 
-  // Intrinsic XYZ / extrinsic ZYX rotation matrix * Scale + Translation
-  const r00 = cy * cz;
-  const r01 = cy * szn;
-  const r02 = -syn;
+  // M = T * Rx * Ry * Rz * S (column-major WebGL layout)
+  const c0x = cy * cz;
+  const c0y = cx * szn + sxn * syn * cz;
+  const c0z = sxn * szn - cx * syn * cz;
 
-  const r10 = sxn * syn * cz - cx * szn;
-  const r11 = sxn * syn * szn + cx * cz;
-  const r12 = sxn * cy;
+  const c1x = -cy * szn;
+  const c1y = cx * cz - sxn * syn * szn;
+  const c1z = sxn * cz + cx * syn * szn;
 
-  const r20 = cx * syn * cz + sxn * szn;
-  const r21 = cx * syn * szn - sxn * cz;
-  const r22 = cx * cy;
+  const c2x = syn;
+  const c2y = -sxn * cy;
+  const c2z = cx * cy;
 
   return new Float32Array([
-    r00 * sx, r01 * sx, r02 * sx, 0,
-    r10 * sy, r11 * sy, r12 * sy, 0,
-    r20 * sz, r21 * sz, r22 * sz, 0,
+    c0x * sx, c0y * sx, c0z * sx, 0,
+    c1x * sy, c1y * sy, c1z * sy, 0,
+    c2x * sz, c2y * sz, c2z * sz, 0,
     px,       py,       pz,       1
   ]);
 }
 
 function getMeshModelMatrix(mesh, obj) {
-  if (typeof mesh?.getModelMatrix === "function") {
-    const m = mesh.getModelMatrix();
-    if (m && m.length === 16) return m;
+  for (const fn of [
+    mesh?.getModelMatrix,
+    mesh?.getWorldMatrix,
+    mesh?.transform?.getMatrix,
+    mesh?.transform?.getModelMatrix
+  ]) {
+    if (typeof fn === "function") {
+      const m = fn.call(fn === mesh?.transform?.getMatrix || fn === mesh?.transform?.getModelMatrix ? mesh.transform : mesh);
+      if (m && m.length === 16) return m;
+    }
   }
-  if (typeof mesh?.transform?.getMatrix === "function") {
-    const m = mesh.transform.getMatrix();
-    if (m && m.length === 16) return m;
-  }
-  if (mesh?.modelMatrix && mesh.modelMatrix.length === 16) {
-    return mesh.modelMatrix;
+  for (const prop of [mesh?.modelMatrix, mesh?.worldMatrix, mesh?.matrix, mesh?.transform?.matrix]) {
+    if (prop && prop.length === 16) return prop;
   }
   if (mesh?.transform) {
     return buildTRSMat4(mesh.transform.position, mesh.transform.rotation, mesh.transform.scale);
@@ -447,7 +543,7 @@ function createCoordinateGridCanvas(worldSpan = 32) {
 
   // Minor grid lines (every 1 unit)
   ctx.lineWidth = 1.25;
-  ctx.strokeStyle = "rgba(148, 163, 184, 0.28)";
+  ctx.strokeStyle = "rgba(148, 163, 184, 0.30)";
   ctx.beginPath();
   for (let u = -worldSpan / 2; u <= worldSpan / 2; u += 1) {
     if (u === 0 || u % 4 === 0) continue;
@@ -461,7 +557,7 @@ function createCoordinateGridCanvas(worldSpan = 32) {
 
   // Major grid lines (every 4 units)
   ctx.lineWidth = 2;
-  ctx.strokeStyle = "rgba(203, 213, 225, 0.52)";
+  ctx.strokeStyle = "rgba(203, 213, 225, 0.56)";
   ctx.beginPath();
   for (let u = -worldSpan / 2; u <= worldSpan / 2; u += 4) {
     if (u === 0) continue;
@@ -489,9 +585,9 @@ function createCoordinateGridCanvas(worldSpan = 32) {
   ctx.lineTo(half, size);
   ctx.stroke();
 
-  // Subtle coordinate labels along X and Z axes
+  // Coordinate numbers along X and Z axes
   ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, monospace";
-  ctx.fillStyle = "rgba(226, 232, 240, 0.65)";
+  ctx.fillStyle = "rgba(226, 232, 240, 0.72)";
   ctx.textAlign = "left";
   ctx.textBaseline = "bottom";
   for (let u = -worldSpan / 2 + 4; u <= worldSpan / 2 - 4; u += 4) {
@@ -501,7 +597,7 @@ function createCoordinateGridCanvas(worldSpan = 32) {
     ctx.fillText(String(-u), half + 5, p - 3);
   }
 
-  // Soft radial fade at the outer boundary of the grid plane
+  // Soft radial fade at the outer boundary
   ctx.globalCompositeOperation = "destination-in";
   const grad = ctx.createRadialGradient(half, half, size * 0.26, half, half, size * 0.5);
   grad.addColorStop(0, "rgba(255, 255, 255, 1)");
@@ -567,7 +663,6 @@ class Viewport {
     this.pointerState = null;
     this._editorKeysDown = new Set();
     this._editorFlyRaf = null;
-    this._editRenderRaf = null;
     this._editorLastFlyTime = 0;
     this._resizeObserver = null;
 
@@ -658,7 +753,6 @@ class Viewport {
   destroy() {
     this.stop();
     cancelAnimationFrame(this._editorFlyRaf);
-    cancelAnimationFrame(this._editRenderRaf);
     if (this._resizeObserver) {
       this._resizeObserver.disconnect();
       this._resizeObserver = null;
@@ -767,7 +861,8 @@ class Viewport {
         res.gridPosBuf && gl.deleteBuffer(res.gridPosBuf);
         res.gridUvBuf && gl.deleteBuffer(res.gridUvBuf);
         res.gridTex && gl.deleteTexture(res.gridTex);
-        res.outlineProgram && gl.deleteProgram(res.outlineProgram);
+        res.solidOutlineProgram && gl.deleteProgram(res.solidOutlineProgram);
+        res.edgeOutlineProgram && gl.deleteProgram(res.edgeOutlineProgram);
       } catch {
         // Ignore GL cleanup errors when context is already lost
       }
@@ -848,6 +943,7 @@ class Viewport {
       // Patch the edit-mode GameLib instance:
       // 1) Disable simulation/script updates & input polling
       // 2) Disable expensive subsystems such as terrain rendering
+      // 3) Hook game.render so editor shaders & overlay always composite on top of every frame
       game.setScene?.("init");
       game.update = () => {};
       if (game.physics) {
@@ -859,6 +955,17 @@ class Viewport {
       }
       game.addTerrain = () => null;
       game.inputManager?.setActive?.(false);
+
+      if (typeof game.render === "function") {
+        const origRender = game.render.bind(game);
+        game.render = (...args) => {
+          const result = origRender(...args);
+          this._render3DShadersPass();
+          this._renderEditorOverlay();
+          return result;
+        };
+      }
+
       game.setActive?.(true);
       game.setRendering?.(true);
 
@@ -893,8 +1000,9 @@ class Viewport {
     if (!gl) return;
     this._destroyGLResources();
 
-    const prevVao = gl.getParameter?.(gl.VERTEX_ARRAY_BINDING) ?? null;
-    if (gl.bindVertexArray) gl.bindVertexArray(null);
+    const hasVao = typeof gl.bindVertexArray === "function" && gl.VERTEX_ARRAY_BINDING !== undefined;
+    const prevVao = hasVao ? gl.getParameter(gl.VERTEX_ARRAY_BINDING) : null;
+    if (hasVao) gl.bindVertexArray(null);
 
     try {
       // 1. Non-Selectable Coordinate Grid Plane Shader + Procedural Texture
@@ -951,6 +1059,8 @@ class Viewport {
       const gridCanvas = createCoordinateGridCanvas(gridSpan);
       const gridTex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, gridTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gridCanvas);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -958,21 +1068,21 @@ class Viewport {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.generateMipmap(gl.TEXTURE_2D);
 
-      // 2. 3D Object Selection Outline Shader (Clip-space extruded smooth-normal shell)
-      const outlineVs = `
+      // 2. Closed-Solid 3D Object Outline Shader (Back-face smooth-normal hull extrusion)
+      const solidOutlineVs = `
         attribute vec3 aPosition;
         attribute vec3 aNormal;
         uniform mat4 uModel;
+        uniform mat3 uNormalMatrix;
         uniform mat4 uView;
         uniform mat4 uProjection;
         uniform vec2 uViewport;
         uniform float uOutlineWidth;
         void main() {
-          vec4 worldPos = uModel * vec4(aPosition, 1.0);
-          vec4 clipPos = uProjection * uView * worldPos;
-          vec3 worldNormal = mat3(uModel) * aNormal;
+          vec4 clipPos = uProjection * uView * uModel * vec4(aPosition, 1.0);
+          vec3 worldNormal = normalize(uNormalMatrix * aNormal);
           vec3 viewNormal = mat3(uView) * worldNormal;
-          vec2 clipNormal = (mat3(uProjection) * viewNormal).xy;
+          vec2 clipNormal = vec2(uProjection[0][0] * viewNormal.x, uProjection[1][1] * viewNormal.y);
           float len = length(clipNormal);
           if (len > 0.0001) {
             vec2 offset = (clipNormal / len) * (uOutlineWidth / max(uViewport, vec2(1.0))) * 2.0 * clipPos.w;
@@ -988,10 +1098,36 @@ class Viewport {
           gl_FragColor = uOutlineColor;
         }
       `;
-      const outlineProgram = compileWebGLProgram(gl, outlineVs, outlineFs);
+      const solidOutlineProgram = compileWebGLProgram(gl, solidOutlineVs, outlineFs);
+
+      // 3. Open-Surface / Plane Boundary Edge Ribbon Shader (Screen-space extruded 3D edges)
+      const edgeOutlineVs = `
+        attribute vec3 aPosA;
+        attribute vec3 aPosB;
+        attribute float aSide;
+        uniform mat4 uModel;
+        uniform mat4 uView;
+        uniform mat4 uProjection;
+        uniform vec2 uViewport;
+        uniform float uOutlineWidth;
+        void main() {
+          vec4 clipA = uProjection * uView * uModel * vec4(aPosA, 1.0);
+          vec4 clipB = uProjection * uView * uModel * vec4(aPosB, 1.0);
+          vec2 ndcA = clipA.xy / max(abs(clipA.w), 0.0001);
+          vec2 ndcB = clipB.xy / max(abs(clipB.w), 0.0001);
+          vec2 screenDir = (ndcB - ndcA) * uViewport;
+          float len = length(screenDir);
+          vec2 perp = len > 0.0001 ? vec2(-screenDir.y, screenDir.x) / len : vec2(0.0, 1.0);
+          vec2 offset = perp * aSide * (uOutlineWidth / max(uViewport, vec2(1.0))) * clipA.w;
+          clipA.xy += offset;
+          gl_Position = clipA;
+        }
+      `;
+      const edgeOutlineProgram = compileWebGLProgram(gl, edgeOutlineVs, outlineFs);
 
       this._glResources = {
         gl,
+        hasVao,
         gridSpan,
         gridProgram,
         gridPosBuf,
@@ -1005,22 +1141,35 @@ class Viewport {
           uProjection: gl.getUniformLocation(gridProgram, "uProjection"),
           uGridTex: gl.getUniformLocation(gridProgram, "uGridTex")
         },
-        outlineProgram,
-        outlineLoc: {
-          aPosition: gl.getAttribLocation(outlineProgram, "aPosition"),
-          aNormal: gl.getAttribLocation(outlineProgram, "aNormal"),
-          uModel: gl.getUniformLocation(outlineProgram, "uModel"),
-          uView: gl.getUniformLocation(outlineProgram, "uView"),
-          uProjection: gl.getUniformLocation(outlineProgram, "uProjection"),
-          uViewport: gl.getUniformLocation(outlineProgram, "uViewport"),
-          uOutlineWidth: gl.getUniformLocation(outlineProgram, "uOutlineWidth"),
-          uOutlineColor: gl.getUniformLocation(outlineProgram, "uOutlineColor")
+        solidOutlineProgram,
+        solidLoc: {
+          aPosition: gl.getAttribLocation(solidOutlineProgram, "aPosition"),
+          aNormal: gl.getAttribLocation(solidOutlineProgram, "aNormal"),
+          uModel: gl.getUniformLocation(solidOutlineProgram, "uModel"),
+          uNormalMatrix: gl.getUniformLocation(solidOutlineProgram, "uNormalMatrix"),
+          uView: gl.getUniformLocation(solidOutlineProgram, "uView"),
+          uProjection: gl.getUniformLocation(solidOutlineProgram, "uProjection"),
+          uViewport: gl.getUniformLocation(solidOutlineProgram, "uViewport"),
+          uOutlineWidth: gl.getUniformLocation(solidOutlineProgram, "uOutlineWidth"),
+          uOutlineColor: gl.getUniformLocation(solidOutlineProgram, "uOutlineColor")
+        },
+        edgeOutlineProgram,
+        edgeLoc: {
+          aPosA: gl.getAttribLocation(edgeOutlineProgram, "aPosA"),
+          aPosB: gl.getAttribLocation(edgeOutlineProgram, "aPosB"),
+          aSide: gl.getAttribLocation(edgeOutlineProgram, "aSide"),
+          uModel: gl.getUniformLocation(edgeOutlineProgram, "uModel"),
+          uView: gl.getUniformLocation(edgeOutlineProgram, "uView"),
+          uProjection: gl.getUniformLocation(edgeOutlineProgram, "uProjection"),
+          uViewport: gl.getUniformLocation(edgeOutlineProgram, "uViewport"),
+          uOutlineWidth: gl.getUniformLocation(edgeOutlineProgram, "uOutlineWidth"),
+          uOutlineColor: gl.getUniformLocation(edgeOutlineProgram, "uOutlineColor")
         }
       };
     } catch (err) {
       this.onLog?.(`Editor shader setup warning: ${err.message}`, "warn");
     } finally {
-      if (gl.bindVertexArray) gl.bindVertexArray(prevVao);
+      if (hasVao) gl.bindVertexArray(prevVao);
     }
   }
 
@@ -1029,21 +1178,101 @@ class Viewport {
     const cached = this._outlineGeomCache.get(geom);
     if (cached) return cached;
 
-    const rawVerts = geom.vertices;
-    if (!rawVerts || typeof rawVerts[0] !== "number" || rawVerts.length < 9) return null;
+    const rawVerts = extractGeometryPositions(geom);
+    if (!rawVerts || rawVerts.length < 9) return null;
 
     const rawIndices = geom.indices;
     const hasIndices = rawIndices && rawIndices.length >= 3;
     const triCount = hasIndices ? Math.floor(rawIndices.length / 3) : Math.floor(rawVerts.length / 9);
     if (triCount <= 0) return null;
 
+    const keyFor = (x, y, z) => `${Math.round(x * 10000)},${Math.round(y * 10000)},${Math.round(z * 10000)}`;
+
+    // Open-surface Plane: extract unique boundary edges (edges belonging to only 1 triangle)
+    // and build screen-space ribbon quads so the plane outline has zero interior fill or Z-fighting.
+    if (isPlane) {
+      const edgeCounts = new Map();
+      for (let t = 0; t < triCount; t++) {
+        const i0 = hasIndices ? rawIndices[t * 3] : t * 3;
+        const i1 = hasIndices ? rawIndices[t * 3 + 1] : t * 3 + 1;
+        const i2 = hasIndices ? rawIndices[t * 3 + 2] : t * 3 + 2;
+
+        const pts = [
+          [rawVerts[i0 * 3], rawVerts[i0 * 3 + 1], rawVerts[i0 * 3 + 2]],
+          [rawVerts[i1 * 3], rawVerts[i1 * 3 + 1], rawVerts[i1 * 3 + 2]],
+          [rawVerts[i2 * 3], rawVerts[i2 * 3 + 1], rawVerts[i2 * 3 + 2]]
+        ];
+
+        for (let e = 0; e < 3; e++) {
+          const a = pts[e];
+          const b = pts[(e + 1) % 3];
+          const ka = keyFor(a[0], a[1], a[2]);
+          const kb = keyFor(b[0], b[1], b[2]);
+          if (ka === kb) continue;
+          const ek = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+          const existing = edgeCounts.get(ek);
+          if (existing) existing.count += 1;
+          else edgeCounts.set(ek, { a, b, count: 1 });
+        }
+      }
+
+      const boundaryEdges = [];
+      for (const item of edgeCounts.values()) {
+        if (item.count === 1) boundaryEdges.push(item);
+      }
+      if (boundaryEdges.length === 0) return null;
+
+      // 6 vertices (2 triangles) per boundary edge quad
+      const vCount = boundaryEdges.length * 6;
+      const posA = new Float32Array(vCount * 3);
+      const posB = new Float32Array(vCount * 3);
+      const sides = new Float32Array(vCount);
+
+      let vi = 0;
+      const pushVert = (p0, p1, side) => {
+        posA[vi * 3] = p0[0]; posA[vi * 3 + 1] = p0[1]; posA[vi * 3 + 2] = p0[2];
+        posB[vi * 3] = p1[0]; posB[vi * 3 + 1] = p1[1]; posB[vi * 3 + 2] = p1[2];
+        sides[vi] = side;
+        vi++;
+      };
+
+      for (const { a, b } of boundaryEdges) {
+        pushVert(a, b, -1);
+        pushVert(b, a, 1);
+        pushVert(b, a, -1);
+        pushVert(a, b, -1);
+        pushVert(b, a, -1);
+        pushVert(a, b, 1);
+      }
+
+      const posABuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, posABuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, posA, gl.STATIC_DRAW);
+
+      const posBBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, posB, gl.STATIC_DRAW);
+
+      const sideBuffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, sideBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, sides, gl.STATIC_DRAW);
+
+      const entry = {
+        mode: "edge",
+        posABuffer,
+        posBBuffer,
+        sideBuffer,
+        vertexCount: vCount
+      };
+      this._outlineGeomCache.set(geom, entry);
+      return entry;
+    }
+
+    // Closed 3D solids: expand triangles & compute smooth averaged normals for back-face hull extrusion
     const positions = new Float32Array(triCount * 9);
     const smoothNormals = new Float32Array(triCount * 9);
     const normalMap = new Map();
 
-    const keyFor = (x, y, z) => `${Math.round(x * 10000)},${Math.round(y * 10000)},${Math.round(z * 10000)}`;
-
-    // First pass: expand triangles & accumulate smooth normals per shared vertex position
     for (let t = 0; t < triCount; t++) {
       const i0 = hasIndices ? rawIndices[t * 3] : t * 3;
       const i1 = hasIndices ? rawIndices[t * 3 + 1] : t * 3 + 1;
@@ -1081,7 +1310,6 @@ class Viewport {
       }
     }
 
-    // Second pass: write normalized smooth normals (with radial in-plane expansion for flat planes)
     for (let v = 0; v < triCount * 3; v++) {
       const vx = positions[v * 3];
       const vy = positions[v * 3 + 1];
@@ -1090,26 +1318,17 @@ class Viewport {
       let nx = acc[0];
       let ny = acc[1];
       let nz = acc[2];
-
-      if (isPlane) {
+      const len = Math.hypot(nx, ny, nz);
+      if (len > 1e-5) {
+        nx /= len;
+        ny /= len;
+        nz /= len;
+      } else {
         const rLen = Math.hypot(vx, vy, vz) || 1;
         nx = vx / rLen;
         ny = vy / rLen;
         nz = vz / rLen;
-      } else {
-        const len = Math.hypot(nx, ny, nz);
-        if (len > 1e-5) {
-          nx /= len;
-          ny /= len;
-          nz /= len;
-        } else {
-          const rLen = Math.hypot(vx, vy, vz) || 1;
-          nx = vx / rLen;
-          ny = vy / rLen;
-          nz = vz / rLen;
-        }
       }
-
       smoothNormals[v * 3] = nx;
       smoothNormals[v * 3 + 1] = ny;
       smoothNormals[v * 3 + 2] = nz;
@@ -1124,10 +1343,10 @@ class Viewport {
     gl.bufferData(gl.ARRAY_BUFFER, smoothNormals, gl.STATIC_DRAW);
 
     const entry = {
+      mode: "solid",
       posBuffer,
       normalBuffer,
-      vertexCount: triCount * 3,
-      isPlane
+      vertexCount: triCount * 3
     };
     this._outlineGeomCache.set(geom, entry);
     return entry;
@@ -1147,9 +1366,9 @@ class Viewport {
     const proj = cam.getProjectionMatrix(width / height);
     const view = cam.getViewMatrix();
 
-    // Save current WebGL state so GameLib3D stays untouched
+    // Save current WebGL state so GameLib3D stays completely unaffected
     const prevProgram = gl.getParameter(gl.CURRENT_PROGRAM);
-    const prevVao = gl.getParameter?.(gl.VERTEX_ARRAY_BINDING) ?? null;
+    const prevVao = res.hasVao ? gl.getParameter(gl.VERTEX_ARRAY_BINDING) : null;
     const prevArrayBuf = gl.getParameter(gl.ARRAY_BUFFER_BINDING);
     const prevActiveTex = gl.getParameter(gl.ACTIVE_TEXTURE);
     const prevTex2D = gl.getParameter(gl.TEXTURE_BINDING_2D);
@@ -1161,7 +1380,7 @@ class Viewport {
     const prevCullMode = gl.getParameter(gl.CULL_FACE_MODE);
     const prevPolyOffset = gl.isEnabled(gl.POLYGON_OFFSET_FILL);
 
-    if (gl.bindVertexArray) gl.bindVertexArray(null);
+    if (res.hasVao) gl.bindVertexArray(null);
 
     // 1. Render Non-Selectable Coordinate Grid Plane
     if (this.showGrid) {
@@ -1218,40 +1437,72 @@ class Viewport {
         const modelMatrix = getMeshModelMatrix(mesh, selectedObj);
         const dpr = Math.min(2, window.devicePixelRatio || 1);
 
-        gl.useProgram(res.outlineProgram);
         gl.enable(gl.DEPTH_TEST);
         gl.depthFunc(gl.LEQUAL);
         gl.depthMask(true);
         gl.disable(gl.BLEND);
 
-        if (isPlane) {
+        if (outlineBuffers.mode === "edge") {
+          // Boundary-edge ribbon outline for flat Planes
+          gl.useProgram(res.edgeOutlineProgram);
           gl.disable(gl.CULL_FACE);
           gl.enable(gl.POLYGON_OFFSET_FILL);
-          gl.polygonOffset(1.5, 2.0);
+          gl.polygonOffset(-2.0, -2.0);
+
+          gl.uniformMatrix4fv(res.edgeLoc.uModel, false, modelMatrix);
+          gl.uniformMatrix4fv(res.edgeLoc.uView, false, view);
+          gl.uniformMatrix4fv(res.edgeLoc.uProjection, false, proj);
+          gl.uniform2f(res.edgeLoc.uViewport, width, height);
+          gl.uniform1f(res.edgeLoc.uOutlineWidth, 2.75 * dpr);
+          gl.uniform4f(res.edgeLoc.uOutlineColor, 0.961, 0.620, 0.043, 1.0);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, outlineBuffers.posABuffer);
+          gl.enableVertexAttribArray(res.edgeLoc.aPosA);
+          gl.vertexAttribPointer(res.edgeLoc.aPosA, 3, gl.FLOAT, false, 0, 0);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, outlineBuffers.posBBuffer);
+          gl.enableVertexAttribArray(res.edgeLoc.aPosB);
+          gl.vertexAttribPointer(res.edgeLoc.aPosB, 3, gl.FLOAT, false, 0, 0);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, outlineBuffers.sideBuffer);
+          gl.enableVertexAttribArray(res.edgeLoc.aSide);
+          gl.vertexAttribPointer(res.edgeLoc.aSide, 1, gl.FLOAT, false, 0, 0);
+
+          gl.drawArrays(gl.TRIANGLES, 0, outlineBuffers.vertexCount);
+
+          gl.disableVertexAttribArray(res.edgeLoc.aPosA);
+          gl.disableVertexAttribArray(res.edgeLoc.aPosB);
+          gl.disableVertexAttribArray(res.edgeLoc.aSide);
+          gl.disable(gl.POLYGON_OFFSET_FILL);
         } else {
+          // Smooth-normal back-face hull outline for 3D solids
+          const normalMatrix = computeNormalMat3FromMat4(modelMatrix);
+
+          gl.useProgram(res.solidOutlineProgram);
           gl.enable(gl.CULL_FACE);
           gl.cullFace(gl.FRONT);
+
+          gl.uniformMatrix4fv(res.solidLoc.uModel, false, modelMatrix);
+          gl.uniformMatrix3fv(res.solidLoc.uNormalMatrix, false, normalMatrix);
+          gl.uniformMatrix4fv(res.solidLoc.uView, false, view);
+          gl.uniformMatrix4fv(res.solidLoc.uProjection, false, proj);
+          gl.uniform2f(res.solidLoc.uViewport, width, height);
+          gl.uniform1f(res.solidLoc.uOutlineWidth, 2.75 * dpr);
+          gl.uniform4f(res.solidLoc.uOutlineColor, 0.961, 0.620, 0.043, 1.0);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, outlineBuffers.posBuffer);
+          gl.enableVertexAttribArray(res.solidLoc.aPosition);
+          gl.vertexAttribPointer(res.solidLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, outlineBuffers.normalBuffer);
+          gl.enableVertexAttribArray(res.solidLoc.aNormal);
+          gl.vertexAttribPointer(res.solidLoc.aNormal, 3, gl.FLOAT, false, 0, 0);
+
+          gl.drawArrays(gl.TRIANGLES, 0, outlineBuffers.vertexCount);
+
+          gl.disableVertexAttribArray(res.solidLoc.aPosition);
+          gl.disableVertexAttribArray(res.solidLoc.aNormal);
         }
-
-        gl.uniformMatrix4fv(res.outlineLoc.uModel, false, modelMatrix);
-        gl.uniformMatrix4fv(res.outlineLoc.uView, false, view);
-        gl.uniformMatrix4fv(res.outlineLoc.uProjection, false, proj);
-        gl.uniform2f(res.outlineLoc.uViewport, width, height);
-        gl.uniform1f(res.outlineLoc.uOutlineWidth, 2.75 * dpr);
-        gl.uniform4f(res.outlineLoc.uOutlineColor, 0.961, 0.620, 0.043, 1.0);
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, outlineBuffers.posBuffer);
-        gl.enableVertexAttribArray(res.outlineLoc.aPosition);
-        gl.vertexAttribPointer(res.outlineLoc.aPosition, 3, gl.FLOAT, false, 0, 0);
-
-        gl.bindBuffer(gl.ARRAY_BUFFER, outlineBuffers.normalBuffer);
-        gl.enableVertexAttribArray(res.outlineLoc.aNormal);
-        gl.vertexAttribPointer(res.outlineLoc.aNormal, 3, gl.FLOAT, false, 0, 0);
-
-        gl.drawArrays(gl.TRIANGLES, 0, outlineBuffers.vertexCount);
-
-        gl.disableVertexAttribArray(res.outlineLoc.aPosition);
-        gl.disableVertexAttribArray(res.outlineLoc.aNormal);
       }
     }
 
@@ -1267,7 +1518,7 @@ class Viewport {
     gl.bindTexture(gl.TEXTURE_2D, prevTex2D);
     gl.bindBuffer(gl.ARRAY_BUFFER, prevArrayBuf);
     gl.useProgram(prevProgram);
-    if (gl.bindVertexArray) gl.bindVertexArray(prevVao);
+    if (res.hasVao) gl.bindVertexArray(prevVao);
   }
 
   _syncEditEngineScene() {
@@ -1470,15 +1721,12 @@ class Viewport {
     if (this.project.engineType === "2d") {
       this._syncEditEngineScene();
     }
-    this.editGame?.render?.();
-    this._render3DShadersPass();
-    this._renderEditorOverlay();
-    cancelAnimationFrame(this._editRenderRaf);
-    this._editRenderRaf = requestAnimationFrame(() => {
-      this.editGame?.render?.();
+    if (typeof this.editGame?.render === "function") {
+      this.editGame.render();
+    } else {
       this._render3DShadersPass();
       this._renderEditorOverlay();
-    });
+    }
   }
 
   _get3DCameraBasis() {
