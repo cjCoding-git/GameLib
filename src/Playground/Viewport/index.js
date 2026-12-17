@@ -59,7 +59,7 @@ function sanitizeIdent(raw, fallback = "item") {
 }
 
 function extractGeometryPositions(geom) {
-  const verts = geom?.vertices;
+  const verts = geom?.positions ?? geom?.vertices;
   if (!verts || typeof verts.length !== "number" || verts.length === 0) return null;
 
   if (typeof verts[0] === "number") {
@@ -118,7 +118,7 @@ function centerGeometryVertices(geom) {
   const cz = (minZ + maxZ) * 0.5;
   if (Math.abs(cx) <= 1e-4 && Math.abs(cy) <= 1e-4 && Math.abs(cz) <= 1e-4) return geom;
 
-  const verts = geom.vertices;
+  const verts = geom.positions ?? geom.vertices;
   if (typeof verts[0] === "number") {
     const stride = Number(geom.stride || geom.vertexStride || 3);
     const count = Math.floor(verts.length / stride);
