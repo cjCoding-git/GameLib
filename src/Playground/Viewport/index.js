@@ -495,6 +495,17 @@ function distToSegmentSq(px, py, x1, y1, x2, y2) {
 }
 
 function compileWebGLProgram(gl, vsSource, fsSource) {
+  const isWebGL2 = String(gl.getParameter(gl.VERSION)).includes("WebGL 2");
+  if (isWebGL2) {
+    vsSource = `#version 300 es\n${vsSource
+      .replace(/\battribute\b/g, "in")
+      .replace(/\bvarying\b/g, "out")}`;
+    fsSource = `#version 300 es\n${fsSource
+      .replace(/\bvarying\b/g, "in")
+      .replace(/\btexture2D\s*\(/g, "texture(")
+      .replace(/\bgl_FragColor\b/g, "glbFragColor")
+      .replace(/(precision\s+\w+\s+float\s*;)/, "$1\nout vec4 glbFragColor;")}`;
+  }
   const vs = gl.createShader(gl.VERTEX_SHADER);
   gl.shaderSource(vs, vsSource);
   gl.compileShader(vs);
