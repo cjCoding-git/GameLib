@@ -2839,134 +2839,103 @@ class Viewport {
     return best;
   }
 
-  _get3DRay(px, py) {
-  const cam = this.editCamera;
-  const canvas = this.engineCanvas;
-  if (!cam || !canvas) return null;
-
-  const rect = canvas.getBoundingClientRect();
-  const ndcX = (px / Math.max(1, rect.width)) * 2 - 1;
-  const ndcY = 1 - (py / Math.max(1, rect.height)) * 2;
-
-  const proj = cam.getProjectionMatrix(
-    canvas.width / Math.max(1, canvas.height)
-  );
-  const view = cam.getViewMatrix();
-  const viewProj = multiplyMat4(new Float32Array(16), proj, view);
-  const invViewProj = invertMat4(new Float32Array(16), viewProj);
-
-  if (!invViewProj) return null;
-
-  const nearWorld = transformPointMat4(invViewProj, ndcX, ndcY, -1);
-  const farWorld = transformPointMat4(invViewProj, ndcX, ndcY, 1);
-
-  const dx = farWorld[0] - nearWorld[0];
-  const dy = farWorld[1] - nearWorld[1];
-  const dz = farWorld[2] - nearWorld[2];
-  const length = Math.hypot(dx, dy, dz);
-
-  if (length <= 1e-8) return null;
-
-  const cameraPosition = cam.transform?.position;
-
-  return {
-    origin: cameraPosition
-      ? [cameraPosition.x, cameraPosition.y, cameraPosition.z]
-      : nearWorld,
-    direction: [dx / length, dy / length, dz / length]
-  };
-}
-
-_pickSceneObject3DRaycast(px, py) {
-  const scene = this.project?.getActiveScene();
-  const ray = this._get3DRay(px, py);
-
-  if (!ray || !scene) return null;
-
-  let bestId = null;
-  let bestDist = Infinity;
-  const invModel = new Float32Array(16);
-
-  for (const obj of scene.objects || []) {
-    if (obj.visible === false || obj.type !== "mesh3d") continue;
-
-    const mesh = this._editObjectMap.get(obj.id);
-    const positions = extractGeometryPositions(mesh?.geometry);
-
-    if (!positions || positions.length < 9) continue;
-
-    const model = getMeshModelMatrix(mesh, obj);
-    if (!invertMat4(invModel, model)) continue;
-
-    const localOrigin = transformPointMat4(invModel, ...ray.origin);
-    const localDir = transformDirMat4(invModel, ...ray.direction);
-
-    const primitive = resolvePrimitive(obj);
-    const bounds = getGeometryLocalBounds(
-      mesh.geometry,
-      0.5,
-      0.5,
-      primitive === "plane" ? 0.02 : 0.5
+   _get3DRay(px, py) {
+    const cam = this.editCamera;
+    const canvas = this.engineCanvas;
+    if (!cam || !canvas) return null;
+  
+    const rect = canvas.getBoundingClientRect();
+    const ndcX = (px / Math.max(1, rect.width)) * 2 - 1;
+    const ndcY = 1 - (py / Math.max(1, rect.height)) * 2;
+  
+    const proj = cam.getProjectionMatrix(
+      canvas.width / Math.max(1, canvas.height)
     );
-
-    const boundsHit = intersectRayAABB(
-      localOrigin,
-      localDir,
-      [bounds.minX, bounds.minY, bounds.minZ],
-      [bounds.maxX, bounds.maxY, bounds.maxZ]
+    const viewProj = multiplyMat4(
+      new Float32Array(16),
+      proj,
+      cam.getViewMatrix()
     );
-
-    if (boundsHit === null) continue;
-
-    const indices = mesh.geometry.indices;
-    const triangleCount = indices?.length
-      ? Math.floor(indices.length / 3)
-      : Math.floor(positions.length / 9);
-
-    for (let triangle = 0; triangle < triangleCount; triangle++) {
-      const i0 = indices?.length
-        ? indices[triangle * 3]
-        : triangle * 3;
-      const i1 = indices?.length
-        ? indices[triangle * 3 + 1]
-        : triangle * 3 + 1;
-      const i2 = indices?.length
-        ? indices[triangle * 3 + 2]
-        : triangle * 3 + 2;
-
-      const a = [
-        positions[i0 * 3],
-        positions[i0 * 3 + 1],
-        positions[i0 * 3 + 2]
-      ];
-      const b = [
-        positions[i1 * 3],
-        positions[i1 * 3 + 1],
-        positions[i1 * 3 + 2]
-      ];
-      const c = [
-        positions[i2 * 3],
-        positions[i2 * 3 + 1],
-        positions[i2 * 3 + 2]
-      ];
-
-      const t = intersectRayTriangle(
+    const invViewProj = invertMat4(new Float32Array(16), viewProj);
+    if (!invViewProj) return null;
+  
+    const nearWorld = transformPointMat4(invViewProj, ndcX, ndcY, -1);
+    const farWorld = transformPointMat4(invViewProj, ndcX, ndcY, 1);
+    const dx = farWorld[0] - nearWorld[0];
+    const dy = farWorld[1] - nearWorld[1];
+    const dz = farWorld[2] - nearWorld[2];
+    const length = Math.hypot(dx, dy, dz);
+    if (length <= 1e-8) return null;
+  
+    const cameraPosition = cam.transform?.position;
+    return {
+      origin: cameraPosition
+        ? [cameraPosition.x, cameraPosition.y, cameraPosition.z]
+        : nearWorld,
+      direction: [dx / length, dy / length, dz / length]
+    };
+  }
+  
+  _pickSceneObject3DRaycast(px, py) {
+    const scene = this.project?.getActiveScene();
+    const ray = this._get3DRay(px, py);
+    if (!ray || !scene) return null;
+  
+    let bestId = null;
+    let bestDist = Infinity;
+    const invModel = new Float32Array(16);
+  
+    for (const obj of scene.objects || []) {
+      if (obj.visible === false || obj.type !== "mesh3d") continue;
+  
+      const mesh = this._editObjectMap.get(obj.id);
+      const positions = extractGeometryPositions(mesh?.geometry);
+      if (!positions || positions.length < 9) continue;
+  
+      const model = getMeshModelMatrix(mesh, obj);
+      if (!invertMat4(invModel, model)) continue;
+  
+      const localOrigin = transformPointMat4(invModel, ...ray.origin);
+      const localDir = transformDirMat4(invModel, ...ray.direction);
+      const bounds = getGeometryLocalBounds(
+        mesh.geometry,
+        0.5,
+        0.5,
+        resolvePrimitive(obj) === "plane" ? 0.02 : 0.5
+      );
+  
+      const boundsHit = intersectRayAABB(
         localOrigin,
         localDir,
-        a,
-        b,
-        c
+        [bounds.minX, bounds.minY, bounds.minZ],
+        [bounds.maxX, bounds.maxY, bounds.maxZ]
       );
-
-      if (t !== null && t < bestDist) {
-        bestDist = t;
-        bestId = obj.id;
+      if (boundsHit === null) continue;
+  
+      const indices = mesh.geometry.indices;
+      const triangleCount = indices?.length
+        ? Math.floor(indices.length / 3)
+        : Math.floor(positions.length / 9);
+  
+      for (let triangle = 0; triangle < triangleCount; triangle++) {
+        const i0 = indices?.length ? indices[triangle * 3] : triangle * 3;
+        const i1 = indices?.length ? indices[triangle * 3 + 1] : triangle * 3 + 1;
+        const i2 = indices?.length ? indices[triangle * 3 + 2] : triangle * 3 + 2;
+  
+        const a = [positions[i0 * 3], positions[i0 * 3 + 1], positions[i0 * 3 + 2]];
+        const b = [positions[i1 * 3], positions[i1 * 3 + 1], positions[i1 * 3 + 2]];
+        const c = [positions[i2 * 3], positions[i2 * 3 + 1], positions[i2 * 3 + 2]];
+  
+        const t = intersectRayTriangle(localOrigin, localDir, a, b, c);
+        if (t !== null && t < bestDist) {
+          bestDist = t;
+          bestId = obj.id;
+        }
       }
     }
+  
+    return bestId;
   }
-
-  return bestId;
-}
 
   _pickSceneObject(px, py) {
     // 1. Check 2D overlay hitboxes (positional light icons in 3D, or sprites/lights in 2D)
