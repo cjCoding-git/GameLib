@@ -2108,6 +2108,8 @@ class Viewport {
           this._gizmoHandles.push({
             objectId: selectedObj.id,
             axis: item.axis,
+            axisDirection: item.dir,
+            origin: [ox, oy, oz],
             x1: originPt.x,
             y1: originPt.y,
             x2: endPt.x,
@@ -2837,62 +2839,134 @@ class Viewport {
     return best;
   }
 
-  _pickSceneObject3DRaycast(px, py) {
-    const cam = this.editCamera;
-    const canvas = this.engineCanvas;
-    const scene = this.project?.getActiveScene();
-    if (!cam || !canvas || !scene) return null;
+  _get3DRay(px, py) {
+  const cam = this.editCamera;
+  const canvas = this.engineCanvas;
+  if (!cam || !canvas) return null;
 
-    const rect = canvas.getBoundingClientRect();
-    const cssW = Math.max(1, rect.width);
-    const cssH = Math.max(1, rect.height);
-    const ndcX = (px / cssW) * 2 - 1;
-    const ndcY = 1 - (py / cssH) * 2;
+  const rect = canvas.getBoundingClientRect();
+  const ndcX = (px / Math.max(1, rect.width)) * 2 - 1;
+  const ndcY = 1 - (py / Math.max(1, rect.height)) * 2;
 
-    const proj = cam.getProjectionMatrix(canvas.width / Math.max(1, canvas.height));
-    const view = cam.getViewMatrix();
-    const viewProj = multiplyMat4(new Float32Array(16), proj, view);
-    const invViewProj = invertMat4(new Float32Array(16), viewProj);
-    if (!invViewProj) return null;
+  const proj = cam.getProjectionMatrix(
+    canvas.width / Math.max(1, canvas.height)
+  );
+  const view = cam.getViewMatrix();
+  const viewProj = multiplyMat4(new Float32Array(16), proj, view);
+  const invViewProj = invertMat4(new Float32Array(16), viewProj);
 
-    const nearWorld = transformPointMat4(invViewProj, ndcX, ndcY, -1);
-    const farWorld = transformPointMat4(invViewProj, ndcX, ndcY, 1);
-    const rdx = farWorld[0] - nearWorld[0];
-    const rdy = farWorld[1] - nearWorld[1];
-    const rdz = farWorld[2] - nearWorld[2];
-    const rLen = Math.hypot(rdx, rdy, rdz) || 1;
-    const rayDir = [rdx / rLen, rdy / rLen, rdz / rLen];
+  if (!invViewProj) return null;
 
-    let bestId = null;
-    let bestDist = Infinity;
-    const invModel = new Float32Array(16);
+  const nearWorld = transformPointMat4(invViewProj, ndcX, ndcY, -1);
+  const farWorld = transformPointMat4(invViewProj, ndcX, ndcY, 1);
 
-    for (const obj of scene.objects || []) {
-      if (obj.visible === false || obj.type !== "mesh3d") continue;
-      const mesh = this._editObjectMap.get(obj.id);
-      const model = getMeshModelMatrix(mesh, obj);
-      if (!invertMat4(invModel, model)) continue;
+  const dx = farWorld[0] - nearWorld[0];
+  const dy = farWorld[1] - nearWorld[1];
+  const dz = farWorld[2] - nearWorld[2];
+  const length = Math.hypot(dx, dy, dz);
 
-      const localOrigin = transformPointMat4(invModel, nearWorld[0], nearWorld[1], nearWorld[2]);
-      const localDir = transformDirMat4(invModel, rayDir[0], rayDir[1], rayDir[2]);
-      const prim = resolvePrimitive(obj);
-      const bounds = getGeometryLocalBounds(mesh?.geometry, 0.5, 0.5, prim === "plane" ? 0.02 : 0.5);
-      const pad = 0.02;
+  if (length <= 1e-8) return null;
 
-      const t = intersectRayAABB(
+  const cameraPosition = cam.transform?.position;
+
+  return {
+    origin: cameraPosition
+      ? [cameraPosition.x, cameraPosition.y, cameraPosition.z]
+      : nearWorld,
+    direction: [dx / length, dy / length, dz / length]
+  };
+}
+
+_pickSceneObject3DRaycast(px, py) {
+  const scene = this.project?.getActiveScene();
+  const ray = this._get3DRay(px, py);
+
+  if (!ray || !scene) return null;
+
+  let bestId = null;
+  let bestDist = Infinity;
+  const invModel = new Float32Array(16);
+
+  for (const obj of scene.objects || []) {
+    if (obj.visible === false || obj.type !== "mesh3d") continue;
+
+    const mesh = this._editObjectMap.get(obj.id);
+    const positions = extractGeometryPositions(mesh?.geometry);
+
+    if (!positions || positions.length < 9) continue;
+
+    const model = getMeshModelMatrix(mesh, obj);
+    if (!invertMat4(invModel, model)) continue;
+
+    const localOrigin = transformPointMat4(invModel, ...ray.origin);
+    const localDir = transformDirMat4(invModel, ...ray.direction);
+
+    const primitive = resolvePrimitive(obj);
+    const bounds = getGeometryLocalBounds(
+      mesh.geometry,
+      0.5,
+      0.5,
+      primitive === "plane" ? 0.02 : 0.5
+    );
+
+    const boundsHit = intersectRayAABB(
+      localOrigin,
+      localDir,
+      [bounds.minX, bounds.minY, bounds.minZ],
+      [bounds.maxX, bounds.maxY, bounds.maxZ]
+    );
+
+    if (boundsHit === null) continue;
+
+    const indices = mesh.geometry.indices;
+    const triangleCount = indices?.length
+      ? Math.floor(indices.length / 3)
+      : Math.floor(positions.length / 9);
+
+    for (let triangle = 0; triangle < triangleCount; triangle++) {
+      const i0 = indices?.length
+        ? indices[triangle * 3]
+        : triangle * 3;
+      const i1 = indices?.length
+        ? indices[triangle * 3 + 1]
+        : triangle * 3 + 1;
+      const i2 = indices?.length
+        ? indices[triangle * 3 + 2]
+        : triangle * 3 + 2;
+
+      const a = [
+        positions[i0 * 3],
+        positions[i0 * 3 + 1],
+        positions[i0 * 3 + 2]
+      ];
+      const b = [
+        positions[i1 * 3],
+        positions[i1 * 3 + 1],
+        positions[i1 * 3 + 2]
+      ];
+      const c = [
+        positions[i2 * 3],
+        positions[i2 * 3 + 1],
+        positions[i2 * 3 + 2]
+      ];
+
+      const t = intersectRayTriangle(
         localOrigin,
         localDir,
-        [bounds.minX - pad, bounds.minY - pad, bounds.minZ - pad],
-        [bounds.maxX + pad, bounds.maxY + pad, bounds.maxZ + pad]
+        a,
+        b,
+        c
       );
+
       if (t !== null && t < bestDist) {
         bestDist = t;
         bestId = obj.id;
       }
     }
-
-    return bestId;
   }
+
+  return bestId;
+}
 
   _pickSceneObject(px, py) {
     // 1. Check 2D overlay hitboxes (positional light icons in 3D, or sprites/lights in 2D)
@@ -2963,6 +3037,10 @@ class Viewport {
 
       const gizmo = !is2D && e.button === 0 && !e.shiftKey && !e.altKey ? this._pick3DGizmo(px, py) : null;
       if (gizmo) {
+        const scene = this.project?.getActiveScene();
+        const obj = scene?.objects.find((item) => item.id === gizmo.objectId);
+        const ray = this._get3DRay(px, py);
+      
         this.pointerState = {
           button: e.button,
           shiftKey: e.shiftKey,
@@ -2973,9 +3051,18 @@ class Viewport {
           lastY: e.clientY,
           moved: false,
           hitId: gizmo.objectId,
-          gizmoDrag: gizmo
+          gizmoDrag: obj?.transform?.position
+            ? {
+                ...gizmo,
+                startAxisOffset: ray
+                  ? getRayAxisParameter(ray, gizmo.origin, gizmo.axisDirection)
+                  : null,
+                startPosition: { ...obj.transform.position }
+              }
+            : null
         };
-        return;
+      
+        if (this.pointerState.gizmoDrag) return;
       }
 
       const hitId = this._pickSceneObject(px, py);
@@ -3102,12 +3189,35 @@ class Viewport {
       const g = this.pointerState.gizmoDrag;
       const scene = this.project.getActiveScene();
       const obj = scene?.objects.find((o) => o.id === g.objectId);
+    
       if (obj?.transform?.position) {
-        const projectedDelta = (dx * g.ux + dy * g.uy) * g.worldPerPixel;
-        obj.transform.position[g.axis] = Number(((obj.transform.position[g.axis] || 0) + projectedDelta).toFixed(3));
+        const rect = this.engineCanvas.getBoundingClientRect();
+        const ray = this._get3DRay(
+          e.clientX - rect.left,
+          e.clientY - rect.top
+        );
+        const axisOffset = ray
+          ? getRayAxisParameter(ray, g.origin, g.axisDirection)
+          : null;
+    
+        const projectedDelta =
+          (dx * g.ux + dy * g.uy) * g.worldPerPixel;
+    
+        const nextPosition =
+          axisOffset !== null && g.startAxisOffset !== null
+            ? g.startPosition[g.axis] +
+              axisOffset -
+              g.startAxisOffset
+            : (obj.transform.position[g.axis] || 0) +
+              projectedDelta;
+    
+        obj.transform.position[g.axis] =
+          Number(nextPosition.toFixed(3));
+    
         this._syncEditEngineScene();
         this.renderEditPreview();
       }
+    
       return;
     }
 
