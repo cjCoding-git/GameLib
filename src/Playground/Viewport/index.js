@@ -996,6 +996,34 @@ class Viewport {
       if (typeof game[frameMethod] === "function") {
         const origFrame = game[frameMethod].bind(game);
         game[frameMethod] = (...args) => {
+          const gl = game.webgl || game.gl;
+          if (gl && !this._loggedMatrices && this.editCamera && this._editObjectMap.size > 0) {
+            this._loggedMatrices = true;
+            const origUM4 = gl.uniformMatrix4fv.bind(gl);
+            const engineMatrices = [];
+            gl.uniformMatrix4fv = (...uArgs) => {
+              const offset = uArgs[3] || 0;
+              const length = uArgs[4] || 16;
+              engineMatrices.push({
+                transpose: uArgs[1],
+                value: Array.from(uArgs[2]).slice(offset, offset + length)
+              });
+              return origUM4(...uArgs);
+            };
+            const result = origFrame(...args);
+            gl.uniformMatrix4fv = origUM4;
+
+            console.log("Engine matrices:", engineMatrices);
+            console.log("Outline view:", Array.from(this.editCamera.getViewMatrix()));
+            console.log(
+              "Outline proj:",
+              Array.from(this.editCamera.getProjectionMatrix(this.engineCanvas.width / this.engineCanvas.height))
+            );
+            this._render3DShadersPass();
+            this._renderEditorOverlay();
+            return result;
+          }
+
           const result = origFrame(...args);
           this._render3DShadersPass();
           this._renderEditorOverlay();
