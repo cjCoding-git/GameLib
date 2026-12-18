@@ -1147,11 +1147,22 @@ class Viewport {
         uniform mat4 uProjection;
         uniform vec2 uViewport;
         uniform float uOutlineWidth;
+        
         void main() {
           vec4 clipA = uProjection * uView * uModel * vec4(aPosA, 1.0);
           vec4 clipB = uProjection * uView * uModel * vec4(aPosB, 1.0);
-          vec2 ndcA = clipA.xy / max(abs(clipA.w), 0.0001);
-          vec2 ndcB = clipB.xy / max(abs(clipB.w), 0.0001);
+        
+          const float nearW = 0.001;
+          if (clipA.w < nearW && clipB.w >= nearW) {
+            float t = (nearW - clipA.w) / (clipB.w - clipA.w);
+            clipA = mix(clipA, clipB, t);
+          } else if (clipB.w < nearW && clipA.w >= nearW) {
+            float t = (nearW - clipB.w) / (clipA.w - clipB.w);
+            clipB = mix(clipB, clipA, t);
+          }
+        
+          vec2 ndcA = clipA.xy / max(clipA.w, nearW);
+          vec2 ndcB = clipB.xy / max(clipB.w, nearW);
           vec2 screenDir = (ndcB - ndcA) * uViewport;
           float len = length(screenDir);
           vec2 perp = len > 0.0001 ? vec2(-screenDir.y, screenDir.x) / len : vec2(0.0, 1.0);
@@ -1725,7 +1736,12 @@ class Viewport {
         else if (prim === "cylinder" && G.Cylinder) geom = new G.Cylinder(0.5, 1, 24);
         else if (prim === "torus" && G.Torus) geom = new G.Torus(0.35, 0.15, 16, 24);
         else if (prim === "capsule" && G.Capsule) geom = new G.Capsule(0.3, 1, 8, 24);
-        else if (prim === "plane" && G.Plane) geom = centerGeometryVertices(new G.Plane(1, 1));
+        else if (prim === "plane" && G.Plane) {
+          geom = new G.Plane(1, 1);
+          if (typeof geom.updateBuffers === "function" || typeof geom.upload === "function") {
+            centerGeometryVertices(geom);
+          }
+        }
         else geom = new G.Box(1, 1, 1);
 
         const linkedMat = this.project.materials?.find((m) => m.id === obj.appearance?.materialId);
