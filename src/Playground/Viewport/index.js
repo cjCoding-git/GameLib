@@ -430,6 +430,52 @@ function transformDirMat4(m, x, y, z) {
   ];
 }
 
+function intersectRayTriangle(ro, rd, a, b, c) {
+  const e1 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const e2 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+  const p = [
+    rd[1] * e2[2] - rd[2] * e2[1],
+    rd[2] * e2[0] - rd[0] * e2[2],
+    rd[0] * e2[1] - rd[1] * e2[0]
+  ];
+  const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+  if (Math.abs(det) < 1e-8) return null;
+
+  const invDet = 1 / det;
+  const tvec = [ro[0] - a[0], ro[1] - a[1], ro[2] - a[2]];
+  const u = (tvec[0] * p[0] + tvec[1] * p[1] + tvec[2] * p[2]) * invDet;
+  if (u < 0 || u > 1) return null;
+
+  const q = [
+    tvec[1] * e1[2] - tvec[2] * e1[1],
+    tvec[2] * e1[0] - tvec[0] * e1[2],
+    tvec[0] * e1[1] - tvec[1] * e1[0]
+  ];
+  const v = (rd[0] * q[0] + rd[1] * q[1] + rd[2] * q[2]) * invDet;
+  if (v < 0 || u + v > 1) return null;
+
+  const t = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) * invDet;
+  return t >= 0 ? t : null;
+}
+
+function getRayAxisParameter(ray, axisOrigin, axisDirection) {
+  const w = [
+    ray.origin[0] - axisOrigin[0],
+    ray.origin[1] - axisOrigin[1],
+    ray.origin[2] - axisOrigin[2]
+  ];
+  const b = ray.direction[0] * axisDirection[0] +
+    ray.direction[1] * axisDirection[1] +
+    ray.direction[2] * axisDirection[2];
+  const d = ray.direction[0] * w[0] + ray.direction[1] * w[1] +
+    ray.direction[2] * w[2];
+  const e = axisDirection[0] * w[0] + axisDirection[1] * w[1] +
+    axisDirection[2] * w[2];
+  const denom = 1 - b * b;
+  if (denom < 1e-6) return null;
+  return (e - b * d) / denom;
+}
+
 function intersectRayAABB(ro, rd, bMin, bMax) {
   let tmin = -Infinity;
   let tmax = Infinity;
@@ -791,30 +837,9 @@ class Viewport {
   }
 
   resize() {
-    if (!this.container) return;
-    const rect = this.container.getBoundingClientRect();
-    const w = Math.max(1, Math.floor(rect.width));
-    const h = Math.max(1, Math.floor(rect.height));
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-
-    if (this.engineCanvas) {
-      this.engineCanvas.width = Math.round(w * dpr);
-      this.engineCanvas.height = Math.round(h * dpr);
-      if (this.editGame) {
-        this.editGame.width = this.engineCanvas.width;
-        this.editGame.height = this.engineCanvas.height;
-        if (this.editCamera && "aspect" in this.editCamera) {
-          this.editCamera.aspect = this.engineCanvas.width / Math.max(1, this.engineCanvas.height);
-        }
-        this.editGame.gl?.viewport?.(0, 0, this.engineCanvas.width, this.engineCanvas.height);
-        this.editGame.resize?.(this.engineCanvas.width, this.engineCanvas.height);
-      }
-    }
-    if (this.overlayCanvas) {
-      this.overlayCanvas.width = Math.round(w * dpr);
-      this.overlayCanvas.height = Math.round(h * dpr);
-    }
-
+    (this.editGame.webgl || this.editGame.gl)?.viewport?.(
+      0, 0, this.engineCanvas.width, this.engineCanvas.height
+    );
     this.renderEditPreview();
   }
 
@@ -995,7 +1020,7 @@ class Viewport {
         game.setCamera?.(cam);
         this.editCamera = cam;
         this._apply3DCamera();
-        this._init3DEditorShaders(game.gl);
+        this._init3DEditorShaders(game.webgl || game.gl);
       }
 
       this._syncEditEngineScene();
@@ -1617,8 +1642,9 @@ class Viewport {
       game.clearColor[2] = bgRgba[2];
       game.clearColor[3] = bgRgba[3];
     }
-    if (game.gl?.clearColor) {
-      game.gl.clearColor(bgRgba[0], bgRgba[1], bgRgba[2], bgRgba[3]);
+    const gl = game.webgl || game.gl;
+    if (gl?.clearColor) {
+      gl.clearColor(bgRgba[0], bgRgba[1], bgRgba[2], bgRgba[3]);
     }
 
     const GL3D = globalThis.GameLib3D;
