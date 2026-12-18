@@ -967,10 +967,11 @@ class Viewport {
       game.addTerrain = () => null;
       game.inputManager?.setActive?.(false);
 
-      if (typeof game.render === "function") {
-        const origRender = game.render.bind(game);
-        game.render = (...args) => {
-          const result = origRender(...args);
+      const frameMethod = typeof game.draw === "function" ? "draw" : "render";
+      if (typeof game[frameMethod] === "function") {
+        const origFrame = game[frameMethod].bind(game);
+        game[frameMethod] = (...args) => {
+          const result = origFrame(...args);
           this._render3DShadersPass();
           this._renderEditorOverlay();
           return result;
@@ -1732,8 +1733,9 @@ class Viewport {
     if (this.project.engineType === "2d") {
       this._syncEditEngineScene();
     }
-    if (typeof this.editGame?.render === "function") {
-      this.editGame.render();
+    const frameMethod = typeof this.editGame?.draw === "function" ? "draw" : "render";
+    if (typeof this.editGame?.[frameMethod] === "function") {
+      this.editGame[frameMethod]();
     } else {
       this._render3DShadersPass();
       this._renderEditorOverlay();
@@ -2025,10 +2027,9 @@ class Viewport {
 
     // 2. Interactive XYZ Translation Gizmo on Selected 3D Object
     if (selectedObj?.transform?.position) {
-      const p = selectedObj.transform.position;
-      const ox = p.x || 0;
-      const oy = p.y || 0;
-      const oz = p.z || 0;
+      const mesh = this._editObjectMap.get(selectedObj.id);
+      const modelMatrix = getMeshModelMatrix(mesh, selectedObj);
+      const [ox, oy, oz] = transformPointMat4(modelMatrix, 0, 0, 0);
       const originPt = projectPoint3D([ox, oy, oz], viewProj, width, height);
 
       if (originPt) {
