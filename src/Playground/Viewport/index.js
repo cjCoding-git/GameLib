@@ -1472,6 +1472,32 @@ class Viewport {
 
       if (outlineBuffers) {
         const modelMatrix = getMeshModelMatrix(mesh, selectedObj);
+        if (!this._loggedPlane) {
+          this._loggedPlane = true;
+          console.log("Plane outline debug:", {
+            hasUpdateBuffers: typeof mesh?.geometry?.updateBuffers === "function",
+            hasUpload: typeof mesh?.geometry?.upload === "function",
+            geomKeys: Object.keys(mesh?.geometry || {}),
+            stride: mesh?.geometry?.stride ?? mesh?.geometry?.vertexStride,
+            positions: Array.from(extractGeometryPositions(mesh?.geometry) || []),
+            indices: Array.from(mesh?.geometry?.indices || []),
+            matrixSource:
+              typeof mesh?.getModelMatrix === "function" ? "mesh.getModelMatrix" :
+              typeof mesh?.getWorldMatrix === "function" ? "mesh.getWorldMatrix" :
+              typeof mesh?.transform?.getMatrix === "function" ? "transform.getMatrix" :
+              typeof mesh?.transform?.getModelMatrix === "function" ? "transform.getModelMatrix" :
+              mesh?.modelMatrix ? "mesh.modelMatrix" :
+              mesh?.worldMatrix ? "mesh.worldMatrix" :
+              mesh?.matrix ? "mesh.matrix" :
+              mesh?.transform?.matrix ? "transform.matrix" :
+              "buildTRSMat4 fallback",
+            modelMatrix: Array.from(modelMatrix),
+            meshScale: { ...mesh?.transform?.scale },
+            meshRot: { ...mesh?.transform?.rotation },
+            viewport: Array.from(gl.getParameter(gl.VIEWPORT)),
+            canvas: [canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight]
+          });
+        }
         const dpr = Math.min(2, window.devicePixelRatio || 1);
 
         gl.enable(gl.DEPTH_TEST);
