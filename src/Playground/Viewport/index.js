@@ -837,9 +837,27 @@ class Viewport {
   }
 
   resize() {
-    (this.editGame.webgl || this.editGame.gl)?.viewport?.(
-      0, 0, this.engineCanvas.width, this.engineCanvas.height
-    );
+    if (!this.container || !this.engineCanvas || !this.overlayCanvas) return;
+  
+    const rect = this.container.getBoundingClientRect();
+    const cssW = Math.floor(rect.width);
+    const cssH = Math.floor(rect.height);
+    if (cssW <= 0 || cssH <= 0) return;
+  
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const width = Math.max(1, Math.round(cssW * dpr));
+    const height = Math.max(1, Math.round(cssH * dpr));
+  
+    if (this.engineCanvas.width !== width || this.engineCanvas.height !== height) {
+      this.engineCanvas.width = width;
+      this.engineCanvas.height = height;
+    }
+    if (this.overlayCanvas.width !== width || this.overlayCanvas.height !== height) {
+      this.overlayCanvas.width = width;
+      this.overlayCanvas.height = height;
+    }
+  
+    (this.editGame?.webgl || this.editGame?.gl)?.viewport?.(0, 0, width, height);
     this.renderEditPreview();
   }
 
@@ -997,51 +1015,6 @@ class Viewport {
         const origFrame = game[frameMethod].bind(game);
         game[frameMethod] = (...args) => {
           const gl = game.webgl || game.gl;
-          if (
-            gl &&
-            !this._loggedMatrices &&
-            this.editCamera &&
-            this._editObjectMap.size > 0 &&
-            Math.abs(this.cam3D.yaw) > 0.25
-          ) {
-            this._loggedMatrices = true;
-            const origUM4 = gl.uniformMatrix4fv.bind(gl);
-            const engineMatrices = [];
-            gl.uniformMatrix4fv = (...uArgs) => {
-              const offset = uArgs[3] || 0;
-              const length = uArgs[4] || 16;
-              engineMatrices.push({
-                transpose: uArgs[1],
-                value: Array.from(uArgs[2]).slice(offset, offset + length)
-              });
-              return origUM4(...uArgs);
-            };
-            const result = origFrame(...args);
-            gl.uniformMatrix4fv = origUM4;
-
-            console.log("[Debug]", JSON.stringify({
-              camera: {
-                yaw: this.cam3D.yaw,
-                pitch: this.cam3D.pitch,
-                viewport: Array.from(gl.getParameter(gl.VIEWPORT)),
-                canvas: [
-                  this.engineCanvas.width,
-                  this.engineCanvas.height,
-                  this.engineCanvas.clientWidth,
-                  this.engineCanvas.clientHeight
-                ]
-              },
-              engineMatrices,
-              outlineView: Array.from(this.editCamera.getViewMatrix()),
-              outlineProj: Array.from(
-                this.editCamera.getProjectionMatrix(this.engineCanvas.width / this.engineCanvas.height)
-              )
-            }));
-            this._render3DShadersPass();
-            this._renderEditorOverlay();
-            return result;
-          }
-
           const result = origFrame(...args);
           this._render3DShadersPass();
           this._renderEditorOverlay();
@@ -1073,6 +1046,14 @@ class Viewport {
     } catch (err) {
       this.onLog?.(`Edit viewport initialization failed: ${err.message}`, "error");
     }
+  }
+
+  _getViewportAspect() {
+    const canvas = this.engineCanvas;
+    if (canvas?.clientWidth > 0 && canvas?.clientHeight > 0) {
+      return canvas.clientWidth / canvas.clientHeight;
+    }
+    return (canvas?.width || 1) / Math.max(1, canvas?.height || 1);
   }
 
   /* =========================================================================
@@ -1457,7 +1438,7 @@ class Viewport {
     const height = canvas.height;
     if (width <= 0 || height <= 0) return;
 
-    const proj = cam.getProjectionMatrix(width / height);
+    const proj = cam.getProjectionMatrix(this._getViewportAspect());
     const view = cam.getViewMatrix();
 
     // Save current WebGL state so GameLib3D stays completely unaffected
@@ -1529,32 +1510,6 @@ class Viewport {
 
       if (outlineBuffers) {
         const modelMatrix = getMeshModelMatrix(mesh, selectedObj);
-        if (!this._loggedPlane) {
-          this._loggedPlane = true;
-          console.log("[Debug]", {
-            hasUpdateBuffers: typeof mesh?.geometry?.updateBuffers === "function",
-            hasUpload: typeof mesh?.geometry?.upload === "function",
-            geomKeys: Object.keys(mesh?.geometry || {}),
-            stride: mesh?.geometry?.stride ?? mesh?.geometry?.vertexStride,
-            positions: Array.from(extractGeometryPositions(mesh?.geometry) || []),
-            indices: Array.from(mesh?.geometry?.indices || []),
-            matrixSource:
-              typeof mesh?.getModelMatrix === "function" ? "mesh.getModelMatrix" :
-              typeof mesh?.getWorldMatrix === "function" ? "mesh.getWorldMatrix" :
-              typeof mesh?.transform?.getMatrix === "function" ? "transform.getMatrix" :
-              typeof mesh?.transform?.getModelMatrix === "function" ? "transform.getModelMatrix" :
-              mesh?.modelMatrix ? "mesh.modelMatrix" :
-              mesh?.worldMatrix ? "mesh.worldMatrix" :
-              mesh?.matrix ? "mesh.matrix" :
-              mesh?.transform?.matrix ? "transform.matrix" :
-              "buildTRSMat4 fallback",
-            modelMatrix: Array.from(modelMatrix),
-            meshScale: { ...mesh?.transform?.scale },
-            meshRot: { ...mesh?.transform?.rotation },
-            viewport: Array.from(gl.getParameter(gl.VIEWPORT)),
-            canvas: [canvas.width, canvas.height, canvas.clientWidth, canvas.clientHeight]
-          });
-        }
         const dpr = Math.min(2, window.devicePixelRatio || 1);
 
         gl.enable(gl.DEPTH_TEST);
@@ -2055,7 +2010,7 @@ class Viewport {
     const cam = this.editCamera;
     if (!cam) return;
 
-    const proj = cam.getProjectionMatrix(width / Math.max(1, height));
+    const proj = cam.getProjectionMatrix(this._getViewportAspect());
     const view = cam.getViewMatrix();
     const viewProj = multiplyMat4(new Float32Array(16), proj, view);
 
@@ -2937,7 +2892,7 @@ class Viewport {
     const ndcY = 1 - (py / Math.max(1, rect.height)) * 2;
   
     const proj = cam.getProjectionMatrix(
-      canvas.width / Math.max(1, canvas.height)
+      this._getViewportAspect()
     );
     const viewProj = multiplyMat4(
       new Float32Array(16),
