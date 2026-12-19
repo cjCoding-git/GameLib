@@ -543,6 +543,80 @@ function distToSegmentSq(px, py, x1, y1, x2, y2) {
   return (px - projX) * (px - projX) + (py - projY) * (py - projY);
 }
 
+const VIEW_CUBE_FACES = [
+  { id: "right",  label: "+X", color: "#dc2626", normal: [ 1,  0,  0], u: [ 0,  0, -1], v: [ 0,  1,  0], yaw: -Math.PI / 2, pitch:  0 },
+  { id: "left",   label: "-X", color: "#991b1b", normal: [-1,  0,  0], u: [ 0,  0,  1], v: [ 0,  1,  0], yaw:  Math.PI / 2, pitch:  0 },
+  { id: "top",    label: "+Y", color: "#16a34a", normal: [ 0,  1,  0], u: [ 1,  0,  0], v: [ 0,  0, -1], yaw:  null,         pitch: -1.48 },
+  { id: "bottom", label: "-Y", color: "#166534", normal: [ 0, -1,  0], u: [ 1,  0,  0], v: [ 0,  0,  1], yaw:  null,         pitch:  1.48 },
+  { id: "front",  label: "+Z", color: "#2563eb", normal: [ 0,  0,  1], u: [ 1,  0,  0], v: [ 0,  1,  0], yaw:  0,            pitch:  0 },
+  { id: "back",   label: "-Z", color: "#1e40af", normal: [ 0,  0, -1], u: [-1,  0,  0], v: [ 0,  1,  0], yaw:  Math.PI,      pitch:  0 }
+];
+
+function vec3Dot(a, b) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+
+function vec3Cross(a, b) {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0]
+  ];
+}
+
+function vec3Normalize(v) {
+  const len = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / len, v[1] / len, v[2] / len];
+}
+
+function intersectRayPlane(ro, rd, planeOrigin, planeNormal) {
+  const denom = vec3Dot(rd, planeNormal);
+  if (Math.abs(denom) < 1e-5) return null;
+  const diff = [
+    planeOrigin[0] - ro[0],
+    planeOrigin[1] - ro[1],
+    planeOrigin[2] - ro[2]
+  ];
+  const t = vec3Dot(diff, planeNormal) / denom;
+  if (t < 0) return null;
+  return [ro[0] + rd[0] * t, ro[1] + rd[1] * t, ro[2] + rd[2] * t];
+}
+
+function pointInQuad(px, py, pts) {
+  let hasPos = false;
+  let hasNeg = false;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % pts.length];
+    const cross = (b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x);
+    if (cross > 1e-4) hasPos = true;
+    else if (cross < -1e-4) hasNeg = true;
+    if (hasPos && hasNeg) return false;
+  }
+  return hasPos || hasNeg;
+}
+
+function shortestAngleDelta(rad) {
+  if (!Number.isFinite(rad)) return 0;
+  let d = rad;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+// Matches buildTRSMat4 order (T * Rx * Ry * Rz * S) so rotation rings match the Inspector values
+function getEulerAxes(rotRad) {
+  const rx = rotRad?.x || 0;
+  const ry = rotRad?.y || 0;
+  const cx = Math.cos(rx), sx = Math.sin(rx);
+  const cy = Math.cos(ry), sy = Math.sin(ry);
+  return [
+    { axis: "x", dir: [1, 0, 0], color: "#ef4444", label: "X" },
+    { axis: "y", dir: [0, cx, sx], color: "#22c55e", label: "Y" },
+    { axis: "z", dir: [sy, -sx * cy, cx * cy], color: "#3b82f6", label: "Z" }
+  ];
+}
+
 function compileWebGLProgram(gl, vsSource, fsSource) {
   const isWebGL2 = String(gl.getParameter(gl.VERSION)).includes("WebGL 2");
   if (isWebGL2) {
@@ -737,12 +811,41 @@ class Viewport {
     this._boundEditorKeyDown = (e) => {
       if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
       this._editorKeysDown.add(e.code);
+
+      if (
+        this.project?.engineType !== "2d" &&
+        !this.pointerState &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey
+      ) {
+        if (e.code === "KeyW") this._setTransformMode("translate");
+        else if (e.code === "KeyE") this._setTransformMode("rotate");
+        else if (e.code === "KeyR") this._setTransformMode("scale");
+      }
     };
     this._boundEditorKeyUp = (e) => {
       this._editorKeysDown.delete(e.code);
     };
     this._boundPopupMessage = this._onPopupMessage.bind(this);
     this._boundBeforeUnload = () => this._closePopupWindow();
+
+    this.transformMode = "translate"; // "translate" | "rotate" | "scale"
+    this._hoveredGizmoAxis = null;
+    this._viewCubeBounds = null;
+    this._viewCubeFaces = [];
+    this._hoveredViewCubeFace = null;
+
+    this._boundPointerLockChange = () => {
+      // Prevent orphaned pointer lock if a quick click finishes before lock activates
+      if (
+        document.pointerLockElement === this.engineCanvas &&
+        !this.pointerState?.viewCubeDrag
+      ) {
+        document.exitPointerLock?.();
+      }
+    };
+    this._boundPointerLockError = () => {};
   }
 
   async mount(container) {
@@ -760,6 +863,21 @@ class Viewport {
             ${is2D ? "2D Scene Editor (GameLib2D)" : "3D Scene Editor (GameLib3D)"}
           </div>
           <div class="glb-vp-hud-actions">
+            ${
+              !is2D
+                ? `<div class="glb-vp-mode-group" role="group" aria-label="Transform Mode">
+                    <button type="button" class="glb-vp-btn active" data-ref="btnModeMove" title="Move (W)">
+                      ${ICONS.move}<span>Move</span>
+                    </button>
+                    <button type="button" class="glb-vp-btn" data-ref="btnModeRotate" title="Rotate (E)">
+                      ${ICONS.rotate}<span>Rotate</span>
+                    </button>
+                    <button type="button" class="glb-vp-btn" data-ref="btnModeScale" title="Scale (R)">
+                      ${ICONS.scale}<span>Scale</span>
+                    </button>
+                  </div>`
+                : ""
+            }
             <button type="button" class="glb-vp-btn active" data-ref="btnGrid" title="Toggle Coordinate Grid Plane">
               ${ICONS.grid}
               <span>Grid</span>
@@ -778,7 +896,7 @@ class Viewport {
           ${
             is2D
               ? "Drag object: Move · Drag canvas: Pan · Wheel: Zoom"
-              : "Left-drag: Orbit · Shift/Middle-drag: Pan · Right-drag + WASD: Fly · Wheel: Zoom"
+              : "W/E/R: Move/Rotate/Scale · Left-drag: Orbit · Drag ViewCube: Lock-Orbit · Shift/Mid: Pan · Right+WASD: Fly"
           }
         </div>
       </div>
@@ -810,6 +928,51 @@ class Viewport {
     return this;
   }
 
+  _setTransformMode(mode) {
+    if (!["translate", "rotate", "scale"].includes(mode)) return;
+    if (this.transformMode === mode) return;
+    this.transformMode = mode;
+    this._hoveredGizmoAxis = null;
+    this.dom.btnModeMove?.classList.toggle("active", mode === "translate");
+    this.dom.btnModeRotate?.classList.toggle("active", mode === "rotate");
+    this.dom.btnModeScale?.classList.toggle("active", mode === "scale");
+    this.renderEditPreview();
+  }
+
+  _get3DCameraBasisFromView() {
+    const view = this.editCamera?.getViewMatrix?.();
+    if (view && view.length === 16) {
+      return {
+        right: { x: view[0], y: view[4], z: view[8] },
+        up: { x: view[1], y: view[5], z: view[9] },
+        forward: { x: -view[2], y: -view[6], z: -view[10] }
+      };
+    }
+    return this._get3DCameraBasis();
+  }
+
+  _applyObjectTransformToEditMesh(obj) {
+    const mesh = this._editObjectMap.get(obj.id);
+    if (!mesh?.transform) {
+      this._syncEditEngineScene();
+      return;
+    }
+    const deg2rad = Math.PI / 180;
+    if (obj.transform?.position && mesh.transform.position) {
+      Object.assign(mesh.transform.position, obj.transform.position);
+    }
+    if (obj.transform?.rotation && typeof obj.transform.rotation === "object" && mesh.transform.rotation) {
+      mesh.transform.rotation.x = (obj.transform.rotation.x || 0) * deg2rad;
+      mesh.transform.rotation.y = (obj.transform.rotation.y || 0) * deg2rad;
+      mesh.transform.rotation.z = (obj.transform.rotation.z || 0) * deg2rad;
+    }
+    if (obj.transform?.scale && mesh.transform.scale) {
+      Object.assign(mesh.transform.scale, obj.transform.scale);
+    }
+    mesh.transform.updateMatrix?.();
+    mesh.updateMatrix?.();
+  }
+
   destroy() {
     this.stop();
     cancelAnimationFrame(this._editorFlyRaf);
@@ -824,6 +987,11 @@ class Viewport {
     window.removeEventListener("keyup", this._boundEditorKeyUp);
     window.removeEventListener("message", this._boundPopupMessage);
     window.removeEventListener("beforeunload", this._boundBeforeUnload);
+    if (document.pointerLockElement === this.engineCanvas) {
+      document.exitPointerLock?.();
+    }
+    document.removeEventListener("pointerlockchange", this._boundPointerLockChange);
+    document.removeEventListener("pointerlockerror", this._boundPointerLockError);
 
     this._destroyEditEngine();
 
@@ -835,6 +1003,10 @@ class Viewport {
     this.overlayCanvas = null;
     this.overlayCtx = null;
     this._gizmoHandles = [];
+    this._viewCubeBounds = null;
+    this._viewCubeFaces = [];
+    this._hoveredViewCubeFace = null;
+    this._hoveredGizmoAxis = null;
     this._screenHitBoxes = [];
     this.dom = {};
   }
