@@ -11,7 +11,7 @@ const PRIMITIVE_NAMES = new Set([
   "box",
   "cube",
   "sphere",
-  "cylinder",e
+  "cylinder",
   "cone",
   "pyramid",
   "torus",
