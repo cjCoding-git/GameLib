@@ -11,7 +11,7 @@ const PRIMITIVE_NAMES = new Set([
   "box",
   "cube",
   "sphere",
-  "cylinder",
+  "cylinder",e
   "cone",
   "pyramid",
   "torus",
@@ -997,7 +997,13 @@ class Viewport {
         const origFrame = game[frameMethod].bind(game);
         game[frameMethod] = (...args) => {
           const gl = game.webgl || game.gl;
-          if (gl && !this._loggedMatrices && this.editCamera && this._editObjectMap.size > 0) {
+          if (
+            gl &&
+            !this._loggedMatrices &&
+            this.editCamera &&
+            this._editObjectMap.size > 0 &&
+            Math.abs(this.cam3D.yaw) > 0.25
+          ) {
             this._loggedMatrices = true;
             const origUM4 = gl.uniformMatrix4fv.bind(gl);
             const engineMatrices = [];
@@ -1019,6 +1025,17 @@ class Viewport {
               "Outline proj:",
               Array.from(this.editCamera.getProjectionMatrix(this.engineCanvas.width / this.engineCanvas.height))
             );
+            console.log("Camera / canvas:", {
+              yaw: this.cam3D.yaw,
+              pitch: this.cam3D.pitch,
+              viewport: Array.from(gl.getParameter(gl.VIEWPORT)),
+              canvas: [
+                this.engineCanvas.width,
+                this.engineCanvas.height,
+                this.engineCanvas.clientWidth,
+                this.engineCanvas.clientHeight
+              ]
+            });
             this._render3DShadersPass();
             this._renderEditorOverlay();
             return result;
