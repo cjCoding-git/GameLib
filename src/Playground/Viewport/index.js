@@ -1019,23 +1019,24 @@ class Viewport {
             const result = origFrame(...args);
             gl.uniformMatrix4fv = origUM4;
 
-            console.log("Engine matrices:", engineMatrices);
-            console.log("Outline view:", Array.from(this.editCamera.getViewMatrix()));
-            console.log(
-              "Outline proj:",
-              Array.from(this.editCamera.getProjectionMatrix(this.engineCanvas.width / this.engineCanvas.height))
-            );
-            console.log("Camera / canvas:", {
-              yaw: this.cam3D.yaw,
-              pitch: this.cam3D.pitch,
-              viewport: Array.from(gl.getParameter(gl.VIEWPORT)),
-              canvas: [
-                this.engineCanvas.width,
-                this.engineCanvas.height,
-                this.engineCanvas.clientWidth,
-                this.engineCanvas.clientHeight
-              ]
-            });
+            console.log("ALL DEBUG:", JSON.stringify({
+              camera: {
+                yaw: this.cam3D.yaw,
+                pitch: this.cam3D.pitch,
+                viewport: Array.from(gl.getParameter(gl.VIEWPORT)),
+                canvas: [
+                  this.engineCanvas.width,
+                  this.engineCanvas.height,
+                  this.engineCanvas.clientWidth,
+                  this.engineCanvas.clientHeight
+                ]
+              },
+              engineMatrices,
+              outlineView: Array.from(this.editCamera.getViewMatrix()),
+              outlineProj: Array.from(
+                this.editCamera.getProjectionMatrix(this.engineCanvas.width / this.engineCanvas.height)
+              )
+            }));
             this._render3DShadersPass();
             this._renderEditorOverlay();
             return result;
