@@ -1019,7 +1019,7 @@ class Viewport {
             const result = origFrame(...args);
             gl.uniformMatrix4fv = origUM4;
 
-            console.log("ALL DEBUG:", JSON.stringify({
+            console.log("[Debug]", JSON.stringify({
               camera: {
                 yaw: this.cam3D.yaw,
                 pitch: this.cam3D.pitch,
@@ -1531,7 +1531,7 @@ class Viewport {
         const modelMatrix = getMeshModelMatrix(mesh, selectedObj);
         if (!this._loggedPlane) {
           this._loggedPlane = true;
-          console.log("Plane outline debug:", {
+          console.log("[Debug]", {
             hasUpdateBuffers: typeof mesh?.geometry?.updateBuffers === "function",
             hasUpload: typeof mesh?.geometry?.upload === "function",
             geomKeys: Object.keys(mesh?.geometry || {}),
