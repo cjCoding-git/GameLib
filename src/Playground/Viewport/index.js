@@ -915,7 +915,7 @@ class Viewport {
     this.selectedObjectId = scene?.objects?.[0]?.id || null;
 
     this._resetCamera();
-    this._bindEvents();
+    this.();
     this._bootEditEngine();
 
     if (typeof ResizeObserver !== "undefined") {
@@ -2269,7 +2269,7 @@ class Viewport {
       });
     }
 
-    // 2. Interactive XYZ Translation Gizmo on Selected 3D Object
+    // 2. Interactive 3D Gizmo (Translate / Rotate / Scale)
     if (selectedObj?.transform?.position) {
       const mesh = this._editObjectMap.get(selectedObj.id);
       const modelMatrix = getMeshModelMatrix(mesh, selectedObj);
@@ -2279,127 +2279,421 @@ class Viewport {
       if (originPt) {
         const camPos = cam.transform.position;
         const distToObj = Math.max(1.5, Math.hypot(ox - camPos.x, oy - camPos.y, oz - camPos.z));
-        const gizmoLen = distToObj * 0.15;
+        const gizmoLen = distToObj * 0.16;
+        const activeMode =
+          selectedObj.type === "mesh3d" ? this.transformMode : "translate";
 
-        const axes = [
-          { axis: "x", dir: [1, 0, 0], color: "#ef4444", label: "X" },
-          { axis: "y", dir: [0, 1, 0], color: "#22c55e", label: "Y" },
-          { axis: "z", dir: [0, 0, 1], color: "#3b82f6", label: "Z" }
-        ];
-
-        ctx.save();
-        ctx.lineCap = "round";
-        ctx.font = "700 10px ui-sans-serif, system-ui, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-
-        for (const item of axes) {
-          const endWorld = [
-            ox + item.dir[0] * gizmoLen,
-            oy + item.dir[1] * gizmoLen,
-            oz + item.dir[2] * gizmoLen
-          ];
-          const endPt = projectPoint3D(endWorld, viewProj, width, height);
-          if (!endPt) continue;
-
-          const sdx = endPt.x - originPt.x;
-          const sdy = endPt.y - originPt.y;
-          const screenLen = Math.hypot(sdx, sdy);
-          if (screenLen < 4) continue;
-
-          ctx.strokeStyle = item.color;
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.moveTo(originPt.x, originPt.y);
-          ctx.lineTo(endPt.x, endPt.y);
-          ctx.stroke();
-
-          ctx.fillStyle = item.color;
-          ctx.beginPath();
-          ctx.arc(endPt.x, endPt.y, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-
-          const ux = sdx / screenLen;
-          const uy = sdy / screenLen;
-          ctx.fillText(item.label, endPt.x + ux * 11, endPt.y + uy * 11);
-
-          this._gizmoHandles.push({
-            objectId: selectedObj.id,
-            axis: item.axis,
-            axisDirection: item.dir,
-            origin: [ox, oy, oz],
-            x1: originPt.x,
-            y1: originPt.y,
-            x2: endPt.x,
-            y2: endPt.y,
-            ux,
-            uy,
-            worldPerPixel: gizmoLen / screenLen
-          });
+        if (activeMode === "rotate") {
+          this._renderRotateGizmo(ctx, width, height, viewProj, selectedObj, [ox, oy, oz], gizmoLen, camPos);
+        } else if (activeMode === "scale") {
+          this._renderScaleGizmo(ctx, width, height, viewProj, selectedObj, [ox, oy, oz], originPt, gizmoLen);
+        } else {
+          this._renderTranslateGizmo(ctx, width, height, viewProj, selectedObj, [ox, oy, oz], originPt, gizmoLen);
         }
 
-        ctx.fillStyle = "#ffffff";
-        ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(originPt.x, originPt.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
+        // Live readout pill while dragging rotate or scale
+        const activeDrag = this.pointerState?.gizmoDrag;
+        if (activeDrag && (activeDrag.type === "rotate" || activeDrag.type === "scale")) {
+          const text =
+            activeDrag.type === "rotate"
+              ? `${activeDrag.axis.toUpperCase()}: ${selectedObj.transform.rotation[activeDrag.axis]}°`
+              : activeDrag.axis === "all"
+                ? `Scale: ${selectedObj.transform.scale.x}×`
+                : `S${activeDrag.axis.toUpperCase()}: ${selectedObj.transform.scale[activeDrag.axis]}×`;
+          ctx.save();
+          ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+          const tw = ctx.measureText(text).width + 12;
+          ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+          ctx.strokeStyle = "rgba(245, 158, 11, 0.85)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(originPt.x - tw / 2, originPt.y - 34, tw, 20, 5);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = "#f8fafc";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, originPt.x, originPt.y - 24);
+          ctx.restore();
+        }
       }
     }
 
-    // 3. Top-Right Camera Orientation Triad (X / Y / Z)
-    this._renderOrientationTriad(ctx, width - 40, 74);
+    // 3. Interactive Top-Right 3D ViewCube
+    this._renderViewCube(ctx, width - 52, 92);
   }
 
-  _renderOrientationTriad(ctx, cx, cy) {
-    const { right, up, forward } = this._get3DCameraBasis();
-    const radius = 22;
-
-    const projectAxis = (wx, wy, wz) => ({
-      sx: (wx * right.x + wy * right.y + wz * right.z) * radius,
-      sy: -(wx * up.x + wy * up.y + wz * up.z) * radius,
-      depth: wx * forward.x + wy * forward.y + wz * forward.z
-    });
-
-    const triad = [
-      { label: "X", color: "#ef4444", ...projectAxis(1, 0, 0) },
-      { label: "Y", color: "#22c55e", ...projectAxis(0, 1, 0) },
-      { label: "Z", color: "#3b82f6", ...projectAxis(0, 0, 1) }
-    ].sort((a, b) => b.depth - a.depth);
+  _renderTranslateGizmo(ctx, width, height, viewProj, selectedObj, origin, originPt, gizmoLen) {
+    const [ox, oy, oz] = origin;
+    const axes = [
+      { axis: "x", dir: [1, 0, 0], color: "#ef4444", label: "X" },
+      { axis: "y", dir: [0, 1, 0], color: "#22c55e", label: "Y" },
+      { axis: "z", dir: [0, 0, 1], color: "#3b82f6", label: "Z" }
+    ];
+    const activeAxis = this.pointerState?.gizmoDrag?.axis || this._hoveredGizmoAxis;
 
     ctx.save();
-    ctx.fillStyle = "rgba(15, 23, 42, 0.55)";
-    ctx.strokeStyle = "rgba(148, 163, 184, 0.25)";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 30, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.font = "700 9.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.lineCap = "round";
+    ctx.font = "700 10px ui-sans-serif, system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    for (const ax of triad) {
-      const ex = cx + ax.sx;
-      const ey = cy + ax.sy;
-      ctx.strokeStyle = ax.color;
-      ctx.lineWidth = 2;
+    for (const item of axes) {
+      const endWorld = [ox + item.dir[0] * gizmoLen, oy + item.dir[1] * gizmoLen, oz + item.dir[2] * gizmoLen];
+      const endPt = projectPoint3D(endWorld, viewProj, width, height);
+      if (!endPt) continue;
+
+      const sdx = endPt.x - originPt.x;
+      const sdy = endPt.y - originPt.y;
+      const screenLen = Math.hypot(sdx, sdy);
+      if (screenLen < 4) continue;
+
+      const ux = sdx / screenLen;
+      const uy = sdy / screenLen;
+      const isActive = activeAxis === item.axis;
+      const drawColor = isActive ? "#fbbf24" : item.color;
+
+      ctx.globalAlpha = activeAxis && !isActive ? 0.35 : 1;
+      ctx.strokeStyle = drawColor;
+      ctx.lineWidth = isActive ? 3.4 : 2.6;
       ctx.beginPath();
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(ex, ey);
+      ctx.moveTo(originPt.x, originPt.y);
+      ctx.lineTo(endPt.x, endPt.y);
       ctx.stroke();
 
-      ctx.fillStyle = ax.color;
+      // Arrowhead
+      const tipLen = 10;
+      const tipHalfW = 4.5;
+      ctx.fillStyle = drawColor;
       ctx.beginPath();
-      ctx.arc(ex, ey, 6, 0, Math.PI * 2);
+      ctx.moveTo(endPt.x + ux * 4, endPt.y + uy * 4);
+      ctx.lineTo(endPt.x - ux * tipLen - uy * tipHalfW, endPt.y - uy * tipLen + ux * tipHalfW);
+      ctx.lineTo(endPt.x - ux * tipLen + uy * tipHalfW, endPt.y - uy * tipLen - ux * tipHalfW);
+      ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(ax.label, ex, ey + 0.5);
+      ctx.fillText(item.label, endPt.x + ux * 13, endPt.y + uy * 13);
+
+      this._gizmoHandles.push({
+        type: "translate",
+        objectId: selectedObj.id,
+        axis: item.axis,
+        axisDirection: item.dir,
+        origin,
+        x1: originPt.x,
+        y1: originPt.y,
+        x2: endPt.x,
+        y2: endPt.y,
+        ux,
+        uy,
+        worldPerPixel: gizmoLen / screenLen
+      });
     }
+
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(originPt.x, originPt.y, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _renderScaleGizmo(ctx, width, height, viewProj, selectedObj, origin, originPt, gizmoLen) {
+    const [ox, oy, oz] = origin;
+    const deg2rad = Math.PI / 180;
+    const rot = selectedObj.transform?.rotation || { x: 0, y: 0, z: 0 };
+    const rotMat = buildTRSMat4(
+      { x: 0, y: 0, z: 0 },
+      { x: (rot.x || 0) * deg2rad, y: (rot.y || 0) * deg2rad, z: (rot.z || 0) * deg2rad },
+      { x: 1, y: 1, z: 1 }
+    );
+    const axes = [
+      { axis: "x", dir: vec3Normalize(transformDirMat4(rotMat, 1, 0, 0)), color: "#ef4444", label: "X" },
+      { axis: "y", dir: vec3Normalize(transformDirMat4(rotMat, 0, 1, 0)), color: "#22c55e", label: "Y" },
+      { axis: "z", dir: vec3Normalize(transformDirMat4(rotMat, 0, 0, 1)), color: "#3b82f6", label: "Z" }
+    ];
+    const activeAxis = this.pointerState?.gizmoDrag?.axis || this._hoveredGizmoAxis;
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.font = "700 10px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    for (const item of axes) {
+      const endWorld = [ox + item.dir[0] * gizmoLen, oy + item.dir[1] * gizmoLen, oz + item.dir[2] * gizmoLen];
+      const endPt = projectPoint3D(endWorld, viewProj, width, height);
+      if (!endPt) continue;
+
+      const sdx = endPt.x - originPt.x;
+      const sdy = endPt.y - originPt.y;
+      const screenLen = Math.hypot(sdx, sdy);
+      if (screenLen < 4) continue;
+
+      const ux = sdx / screenLen;
+      const uy = sdy / screenLen;
+      const isActive = activeAxis === item.axis || activeAxis === "all";
+      const drawColor = isActive ? "#fbbf24" : item.color;
+
+      ctx.globalAlpha = activeAxis && !isActive ? 0.35 : 1;
+      ctx.strokeStyle = drawColor;
+      ctx.lineWidth = isActive ? 3.2 : 2.5;
+      ctx.beginPath();
+      ctx.moveTo(originPt.x, originPt.y);
+      ctx.lineTo(endPt.x, endPt.y);
+      ctx.stroke();
+
+      // Square cube cap to distinguish Scale from Move
+      const s = isActive ? 5.5 : 4.5;
+      ctx.fillStyle = drawColor;
+      ctx.fillRect(endPt.x - s, endPt.y - s, s * 2, s * 2);
+      ctx.fillText(item.label, endPt.x + ux * 13, endPt.y + uy * 13);
+
+      this._gizmoHandles.push({
+        type: "scale",
+        objectId: selectedObj.id,
+        axis: item.axis,
+        axisDirection: item.dir,
+        origin,
+        gizmoLen,
+        x1: originPt.x,
+        y1: originPt.y,
+        x2: endPt.x,
+        y2: endPt.y,
+        ux,
+        uy,
+        worldPerPixel: gizmoLen / screenLen
+      });
+    }
+
+    // Center uniform scale handle
+    const centerActive = activeAxis === "all";
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = centerActive ? "#fbbf24" : "#f8fafc";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(originPt.x - 5.5, originPt.y - 5.5, 11, 11);
+    ctx.strokeRect(originPt.x - 5.5, originPt.y - 5.5, 11, 11);
+
+    this._gizmoHandles.push({
+      type: "scale",
+      objectId: selectedObj.id,
+      axis: "all",
+      origin,
+      gizmoLen,
+      cx: originPt.x,
+      cy: originPt.y,
+      radius: 10
+    });
+    ctx.restore();
+  }
+
+  _renderRotateGizmo(ctx, width, height, viewProj, selectedObj, origin, gizmoLen, camPos) {
+    const [ox, oy, oz] = origin;
+    const deg2rad = Math.PI / 180;
+    const rot = selectedObj.transform?.rotation || { x: 0, y: 0, z: 0 };
+    const axes = getEulerAxes({
+      x: (rot.x || 0) * deg2rad,
+      y: (rot.y || 0) * deg2rad,
+      z: (rot.z || 0) * deg2rad
+    });
+    const toCam = vec3Normalize([camPos.x - ox, camPos.y - oy, camPos.z - oz]);
+    const activeAxis = this.pointerState?.gizmoDrag?.axis || this._hoveredGizmoAxis;
+    const segments = 48;
+
+    ctx.save();
+    ctx.lineCap = "round";
+
+    for (const item of axes) {
+      const n = vec3Normalize(item.dir);
+      const ref = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+      const u = vec3Normalize(vec3Cross(ref, n));
+      const v = vec3Normalize(vec3Cross(n, u));
+      const isActive = activeAxis === item.axis;
+      const drawColor = isActive ? "#fbbf24" : item.color;
+      const hitSegments = [];
+
+      for (let i = 0; i < segments; i++) {
+        const t0 = (i / segments) * Math.PI * 2;
+        const t1 = ((i + 1) / segments) * Math.PI * 2;
+        const c0 = Math.cos(t0), s0 = Math.sin(t0);
+        const c1 = Math.cos(t1), s1 = Math.sin(t1);
+
+        const p0 = [
+          ox + (u[0] * c0 + v[0] * s0) * gizmoLen,
+          oy + (u[1] * c0 + v[1] * s0) * gizmoLen,
+          oz + (u[2] * c0 + v[2] * s0) * gizmoLen
+        ];
+        const p1 = [
+          ox + (u[0] * c1 + v[0] * s1) * gizmoLen,
+          oy + (u[1] * c1 + v[1] * s1) * gizmoLen,
+          oz + (u[2] * c1 + v[2] * s1) * gizmoLen
+        ];
+        const seg = projectClippedSegment3D(p0, p1, viewProj, width, height);
+        if (!seg) continue;
+
+        const mid = [
+          (p0[0] + p1[0]) * 0.5 - ox,
+          (p0[1] + p1[1]) * 0.5 - oy,
+          (p0[2] + p1[2]) * 0.5 - oz
+        ];
+        const front = vec3Dot(mid, toCam) >= -0.05 * gizmoLen;
+
+        ctx.strokeStyle = drawColor;
+        ctx.lineWidth = isActive ? 3.5 : 2.5;
+        ctx.globalAlpha = activeAxis && !isActive ? (front ? 0.25 : 0.08) : (front ? 0.96 : 0.24);
+        ctx.beginPath();
+        ctx.moveTo(seg[0].x, seg[0].y);
+        ctx.lineTo(seg[1].x, seg[1].y);
+        ctx.stroke();
+
+        hitSegments.push({
+          x1: seg[0].x,
+          y1: seg[0].y,
+          x2: seg[1].x,
+          y2: seg[1].y,
+          front
+        });
+      }
+
+      this._gizmoHandles.push({
+        type: "rotate",
+        objectId: selectedObj.id,
+        axis: item.axis,
+        axisNormal: n,
+        u,
+        v,
+        origin,
+        segments: hitSegments
+      });
+    }
+
+    ctx.restore();
+  }
+
+  _renderViewCube(ctx, cx, cy) {
+    const { right, up, forward } = this._get3DCameraBasisFromView();
+    const cubeSize = 36;
+    const half = 0.5;
+
+    const project = (p) => ({
+      x: cx + (p[0] * right.x + p[1] * right.y + p[2] * right.z) * cubeSize,
+      y: cy - (p[0] * up.x + p[1] * up.y + p[2] * up.z) * cubeSize,
+      depth: p[0] * forward.x + p[1] * forward.y + p[2] * forward.z
+    });
+
+    this._viewCubeBounds = { cx, cy, hitRadius: 40 };
+    this._viewCubeFaces = [];
+
+    ctx.save();
+    // Subtle circular ring behind the cube (draggable area)
+    ctx.fillStyle = "rgba(15, 23, 42, 0.58)";
+    ctx.strokeStyle =
+      this.pointerState?.viewCubeDrag
+        ? "rgba(251, 191, 36, 0.85)"
+        : "rgba(148, 163, 184, 0.30)";
+    ctx.lineWidth = this.pointerState?.viewCubeDrag ? 1.8 : 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 38, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Small RGB reference axes anchored at the (-0.5, -0.5, -0.5) cube corner
+    const drawCornerAxes = (frontPass) => {
+      const origin = [-half, -half, -half];
+      const axisLen = 1.25;
+      const defs = [
+        { end: [-half + axisLen, -half, -half], color: "#ef4444" },
+        { end: [-half, -half + axisLen, -half], color: "#22c55e" },
+        { end: [-half, -half, -half + axisLen], color: "#3b82f6" }
+      ];
+      for (const a of defs) {
+        const p0 = project(origin);
+        const p1 = project(a.end);
+        const isFront = (p0.depth + p1.depth) * 0.5 <= 0;
+        if (isFront !== frontPass) continue;
+        ctx.strokeStyle = a.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.stroke();
+      }
+    };
+
+    drawCornerAxes(false);
+
+    const visibleFaces = VIEW_CUBE_FACES.map((face) => {
+      const facing = -(
+        face.normal[0] * forward.x +
+        face.normal[1] * forward.y +
+        face.normal[2] * forward.z
+      );
+      return { face, facing };
+    })
+      .filter((item) => item.facing > 0.001)
+      .sort((a, b) => a.facing - b.facing);
+
+    ctx.font = "700 10px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    for (const { face } of visibleFaces) {
+      const n = face.normal;
+      const u = face.u;
+      const v = face.v;
+      const center = [n[0] * half, n[1] * half, n[2] * half];
+      const corners = [
+        [-1, -1],
+        [ 1, -1],
+        [ 1,  1],
+        [-1,  1]
+      ].map(([su, sv]) =>
+        project([
+          center[0] + u[0] * su * half + v[0] * sv * half,
+          center[1] + u[1] * su * half + v[1] * sv * half,
+          center[2] + u[2] * su * half + v[2] * sv * half
+        ])
+      );
+
+      const isHovered = this._hoveredViewCubeFace === face.id && !this.pointerState?.viewCubeDrag;
+
+      ctx.beginPath();
+      ctx.moveTo(corners[0].x, corners[0].y);
+      ctx.lineTo(corners[1].x, corners[1].y);
+      ctx.lineTo(corners[2].x, corners[2].y);
+      ctx.lineTo(corners[3].x, corners[3].y);
+      ctx.closePath();
+
+      ctx.fillStyle = isHovered ? "#fbbf24" : face.color;
+      ctx.globalAlpha = isHovered ? 0.96 : 0.86;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.72)";
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+
+      // Affine-map label flat onto the projected cube face
+      const cPt = project(center);
+      const ux = (u[0] * right.x + u[1] * right.y + u[2] * right.z) * cubeSize;
+      const uy = -(u[0] * up.x + u[1] * up.y + u[2] * up.z) * cubeSize;
+      const vx = (v[0] * right.x + v[1] * right.y + v[2] * right.z) * cubeSize;
+      const vy = -(v[0] * up.x + v[1] * up.y + v[2] * up.z) * cubeSize;
+
+      ctx.save();
+      ctx.translate(cPt.x, cPt.y);
+      ctx.transform(ux / cubeSize, uy / cubeSize, -vx / cubeSize, -vy / cubeSize, 0, 0);
+      ctx.fillStyle = isHovered ? "#0f172a" : "#ffffff";
+      ctx.fillText(face.label, 0, 0.5);
+      ctx.restore();
+
+      this._viewCubeFaces.push({ face, corners });
+    }
+
+    drawCornerAxes(true);
     ctx.restore();
   }
 
@@ -3044,14 +3338,54 @@ class Viewport {
    * Editor Viewport Input, Gizmo Dragging, 3D Raycast Picking & Camera Controls
    * ========================================================================= */
 
+  _pickViewCube(px, py) {
+    if (!this._viewCubeBounds) return null;
+    const { cx, cy, hitRadius } = this._viewCubeBounds;
+    if (Math.hypot(px - cx, py - cy) > hitRadius) return null;
+
+    // Reverse order so frontmost drawn face wins
+    for (let i = this._viewCubeFaces.length - 1; i >= 0; i--) {
+      const entry = this._viewCubeFaces[i];
+      if (pointInQuad(px, py, entry.corners)) {
+        return { face: entry.face, inRing: true };
+      }
+    }
+    return { face: null, inRing: true };
+  }
+
   _pick3DGizmo(px, py) {
     let best = null;
     let bestDistSq = 10 * 10;
+
     for (const h of this._gizmoHandles) {
-      const dSq = distToSegmentSq(px, py, h.x1, h.y1, h.x2, h.y2);
-      if (dSq <= bestDistSq) {
-        bestDistSq = dSq;
-        best = h;
+      if (h.type === "rotate") {
+        let segBest = Infinity;
+        let segTangent = [1, 0];
+        for (const s of h.segments) {
+          const dSq = distToSegmentSq(px, py, s.x1, s.y1, s.x2, s.y2);
+          // Slightly favor front-facing arc segments
+          const score = s.front ? dSq : dSq + 25;
+          if (score < segBest) {
+            segBest = score;
+            const tLen = Math.hypot(s.x2 - s.x1, s.y2 - s.y1) || 1;
+            segTangent = [(s.x2 - s.x1) / tLen, (s.y2 - s.y1) / tLen];
+          }
+        }
+        if (segBest <= 9 * 9 && segBest < bestDistSq) {
+          bestDistSq = segBest;
+          best = { ...h, fallbackTx: segTangent[0], fallbackTy: segTangent[1] };
+        }
+      } else if (h.axis === "all") {
+        const dSq = (px - h.cx) * (px - h.cx) + (py - h.cy) * (py - h.cy);
+        if (dSq <= h.radius * h.radius) {
+          return h; // Center uniform scale handle gets priority
+        }
+      } else {
+        const dSq = distToSegmentSq(px, py, h.x1, h.y1, h.x2, h.y2);
+        if (dSq <= bestDistSq) {
+          bestDistSq = dSq;
+          best = h;
+        }
       }
     }
     return best;
@@ -3194,7 +3528,7 @@ class Viewport {
     return null;
   }
 
-  _bindEvents() {
+  () {
     window.addEventListener("resize", this._boundResize);
     window.addEventListener("mousemove", this._boundWindowMouseMove);
     window.addEventListener("mouseup", this._boundWindowMouseUp);
@@ -3202,6 +3536,13 @@ class Viewport {
     window.addEventListener("keyup", this._boundEditorKeyUp);
     window.addEventListener("message", this._boundPopupMessage);
     window.addEventListener("beforeunload", this._boundBeforeUnload);
+
+    document.addEventListener("pointerlockchange", this._boundPointerLockChange);
+    document.addEventListener("pointerlockerror", this._boundPointerLockError);
+
+    this.dom.btnModeMove?.addEventListener("click", () => this._setTransformMode("translate"));
+    this.dom.btnModeRotate?.addEventListener("click", () => this._setTransformMode("rotate"));
+    this.dom.btnModeScale?.addEventListener("click", () => this._setTransformMode("scale"));
 
     this.dom.btnGrid.addEventListener("click", () => {
       this.showGrid = !this.showGrid;
@@ -3222,12 +3563,8 @@ class Viewport {
       const py = e.clientY - rect.top;
       const is2D = this.project?.engineType === "2d";
 
-      const gizmo = !is2D && e.button === 0 && !e.shiftKey && !e.altKey ? this._pick3DGizmo(px, py) : null;
-      if (gizmo) {
-        const scene = this.project?.getActiveScene();
-        const obj = scene?.objects.find((item) => item.id === gizmo.objectId);
-        const ray = this._get3DRay(px, py);
-      
+      const vcHit = !is2D && e.button === 0 ? this._pickViewCube(px, py) : null;
+      if (vcHit) {
         this.pointerState = {
           button: e.button,
           shiftKey: e.shiftKey,
@@ -3236,20 +3573,78 @@ class Viewport {
           startY: e.clientY,
           lastX: e.clientX,
           lastY: e.clientY,
+          totalMove: 0,
           moved: false,
-          hitId: gizmo.objectId,
-          gizmoDrag: obj?.transform?.position
-            ? {
-                ...gizmo,
-                startAxisOffset: ray
-                  ? getRayAxisParameter(ray, gizmo.origin, gizmo.axisDirection)
-                  : null,
-                startPosition: { ...obj.transform.position }
-              }
-            : null
+          viewCubeDrag: true,
+          viewCubeFace: vcHit.face
         };
-      
-        if (this.pointerState.gizmoDrag) return;
+        this.engineCanvas.style.cursor = "grabbing";
+        if (typeof this.engineCanvas.requestPointerLock === "function") {
+          try {
+            const p = this.engineCanvas.requestPointerLock();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          } catch {
+            // Gracefully falls back to regular mouse delta drag
+          }
+        }
+        return;
+      }
+
+      const gizmo = !is2D && e.button === 0 && !e.shiftKey && !e.altKey ? this._pick3DGizmo(px, py) : null;
+      if (gizmo) {
+        const scene = this.project?.getActiveScene();
+        const obj = scene?.objects.find((item) => item.id === gizmo.objectId);
+        const ray = this._get3DRay(px, py);
+
+        let gizmoDrag = null;
+        if (gizmo.type === "rotate" && obj?.transform?.rotation && typeof obj.transform.rotation === "object") {
+          const hit = ray ? intersectRayPlane(ray.origin, ray.direction, gizmo.origin, gizmo.axisNormal) : null;
+          const startAngle = hit
+            ? Math.atan2(
+                vec3Dot([hit[0] - gizmo.origin[0], hit[1] - gizmo.origin[1], hit[2] - gizmo.origin[2]], gizmo.v),
+                vec3Dot([hit[0] - gizmo.origin[0], hit[1] - gizmo.origin[1], hit[2] - gizmo.origin[2]], gizmo.u)
+              )
+            : null;
+          gizmoDrag = {
+            ...gizmo,
+            startRotation: { ...obj.transform.rotation },
+            lastAngle: startAngle,
+            accumAngleRad: 0
+          };
+        } else if (gizmo.type === "scale" && obj?.transform?.scale) {
+          gizmoDrag = {
+            ...gizmo,
+            startAxisOffset:
+              gizmo.axis !== "all" && ray
+                ? getRayAxisParameter(ray, gizmo.origin, gizmo.axisDirection)
+                : null,
+            startScale: { ...obj.transform.scale }
+          };
+        } else if (obj?.transform?.position) {
+          gizmoDrag = {
+            ...gizmo,
+            startAxisOffset: ray
+              ? getRayAxisParameter(ray, gizmo.origin, gizmo.axisDirection)
+              : null,
+            startPosition: { ...obj.transform.position }
+          };
+        }
+
+        if (gizmoDrag) {
+          this.pointerState = {
+            button: e.button,
+            shiftKey: e.shiftKey,
+            altKey: e.altKey,
+            startX: e.clientX,
+            startY: e.clientY,
+            lastX: e.clientX,
+            lastY: e.clientY,
+            moved: false,
+            hitId: gizmo.objectId,
+            gizmoDrag
+          };
+          return;
+        }
       }
 
       const hitId = this._pickSceneObject(px, py);
