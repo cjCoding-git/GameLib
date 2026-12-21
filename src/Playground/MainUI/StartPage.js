@@ -1203,6 +1203,7 @@ class StartPage {
   }
 
   destroy() {
+    this.#sortSelect?._customSelect?.destroy();
     if (this.#container && this.#container.parentNode) {
       this.#container.remove();
     }
