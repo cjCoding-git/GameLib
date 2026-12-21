@@ -9,7 +9,8 @@ const ICONS = {
   play: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
   pause: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`,
   stop: `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>`,
-  save: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>`
+  save: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>`,
+  export: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>`,
 };
 
 class Header {
@@ -81,6 +82,11 @@ class Header {
               ${ICONS.stop}
             </button>
           </div>
+
+          <button type="button" class="glb-ide-btn" data-ref="btnExport" title="Export Project (.glproj)">
+            ${ICONS.export}
+            <span data-ref="exportLabel">Export</span>
+          </button>
 
           <button type="button" class="glb-ide-btn glb-ide-btn-primary" data-ref="btnSave" title="Save Project">
             ${ICONS.save}
@@ -170,13 +176,14 @@ class Header {
     this.dom.btnPlay.addEventListener("click", () => this.callbacks.onTransport?.("running"));
     this.dom.btnPause.addEventListener("click", () => this.callbacks.onTransport?.("paused"));
     this.dom.btnStop.addEventListener("click", () => this.callbacks.onTransport?.("stopped"));
+    this.dom.btnExport.addEventListener("click", () => this.callbacks.onExportBundle?.());
     this.dom.btnSave.addEventListener("click", () => this.callbacks.onSave?.());
   }
 
   update(state) {
     this.lastState = state;
     if (!this.container || !state?.project) return;
-    const { project, activeWorkspace, splitView, transportMode, dirty, isSaving } = state;
+    const { project, activeWorkspace, splitView, transportMode, dirty, isSaving, isExporting } = state;
     const is2D = project.engineType === "2d";
 
     this.dom.engineBadge.textContent = project.engineType.toUpperCase();
@@ -218,6 +225,9 @@ class Header {
     this.dom.btnPlay.disabled = transportMode === "running";
     this.dom.btnPause.disabled = transportMode !== "running";
     this.dom.btnStop.disabled = transportMode === "stopped";
+
+    this.dom.btnExport.disabled = Boolean(isExporting);
+    this.dom.exportLabel.textContent = isExporting ? "Exporting..." : "Export";
 
     this.dom.btnSave.disabled = Boolean(isSaving);
     this.dom.saveLabel.textContent = isSaving ? "Saving..." : "Save";
