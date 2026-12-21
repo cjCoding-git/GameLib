@@ -1,5 +1,6 @@
 import { Styles } from "./Styles.js";
 import { Project } from "../Project.js";
+import { BUNDLE_EXTENSION, importProjectBundle } from "../ProjectBundle.js";
 
 const START_PAGE_CSS = `
   .pg-start {
@@ -437,6 +438,53 @@ const START_PAGE_CSS = `
       grid-template-columns: 1fr;
     }
   }
+  
+  .pg-start-import-btn {
+    position: relative;
+    height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: var(--pg-radius-md);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .pg-start-import-btn:focus-within {
+    outline: 2px solid var(--pg-accent);
+    outline-offset: 2px;
+  }
+
+  .pg-start-import-btn.is-disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
+  .pg-start-import-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .pg-start-banner-warn {
+    padding: 10px 14px;
+    border-radius: var(--pg-radius-md);
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+    font-size: 12px;
+    font-weight: 500;
+  }
 `;
 
 function createSvgIcon(paths, size = 15) {
@@ -507,10 +555,17 @@ class StartPage {
 
   #onNewProject = null;
   #onOpenProject = null;
+  #warningBanner = null;
+  #importLabel = null;
+  #importInput = null;
+  #importText = null;
+  #isImporting = false;
+  #onImportProject = null;
 
   constructor(options = {}) {
     this.#onNewProject = typeof options.onNewProject === "function" ? options.onNewProject : null;
     this.#onOpenProject = typeof options.onOpenProject === "function" ? options.onOpenProject : null;
+    this.#onImportProject = typeof options.onImportProject === "function" ? options.onImportProject : null;
   }
 
   async mount(root, options = {}) {
@@ -519,6 +574,9 @@ class StartPage {
     }
     if (typeof options.onOpenProject === "function") {
       this.#onOpenProject = options.onOpenProject;
+    }
+    if (typeof options.onImportProject === "function") {
+      this.#onImportProject = options.onImportProject;
     }
 
     Styles.register("start-page", START_PAGE_CSS);
@@ -530,6 +588,57 @@ class StartPage {
 
     await this.refresh();
     return this;
+  }
+
+  #setWarning(message) {
+    if (!this.#warningBanner) return;
+    if (!message) {
+      this.#warningBanner.hidden = true;
+      this.#warningBanner.textContent = "";
+    } else {
+      this.#warningBanner.hidden = false;
+      this.#warningBanner.textContent = message;
+    }
+  }
+
+  async #handleImportFile(file) {
+    if (this.#isImporting || !file) return;
+    this.#isImporting = true;
+    this.#setError("");
+    this.#setWarning("");
+
+    if (this.#importInput) this.#importInput.disabled = true;
+    if (this.#importLabel) this.#importLabel.classList.add("is-disabled");
+    if (this.#importText) this.#importText.textContent = "Importing...";
+
+    try {
+      const bundle = await importProjectBundle(file);
+      const importedProject = Project.fromBundle(bundle, { preserveId: false });
+      await importedProject.save();
+
+      if (bundle.warnings.length > 0) {
+        console.warn("[Playground] Import warnings:", bundle.warnings);
+      }
+
+      if (this.#onImportProject) {
+        await this.#onImportProject(importedProject, bundle);
+      } else {
+        await this.refresh();
+        if (bundle.warnings.length > 0) {
+          this.#setWarning(
+            `Imported "${bundle.manifest.projectName}" with ${bundle.warnings.length} warning(s): ${bundle.warnings.join(" ")}`
+          );
+        }
+      }
+    } catch (err) {
+      console.error("[Playground] Failed to import project bundle:", err);
+      this.#setError(err instanceof Error ? err.message : "Failed to import project bundle.");
+    } finally {
+      this.#isImporting = false;
+      if (this.#importInput) this.#importInput.disabled = false;
+      if (this.#importLabel) this.#importLabel.classList.remove("is-disabled");
+      if (this.#importText) this.#importText.textContent = "Import";
+    }
   }
 
   #buildShell() {
@@ -563,6 +672,38 @@ class StartPage {
     const headerActions = document.createElement("div");
     headerActions.className = "pg-start-header-actions";
 
+    const importLabel = document.createElement("label");
+    importLabel.className = "pg-btn pg-start-import-btn";
+    importLabel.title = `Import bundled project (${BUNDLE_EXTENSION})`;
+
+    const importInput = document.createElement("input");
+    importInput.type = "file";
+    importInput.className = "pg-start-import-input";
+    importInput.accept = `${BUNDLE_EXTENSION},application/zip,application/octet-stream`;
+    importInput.setAttribute("aria-label", `Import ${BUNDLE_EXTENSION} project`);
+
+    const importText = document.createTextNode("Import");
+    importLabel.append(
+      createSvgIcon(
+        [
+          "M21 15V19C21 20.1046 20.1046 21 19 21H5C3.89543 21 3 20.1046 3 19V15",
+          "M7 10L12 15L17 10",
+          "M12 15V3"
+        ],
+        15
+      ),
+      importText,
+      importInput
+    );
+
+    importInput.addEventListener("change", () => {
+      const file = importInput.files?.[0];
+      importInput.value = ""; // Allows re-importing the same file
+      if (file) {
+        void this.#handleImportFile(file);
+      }
+    });
+
     const newBtn = document.createElement("button");
     newBtn.type = "button";
     newBtn.className = "pg-btn pg-btn-primary pg-start-new-btn";
@@ -575,8 +716,8 @@ class StartPage {
         this.#onNewProject();
       }
     });
-
-    headerActions.appendChild(newBtn);
+    
+    headerActions.append(importLabel, newBtn);
     header.append(titleGroup, headerActions);
 
     // At-a-glance stats strip
@@ -670,16 +811,21 @@ class StartPage {
     errorBanner.className = "pg-start-banner-error";
     errorBanner.hidden = true;
 
-    // Project grid / empty state mount point
-    const contentContainer = document.createElement("div");
+    const warningBanner = document.createElement("div");
+    warningBanner.className = "pg-start-banner-warn";
+    warningBanner.hidden = true;
 
-    shell.append(header, statsContainer, toolbar, errorBanner, contentContainer);
+    shell.append(header, statsContainer, toolbar, errorBanner, warningBanner, contentContainer);
     wrapper.appendChild(shell);
 
     this.#container = wrapper;
     this.#statsContainer = statsContainer;
     this.#contentContainer = contentContainer;
     this.#errorBanner = errorBanner;
+    this.#warningBanner = warningBanner;
+    this.#importLabel = importLabel;
+    this.#importInput = importInput;
+    this.#importText = importText;
     this.#searchInput = searchInput;
     this.#sortSelect = sortSelect;
   }
@@ -1058,6 +1204,10 @@ class StartPage {
     this.#statsContainer = null;
     this.#contentContainer = null;
     this.#errorBanner = null;
+    this.#warningBanner = null;
+    this.#importLabel = null;
+    this.#importInput = null;
+    this.#importText = null;
     this.#searchInput = null;
     this.#sortSelect = null;
     this.#filterButtons.clear();
