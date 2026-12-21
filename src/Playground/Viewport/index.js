@@ -3528,7 +3528,7 @@ class Viewport {
     return null;
   }
 
-  () {
+  _bindEvents() {
     window.addEventListener("resize", this._boundResize);
     window.addEventListener("mousemove", this._boundWindowMouseMove);
     window.addEventListener("mouseup", this._boundWindowMouseUp);
