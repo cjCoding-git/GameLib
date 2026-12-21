@@ -3322,7 +3322,6 @@
     setScene(scene) {
       this._scene = scene;
       _GameLib.cursor("default");
-      if (this._scene === "loading") this.analytics._reportGlobalEvent("loadStarted");
     }
     getScene() {
       return this._scene;
@@ -3430,6 +3429,10 @@
     stopLoading() {
       this._scene = "init";
       this.analytics._reportGlobalEvent("loadFinished");
+    }
+    startLoading() {
+      this._scene = "loading";
+      this.analytics._reportGlobalEvent("loadStarted");
     }
     update() {
       if (!this._active) {
@@ -7149,9 +7152,12 @@ ${nodesText}`;
       this._scene = "init";
       this.analytics._reportGlobalEvent("loadFinished");
     }
+    startLoading() {
+      this._scene = "loading";
+      this.analytics._reportGlobalEvent("loadStarted");
+    }
     setScene(scene) {
       this._scene = scene;
-      if (this._scene === "loading") this.analytics._reportGlobalEvent("loadStarted");
     }
     getScene() {
       return this._scene;
