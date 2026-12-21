@@ -105,7 +105,6 @@ class GameLib extends GameLibCore.GameLibBase {
   setScene(scene) {
     this._scene = scene;
     GameLib.cursor("default");
-    if(this._scene === "loading") this.analytics._reportGlobalEvent("loadStarted");
   }
   getScene() {
     return this._scene;
@@ -213,6 +212,10 @@ class GameLib extends GameLibCore.GameLibBase {
   stopLoading() {
     this._scene = "init";
     this.analytics._reportGlobalEvent("loadFinished");
+  }
+  startLoading() {
+    this._scene = "loading";
+    this.analytics._reportGlobalEvent("loadStarted");
   }
   update() {
     if (!this._active) {
