@@ -7,7 +7,7 @@ import { CustomSlider } from "./CustomSlider.js";
 import { ScriptEditor } from "../ScriptEditor/index.js";
 import { ImageEditor } from "../ImageEditor/index.js";
 import { ModelEditor } from "../ModelEditor/index.js";
-import { LoadingScreenEditor } from "./LoadingScreenEditor.js";
+import { LoadingScreenEditor } from "../LoadingScreenEditor.js";
 import { downloadProjectBundle, importProjectBundle } from "../ProjectBundle.js";
 
 class EditorPage {
