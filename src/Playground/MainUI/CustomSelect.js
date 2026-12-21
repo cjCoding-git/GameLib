@@ -1,12 +1,166 @@
 const CHEVRON_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 const CHECK_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
 
+const CUSTOM_SELECT_CSS = `
+  .glb-cselect {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    vertical-align: middle;
+  }
+
+  .glb-cselect.is-full {
+    display: flex;
+    width: 100%;
+  }
+
+  select.glb-cselect-native {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .glb-cselect-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--pg-border-strong, #cbd5e1);
+    border-radius: var(--pg-radius-sm, 6px);
+    background: var(--pg-bg-surface, #ffffff);
+    color: var(--pg-text-primary, #0f172a);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .glb-cselect-trigger:hover:not(:disabled) {
+    border-color: var(--pg-accent, #2563eb);
+  }
+
+  .glb-cselect-trigger:focus-visible,
+  .glb-cselect.is-open .glb-cselect-trigger {
+    outline: none;
+    border-color: var(--pg-accent, #2563eb);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+  }
+
+  .glb-cselect.is-disabled .glb-cselect-trigger {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .glb-cselect-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: left;
+  }
+
+  .glb-cselect-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--pg-text-muted, #64748b);
+    transition: transform 0.14s ease;
+  }
+
+  .glb-cselect.is-open .glb-cselect-chevron {
+    transform: rotate(180deg);
+  }
+
+  .glb-cselect-menu {
+    position: fixed;
+    z-index: 10000;
+    overflow-y: auto;
+    padding: 4px;
+    background: var(--pg-bg-surface, #ffffff);
+    border: 1px solid var(--pg-border-strong, #cbd5e1);
+    border-radius: var(--pg-radius-md, 8px);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+    font-family: inherit;
+    font-size: 12px;
+  }
+
+  .glb-cselect-menu[hidden] {
+    display: none !important;
+  }
+
+  .glb-cselect-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 9px;
+    border-radius: 5px;
+    color: var(--pg-text-primary, #0f172a);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .glb-cselect-option.is-focused {
+    background: var(--pg-bg-subtle, #f1f5f9);
+  }
+
+  .glb-cselect-option.is-selected {
+    color: var(--pg-accent, #2563eb);
+    font-weight: 600;
+  }
+
+  .glb-cselect-option.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .glb-cselect-opt-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .glb-cselect-opt-check {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    width: 14px;
+  }
+`;
+
 class CustomSelect {
   static activeInstance = null;
   static globalListenersBound = false;
 
+  static ensureStyles() {
+    if (typeof document === "undefined") return;
+    if (document.getElementById("glb-cselect-styles")) return;
+    const style = document.createElement("style");
+    style.id = "glb-cselect-styles";
+    style.textContent = CUSTOM_SELECT_CSS;
+    document.head.appendChild(style);
+  }
+
   static enhance(selectEl, options = {}) {
     if (!selectEl) return null;
+    CustomSelect.ensureStyles();
     if (selectEl._customSelect) {
       selectEl._customSelect.sync();
       return selectEl._customSelect;
@@ -16,6 +170,7 @@ class CustomSelect {
 
   static enhanceAll(root = document) {
     if (!root) return [];
+    CustomSelect.ensureStyles();
     const results = [];
     root.querySelectorAll("select").forEach((sel) => {
       results.push(CustomSelect.enhance(sel));
@@ -46,7 +201,7 @@ class CustomSelect {
       (e) => {
         const inst = CustomSelect.activeInstance;
         if (!inst) return;
-        if (inst.menu.contains(e.target)) return;
+        if (e.target instanceof Node && inst.menu.contains(e.target)) return;
         inst.close();
       },
       true
@@ -54,12 +209,15 @@ class CustomSelect {
   }
 
   constructor(selectEl, options = {}) {
+    CustomSelect.ensureStyles();
     CustomSelect._bindGlobalListeners();
     this.select = selectEl;
     this.select._customSelect = this;
     this.options = options;
     this.isOpen = false;
     this.focusedIndex = -1;
+    this._wasConnected = Boolean(selectEl.isConnected);
+    this._destroyed = false;
 
     this.wrapper = document.createElement("div");
     this.wrapper.className = "glb-cselect";
@@ -85,20 +243,21 @@ class CustomSelect {
 
     this.trigger.append(this.labelSpan, this.iconSpan);
 
-    // Floating menu mounted to body so sidebar scroll containers never clip it
     this.menu = document.createElement("div");
     this.menu.className = "glb-cselect-menu";
     this.menu.setAttribute("role", "listbox");
     this.menu.hidden = true;
 
-    // Keep native select in DOM for form compatibility & event dispatch
     selectEl.classList.add("glb-cselect-native");
     selectEl.tabIndex = -1;
     selectEl.setAttribute("aria-hidden", "true");
-    selectEl.parentNode.insertBefore(this.wrapper, selectEl);
+    if (selectEl.parentNode) {
+      selectEl.parentNode.insertBefore(this.wrapper, selectEl);
+    }
     this.wrapper.append(selectEl, this.trigger);
     document.body.appendChild(this.menu);
 
+    this._onSelectChange = () => this.sync();
     this._observer = new MutationObserver(() => this.sync());
     this._observer.observe(selectEl, {
       childList: true,
@@ -127,8 +286,7 @@ class CustomSelect {
         if (!this.isOpen) {
           this.open();
         } else {
-          const dir = e.key === "ArrowDown" ? 1 : -1;
-          this._moveFocus(dir);
+          this._moveFocus(e.key === "ArrowDown" ? 1 : -1);
         }
       } else if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -143,11 +301,15 @@ class CustomSelect {
       }
     });
 
-    this.select.addEventListener("change", () => this.sync());
+    this.select.addEventListener("change", this._onSelectChange);
   }
 
   sync() {
-    if (!this.select.isConnected) {
+    if (this._destroyed) return;
+
+    if (this.select.isConnected) {
+      this._wasConnected = true;
+    } else if (this._wasConnected) {
       this.destroy();
       return;
     }
@@ -177,11 +339,7 @@ class CustomSelect {
       check.innerHTML = isSelected ? CHECK_SVG : "";
 
       item.append(text, check);
-
-      item.addEventListener("mouseenter", () => {
-        this._setFocusedIndex(idx);
-      });
-
+      item.addEventListener("mouseenter", () => this._setFocusedIndex(idx));
       item.addEventListener("mousedown", (e) => {
         e.preventDefault();
         if (opt.disabled) return;
@@ -193,9 +351,11 @@ class CustomSelect {
   }
 
   open() {
-    if (this.isOpen || this.select.disabled) return;
+    if (this._destroyed || this.isOpen || this.select.disabled) return;
     CustomSelect.closeActive();
+    if (!this.menu.isConnected) document.body.appendChild(this.menu);
     this.sync();
+    if (this._destroyed) return;
 
     this.isOpen = true;
     CustomSelect.activeInstance = this;
@@ -204,12 +364,13 @@ class CustomSelect {
     this.menu.hidden = false;
 
     const rect = this.trigger.getBoundingClientRect();
+    const minW = Math.max(rect.width, 130);
     const spaceBelow = window.innerHeight - rect.bottom;
     const spaceAbove = rect.top;
     const maxMenuH = 240;
 
-    this.menu.style.minWidth = `${Math.max(rect.width, 130)}px`;
-    this.menu.style.left = `${Math.min(rect.left, window.innerWidth - Math.max(rect.width, 130) - 8)}px`;
+    this.menu.style.minWidth = `${minW}px`;
+    this.menu.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - minW - 8))}px`;
 
     if (spaceBelow < 160 && spaceAbove > spaceBelow) {
       this.menu.style.top = "auto";
@@ -264,12 +425,22 @@ class CustomSelect {
   }
 
   destroy() {
+    if (this._destroyed) return;
+    this._destroyed = true;
     this.close();
     this._observer?.disconnect();
+    this.select?.removeEventListener("change", this._onSelectChange);
     this.menu?.remove();
     if (this.select) {
+      this.select.classList.remove("glb-cselect-native");
+      this.select.tabIndex = 0;
+      this.select.removeAttribute("aria-hidden");
+      if (this.wrapper?.parentNode) {
+        this.wrapper.parentNode.insertBefore(this.select, this.wrapper);
+      }
       delete this.select._customSelect;
     }
+    this.wrapper?.remove();
   }
 }
 
