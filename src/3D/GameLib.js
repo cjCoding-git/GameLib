@@ -42,6 +42,9 @@ class GameLib extends GameLibCore.GameLibBase {
       GameLib3D.GameLib._instance = this;
     }
   }
+  static destroy() {
+    GameLib3D.GameLib._instance = undefined;
+  }
   updateFPS() {
     var currentTime = GameLibCore.Utils.getPreciseTimestamp();
     var deltaTime = currentTime - this._lastTimestamp;
