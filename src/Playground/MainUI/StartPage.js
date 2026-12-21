@@ -788,24 +788,24 @@ class StartPage {
     const sortSelect = document.createElement("select");
     sortSelect.className = "pg-start-sort";
     sortSelect.setAttribute("aria-label", "Sort projects");
-    CustomSelect.enhance(sortSelect);
-
+    
     const sortRecentOpt = document.createElement("option");
     sortRecentOpt.value = "updatedAt";
     sortRecentOpt.textContent = "Sort: Last Updated";
-
+    
     const sortNameOpt = document.createElement("option");
     sortNameOpt.value = "name";
     sortNameOpt.textContent = "Sort: Name (A-Z)";
-
+    
     sortSelect.append(sortRecentOpt, sortNameOpt);
     sortSelect.value = this.#sortBy;
     sortSelect.addEventListener("change", () => {
       this.#sortBy = sortSelect.value;
       this.#renderContent();
     });
-
+    
     controls.append(filterGroup, sortSelect);
+    CustomSelect.enhance(sortSelect);
     toolbar.append(searchWrap, controls);
 
     // Error banner
