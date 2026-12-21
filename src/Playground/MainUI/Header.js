@@ -1,4 +1,5 @@
 import { CustomSelect } from "./CustomSelect.js";
+import { attachHeaderTabOverflow } from "./HeaderTabOverflow.js";
 
 const ICONS = {
   back: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>`,
@@ -20,6 +21,7 @@ class Header {
     this.dom = {};
     this.lastState = null;
     this.isRenamingScene = false;
+    this._tabOverflow = null;
   }
 
   mount(container) {
@@ -104,6 +106,13 @@ class Header {
 
     CustomSelect.enhance(this.dom.sceneSelect);
     this._bindEvents();
+
+    this._tabOverflow?.destroy();
+    this._tabOverflow = attachHeaderTabOverflow({
+      headerEl: container.querySelector(".glb-ide-header"),
+      tabsEl: container.querySelector(".glb-ide-tabs"),
+      primaryKeys: ["scene", "logic", "text"]
+    });
     return this;
   }
 
@@ -232,13 +241,13 @@ class Header {
 
     this.dom.btnSave.disabled = Boolean(isSaving);
     this.dom.saveLabel.textContent = isSaving ? "Saving..." : "Save";
+
+    this._tabOverflow?.update();
   }
 
   destroy() {
-    this.#sortSelect?._customSelect?.destroy();
-    if (this.#container && this.#container.parentNode) {
-      this.#container.remove();
-    }
+    this._tabOverflow?.destroy();
+    this._tabOverflow = null;
     this.dom.sceneSelect?._customSelect?.destroy();
     if (this.container) {
       this.container.innerHTML = "";
