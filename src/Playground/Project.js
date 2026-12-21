@@ -258,6 +258,48 @@ class Project {
     return new Project(rawData, blobs);
   }
 
+  static fromBundle(bundle, { preserveId = false } = {}) {
+    const { projectData, assetBlobsById } = bundle || {};
+    if (!projectData || typeof projectData !== "object") {
+      throw new Error("Invalid .glproj bundle: missing projectData.");
+    }
+
+    const safeData = cloneData(projectData);
+    if (!preserveId) {
+      safeData.id = generateId("proj");
+    }
+
+    const incomingAssets = Array.isArray(safeData.assets) ? safeData.assets : [];
+    const cleanedAssets = incomingAssets
+      .filter((asset) => asset && typeof asset === "object")
+      .map(({ bundlePath, ...rest }) => rest);
+    safeData.assets = cleanedAssets;
+
+    const project = new Project(safeData);
+    for (const asset of cleanedAssets) {
+      if (!asset.id) continue;
+      const blob = assetBlobsById?.get(asset.id);
+      if (!(blob instanceof Blob)) continue;
+
+      // Routes through addAsset() so every imported blob enters #dirtyAssetIds
+      project.addAsset({
+        id: asset.id,
+        name: asset.name,
+        blob,
+        category: asset.category || "other",
+        mimeType: asset.mimeType || blob.type || "application/octet-stream",
+        meta: asset.meta || {}
+      });
+
+      if (asset.createdAt) {
+        const record = project.assets.find((item) => item.id === asset.id);
+        if (record) record.createdAt = asset.createdAt;
+      }
+    }
+
+    return project;
+  }
+
   static async open(projectId) {
     const loaded = await Storage.loadProject(projectId);
     if (!loaded) {
