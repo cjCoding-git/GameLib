@@ -811,9 +811,13 @@ class StartPage {
     errorBanner.className = "pg-start-banner-error";
     errorBanner.hidden = true;
 
+    // Warning banner
     const warningBanner = document.createElement("div");
     warningBanner.className = "pg-start-banner-warn";
     warningBanner.hidden = true;
+
+    // Project grid / empty state mount point
+    const contentContainer = document.createElement("div");
 
     shell.append(header, statsContainer, toolbar, errorBanner, warningBanner, contentContainer);
     wrapper.appendChild(shell);
@@ -823,11 +827,11 @@ class StartPage {
     this.#contentContainer = contentContainer;
     this.#errorBanner = errorBanner;
     this.#warningBanner = warningBanner;
+    this.#searchInput = searchInput;
+    this.#sortSelect = sortSelect;
     this.#importLabel = importLabel;
     this.#importInput = importInput;
     this.#importText = importText;
-    this.#searchInput = searchInput;
-    this.#sortSelect = sortSelect;
   }
 
   async refresh() {
