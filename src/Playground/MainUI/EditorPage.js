@@ -7,7 +7,6 @@ import { CustomSlider } from "./CustomSlider.js";
 import { ScriptEditor } from "../ScriptEditor/index.js";
 import { ImageEditor } from "../ImageEditor/index.js";
 import { ModelEditor } from "../ModelEditor/index.js";
-import { Project } from "../Project.js";
 import { downloadProjectBundle, importProjectBundle } from "../ProjectBundle.js";
 
 class EditorPage {
@@ -29,6 +28,7 @@ class EditorPage {
     this.splitView = false;
     this.transportMode = "stopped"; // "stopped" | "running" | "paused"
     this.dirty = false;
+    this.isExporting = false;
     this.isSaving = false;
     this._prePlayWorkspace = null;
 
@@ -95,8 +95,7 @@ class EditorPage {
       },
       onTransport: (mode) => this.setTransportMode(mode),
       onSave: () => this.saveProject(),
-      onExportBundle: () => this.exportProjectBundle(),
-      onImportBundle: (file) => this.importProjectBundleFile(file)
+      onExportBundle: () => this.exportProjectBundle()
     });
 
     this.leftSidebar = new LeftSidebar({
@@ -679,7 +678,11 @@ class EditorPage {
   }
 
   async exportProjectBundle() {
-    if (!this.project) return;
+    if (!this.project || this.isExporting) return;
+    this.isExporting = true;
+    if (this.header.container && this.header.lastState) {
+      this.header.update({ ...this.header.lastState, isExporting: true });
+    }
     try {
       const result = await downloadProjectBundle(this.project);
       result.warnings.forEach((w) => this.consoleDrawer.log(w, "warn"));
@@ -691,31 +694,11 @@ class EditorPage {
         `Export failed: ${err?.message || String(err)}`,
         "error"
       );
-    }
-  }
-  
-  async importProjectBundleFile(file) {
-    if (!file) return;
-    const host = this.container;
-    if (!host) return;
-    try {
-      if (this.transportMode !== "stopped") {
-        await this.setTransportMode("stopped");
+    } finally {
+      this.isExporting = false;
+      if (this.header.container && this.header.lastState) {
+        this.header.update({ ...this.header.lastState, isExporting: false });
       }
-      const bundle = await importProjectBundle(file);
-      const importedProject = Project.fromBundle(bundle, { preserveId: false });
-      await importedProject.save();
-  
-      await this.mount(host, { project: importedProject });
-      bundle.warnings.forEach((w) => this.consoleDrawer.log(w, "warn"));
-      this.consoleDrawer.log(
-        `Imported "${bundle.manifest.projectName}" (${bundle.manifest.assetCount} assets).`
-      );
-    } catch (err) {
-      this.consoleDrawer.log(
-        `Import failed: ${err?.message || String(err)}`,
-        "error"
-      );
     }
   }
 
@@ -742,6 +725,7 @@ class EditorPage {
       splitView: this.splitView,
       transportMode: this.transportMode,
       dirty: this.dirty,
+      isExporting: this.isExporting,
       isSaving: this.isSaving,
       selectedObjectId: this.selectedObjectId,
       activeResource: this.activeResource,
