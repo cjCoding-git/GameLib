@@ -7,6 +7,8 @@ import { CustomSlider } from "./CustomSlider.js";
 import { ScriptEditor } from "../ScriptEditor/index.js";
 import { ImageEditor } from "../ImageEditor/index.js";
 import { ModelEditor } from "../ModelEditor/index.js";
+import { Project } from "../Project.js";
+import { downloadProjectBundle, importProjectBundle } from "../ProjectBundle.js";
 
 class EditorPage {
   static ensureStyles() {
@@ -673,6 +675,47 @@ class EditorPage {
     } finally {
       this.isSaving = false;
       this.render();
+    }
+  }
+
+  async exportProjectBundle() {
+    if (!this.project) return;
+    try {
+      const result = await downloadProjectBundle(this.project);
+      result.warnings.forEach((w) => this.consoleDrawer.log(w, "warn"));
+      this.consoleDrawer.log(
+        `Exported "${result.filename}" (${result.manifest.assetCount} assets).`
+      );
+    } catch (err) {
+      this.consoleDrawer.log(
+        `Export failed: ${err?.message || String(err)}`,
+        "error"
+      );
+    }
+  }
+  
+  async importProjectBundleFile(file) {
+    if (!file) return;
+    const host = this.container;
+    if (!host) return;
+    try {
+      if (this.transportMode !== "stopped") {
+        await this.setTransportMode("stopped");
+      }
+      const bundle = await importProjectBundle(file);
+      const importedProject = Project.fromBundle(bundle, { preserveId: false });
+      await importedProject.save();
+  
+      await this.mount(host, { project: importedProject });
+      bundle.warnings.forEach((w) => this.consoleDrawer.log(w, "warn"));
+      this.consoleDrawer.log(
+        `Imported "${bundle.manifest.projectName}" (${bundle.manifest.assetCount} assets).`
+      );
+    } catch (err) {
+      this.consoleDrawer.log(
+        `Import failed: ${err?.message || String(err)}`,
+        "error"
+      );
     }
   }
 
