@@ -148,7 +148,6 @@ class EditorPage {
 
   async mount(container, options = {}) {
     if (!container) return this;
-    if (options.project) this.project = options.project;
     if (options.onExitToStart) this.onExitToStart = options.onExitToStart;
 
     if (options.project && options.project !== this.project) {
@@ -163,7 +162,9 @@ class EditorPage {
      this.activeResource = null;
      this.selectedNode = null;
      this.activeBlockDef = null;
-   }
+   } else if(options.project) {
+      this.project = options.project;
+    }
 
     EditorPage.ensureStyles();
     this.destroy();
@@ -400,8 +401,8 @@ class EditorPage {
       if (this.activeResource?.kind === "terrain") return;
       const entry = this.project.terrains[0] || this.project.addTerrain({ name: "Terrain_1" });
       this.activeResource = { kind: "terrain", id: entry.id };
-    } else if (workspace === "loading") {
-      return { id: "loading_screen", name: "Loading Screen" };
+    } else if (kind === "loading") {
+      this.activeResource = { kind: "loading", id: "loading_screen", name: "Loading Screen" };
     }
   }
 
@@ -578,8 +579,8 @@ class EditorPage {
       if (ls.logoAssetId === id) ls.logoAssetId = null;
       if (ls.backgroundImageAssetId === id) ls.backgroundImageAssetId = null;
     }
-    if (this.activeWorkspace === "loading") {
-      this.activeEditor?.refresh?.();
+    if (this.mountedEditorKind === "loading") {
+      this.activeEditorInstance?.refresh?.();
     }
   
     // Fallback active resource if the deleted item was currently open
