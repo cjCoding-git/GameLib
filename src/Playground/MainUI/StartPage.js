@@ -1,6 +1,7 @@
 import { Styles } from "./Styles.js";
 import { Project } from "../Project.js";
 import { BUNDLE_EXTENSION, importProjectBundle } from "../ProjectBundle.js";
+import { CustomSelect } from "./CustomSelect.js"
 
 const START_PAGE_CSS = `
   .pg-start {
@@ -585,6 +586,7 @@ class StartPage {
     this.#root = root;
     this.#buildShell();
     root.appendChild(this.#container);
+    CustomSelect.enhanceAll(this.#root);
 
     await this.refresh();
     return this;
