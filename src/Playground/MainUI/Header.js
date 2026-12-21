@@ -62,6 +62,7 @@ class Header {
           <button type="button" class="glb-ide-tab" data-workspace="model" data-ref="tabModel">Model</button>
           <button type="button" class="glb-ide-tab" data-workspace="shader" data-ref="tabShader">Shader</button>
           <button type="button" class="glb-ide-tab" data-workspace="terrain" data-ref="tabTerrain">Terrain</button>
+          <button type="button" class="glb-ide-tab" data-workspace="loading" data-ref="tabLoading">Loading</button>
         </nav>
 
         <div class="glb-ide-header-right">
