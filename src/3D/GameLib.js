@@ -267,9 +267,12 @@ class GameLib extends GameLibCore.GameLibBase {
     this._scene = "init";
     this.analytics._reportGlobalEvent("loadFinished");
   }
+  startLoading() {
+    this._scene = "loading";
+    this.analytics._reportGlobalEvent("loadStarted");
+  }
   setScene(scene) {
     this._scene = scene;
-    if(this._scene === "loading") this.analytics._reportGlobalEvent("loadStarted");
   }
   getScene() {
     return this._scene;
