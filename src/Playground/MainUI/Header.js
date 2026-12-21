@@ -235,6 +235,10 @@ class Header {
   }
 
   destroy() {
+    this.#sortSelect?._customSelect?.destroy();
+    if (this.#container && this.#container.parentNode) {
+      this.#container.remove();
+    }
     this.dom.sceneSelect?._customSelect?.destroy();
     if (this.container) {
       this.container.innerHTML = "";
