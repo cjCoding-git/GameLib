@@ -783,6 +783,7 @@ class Viewport {
 
     // WebGL Shader resources for non-selectable 3D coordinate grid & shader object outlines
     this._glResources = null;
+    this._loggedViewportKeys = new Set();
     this._outlineGeomCache = new WeakMap();
 
     this.selectedObjectId = null;
@@ -846,6 +847,12 @@ class Viewport {
       }
     };
     this._boundPointerLockError = () => {};
+  }
+
+  _logOnce(key, message, level = "warn") {
+    if (this._loggedViewportKeys.has(key)) return;
+    this._loggedViewportKeys.add(key);
+    this.onLog?.(message, level);
   }
 
   async mount(container) {
@@ -1103,6 +1110,7 @@ class Viewport {
   _destroyEditEngine() {
     this._destroyGLResources();
     if (this.editGame) {
+      const label = this._editEngineType === "2d" ? "2D" : "3D";
       try {
         this.editGame.setActive?.(false);
         this.editGame.setRendering?.(false);
@@ -1111,6 +1119,7 @@ class Viewport {
       } catch {
         // Ignore cleanup errors on edit instance
       }
+      this.onLog?.(`Closed ${label} viewport.`, "info");
     }
     this.editGame = null;
     this.editCamera = null;
@@ -1218,6 +1227,116 @@ class Viewport {
       }
 
       this._syncEditEngineScene();
+      this._loggedViewportKeys.clear();
+      const canvas = this.engineCanvas;
+      const sceneLabel = is2D ? "2D" : "3D";
+
+      if (!is2D) {
+        canvas.addEventListener("webglcontextlost", (e) => {
+          if (this.engineCanvas !== canvas) return;
+          e.preventDefault();
+          this.onLog?.("Viewport WebGL context lost; awaiting recovery.", "warn");
+        });
+        canvas.addEventListener("webglcontextrestored", () => {
+          if (this.engineCanvas !== canvas) return;
+          this.onLog?.("Viewport WebGL context restored; rebuilding shaders.", "info");
+          this._init3DEditorShaders(game.webgl || game.gl);
+          this.renderEditPreview();
+        });
+      }
+
+      requestAnimationFrame(() => {
+        if (this.editGame !== game || this.engineCanvas !== canvas) return;
+
+        const sceneObjs = this.project?.getActiveScene()?.objects || [];
+        const visibleCount = sceneObjs.filter((o) => o.visible !== false).length;
+        const gl = is2D ? null : (game.webgl || game.gl || null);
+        const count = is2D
+          ? (game.sprites?.length ?? game._sprites?.length ?? this._editObjectMap.size)
+          : (game.getObjects?.() || game._objects || []).length;
+
+        if (!canvas.isConnected) {
+          this.onLog?.("Viewport canvas is detached from the document.", "error");
+          return;
+        }
+
+        if (canvas.width <= 0 || canvas.height <= 0) {
+          this.onLog?.("Viewport initialized with a zero-size canvas.", "warn");
+        }
+
+        if (is2D) {
+          this.onLog?.(
+            `${sceneLabel} viewport ready (Canvas2D, ${canvas.width}×${canvas.height}, ${count} objects).`,
+            "info"
+          );
+          if (visibleCount > 0 && count === 0) {
+            this.onLog?.("Active scene has visible items, but 0 objects were synced.", "warn");
+          }
+          return;
+        }
+
+        if (!gl) {
+          this.onLog?.("Viewport WebGL context is unavailable.", "error");
+          return;
+        }
+
+        if (gl.canvas !== canvas) {
+          this.onLog?.("Viewport WebGL context is bound to a different canvas element.", "error");
+        }
+
+        if (gl.isContextLost?.()) {
+          this.onLog?.("Viewport WebGL context is lost.", "error");
+          return;
+        }
+
+        const backend = String(gl.getParameter(gl.VERSION) || "").includes("WebGL 2")
+          ? "WebGL2"
+          : "WebGL1";
+
+        this.onLog?.(
+          `${sceneLabel} viewport ready (${backend}, ${canvas.width}×${canvas.height}, ${count} objects).`,
+          "info"
+        );
+
+        if (!this._glResources) {
+          this.onLog?.("Editor grid and selection shaders are unavailable.", "warn");
+        }
+        if (visibleCount > 0 && count === 0) {
+          this.onLog?.("Active scene has visible items, but 0 objects were synced.", "warn");
+        }
+
+        const vp = gl.getParameter(gl.VIEWPORT);
+        if (vp && (vp[2] <= 0 || vp[3] <= 0)) {
+          this.onLog?.(`WebGL viewport region is empty (${vp[2]}×${vp[3]}).`, "warn");
+        }
+
+        const issues = [];
+        if (gl.getParameter(gl.FRAMEBUFFER_BINDING)) issues.push("offscreen framebuffer bound");
+        if (gl.isEnabled(gl.SCISSOR_TEST)) issues.push("scissor test enabled");
+        const mask = gl.getParameter(gl.COLOR_WRITEMASK);
+        if (mask && (!mask[0] || !mask[1] || !mask[2] || !mask[3])) {
+          issues.push("color write channel masked");
+        }
+        if (issues.length > 0) {
+          this.onLog?.(`Unexpected WebGL output state: ${issues.join(", ")}.`, "warn");
+        }
+
+        const glErr = gl.getError?.();
+        if (glErr && glErr !== gl.NO_ERROR) {
+          const names = {
+            0x0500: "INVALID_ENUM",
+            0x0501: "INVALID_VALUE",
+            0x0502: "INVALID_OPERATION",
+            0x0505: "OUT_OF_MEMORY",
+            0x0506: "INVALID_FRAMEBUFFER_OPERATION",
+            0x0507: "CONTEXT_LOST_WEBGL"
+          };
+          this.onLog?.(
+            `WebGL reported ${names[glErr] || "error"} (${glErr}) after startup.`,
+            "warn"
+          );
+        }
+      });
     } catch (err) {
       this.onLog?.(`Edit viewport initialization failed: ${err.message}`, "error");
     }
