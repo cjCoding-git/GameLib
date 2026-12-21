@@ -18,6 +18,59 @@ function cloneData(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
+const DEFAULT_LOADING_SCREEN = Object.freeze({
+  background: "#10131c",
+  backgroundImageAssetId: null,
+  backgroundImageOpacity: 1,
+  logoAssetId: null,
+  logoWidth: 96,
+  logoHeight: 96,
+  title: "LOADING",
+  titleFont: "bold 36px sans-serif",
+  status: "Loading…",
+  font: "16px sans-serif",
+  textColor: "#ffffff",
+  mutedTextColor: "#aab3c5",
+  progressTrackColor: "#343b4d",
+  progressColor: "#78e0a3",
+  progressWidth: 280,
+  progressHeight: 12,
+  padding: 24
+});
+
+function toFinite(val, fallback, min = -Infinity, max = Infinity) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function normalizeLoadingScreenConfig(raw = {}) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const str = (key) => (typeof src[key] === "string" ? src[key] : DEFAULT_LOADING_SCREEN[key]);
+  const assetId = (key) => (typeof src[key] === "string" && src[key].trim() ? src[key].trim() : null);
+
+  // Whitelists JSON-only fields (strips any legacy URL or HTMLImageElement keys)
+  return {
+    background: str("background"),
+    backgroundImageAssetId: assetId("backgroundImageAssetId"),
+    backgroundImageOpacity: toFinite(src.backgroundImageOpacity, DEFAULT_LOADING_SCREEN.backgroundImageOpacity, 0, 1),
+    logoAssetId: assetId("logoAssetId"),
+    logoWidth: Math.round(toFinite(src.logoWidth, DEFAULT_LOADING_SCREEN.logoWidth, 1, 2048)),
+    logoHeight: Math.round(toFinite(src.logoHeight, DEFAULT_LOADING_SCREEN.logoHeight, 1, 2048)),
+    title: str("title"),
+    titleFont: str("titleFont"),
+    status: str("status"),
+    font: str("font"),
+    textColor: str("textColor"),
+    mutedTextColor: str("mutedTextColor"),
+    progressTrackColor: str("progressTrackColor"),
+    progressColor: str("progressColor"),
+    progressWidth: Math.round(toFinite(src.progressWidth, DEFAULT_LOADING_SCREEN.progressWidth, 16, 2048)),
+    progressHeight: Math.round(toFinite(src.progressHeight, DEFAULT_LOADING_SCREEN.progressHeight, 2, 256)),
+    padding: Math.round(toFinite(src.padding, DEFAULT_LOADING_SCREEN.padding, 0, 512))
+  };
+}
+
 function createDefaultConfig(engineType, overrides = {}) {
   const is2D = engineType === "2d";
   const baseConfig = {
