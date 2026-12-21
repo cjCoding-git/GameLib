@@ -3731,12 +3731,45 @@ class Viewport {
 
   _onWindowMouseMove(e) {
     if (!this.pointerState) {
-      if (this.engineCanvas && this.project?.engineType !== "2d" && this._gizmoHandles.length > 0) {
+      if (this.engineCanvas && this.project?.engineType !== "2d") {
         const rect = this.engineCanvas.getBoundingClientRect();
         const px = e.clientX - rect.left;
         const py = e.clientY - rect.top;
-        this.engineCanvas.style.cursor = this._pick3DGizmo(px, py) ? "pointer" : "grab";
+        const vcHit = this._pickViewCube(px, py);
+        const nextVcFace = vcHit?.face?.id || null;
+        const nextGizmo = vcHit ? null : this._pick3DGizmo(px, py);
+        const nextAxis = nextGizmo?.axis || null;
+
+        const changed =
+          nextVcFace !== this._hoveredViewCubeFace ||
+          nextAxis !== this._hoveredGizmoAxis;
+        this._hoveredViewCubeFace = nextVcFace;
+        this._hoveredGizmoAxis = nextAxis;
+        this.engineCanvas.style.cursor = vcHit ? "grab" : nextGizmo ? "pointer" : "grab";
+        if (changed) this.renderEditPreview();
       }
+      return;
+    }
+
+    // ViewCube pointer-locked orbit (uses movementX/movementY because clientX/Y freeze during lock)
+    if (this.pointerState.viewCubeDrag) {
+      const locked = document.pointerLockElement === this.engineCanvas;
+      const moveX = locked ? (e.movementX || 0) : (e.clientX - this.pointerState.lastX);
+      const moveY = locked ? (e.movementY || 0) : (e.clientY - this.pointerState.lastY);
+      this.pointerState.lastX = e.clientX;
+      this.pointerState.lastY = e.clientY;
+
+      // Ignore occasional first-frame pointer-lock delta spikes
+      if (locked && (Math.abs(moveX) > 300 || Math.abs(moveY) > 300)) return;
+      if (moveX === 0 && moveY === 0) return;
+
+      this.pointerState.totalMove = (this.pointerState.totalMove || 0) + Math.hypot(moveX, moveY);
+      if (this.pointerState.totalMove > 4) this.pointerState.moved = true;
+
+      this.cam3D.yaw += moveX * 0.0065;
+      this.cam3D.pitch = Math.max(-1.48, Math.min(1.48, this.cam3D.pitch - moveY * 0.0065));
+      this._apply3DCamera();
+      this.renderEditPreview();
       return;
     }
 
@@ -3771,35 +3804,79 @@ class Viewport {
       const g = this.pointerState.gizmoDrag;
       const scene = this.project.getActiveScene();
       const obj = scene?.objects.find((o) => o.id === g.objectId);
-    
-      if (obj?.transform?.position) {
-        const rect = this.engineCanvas.getBoundingClientRect();
-        const ray = this._get3DRay(
-          e.clientX - rect.left,
-          e.clientY - rect.top
-        );
-        const axisOffset = ray
-          ? getRayAxisParameter(ray, g.origin, g.axisDirection)
-          : null;
-    
-        const projectedDelta =
-          (dx * g.ux + dy * g.uy) * g.worldPerPixel;
-    
+      if (!obj) return;
+
+      const rect = this.engineCanvas.getBoundingClientRect();
+      const ray = this._get3DRay(e.clientX - rect.left, e.clientY - rect.top);
+
+      if (g.type === "rotate" && obj.transform?.rotation) {
+        const hit = ray ? intersectRayPlane(ray.origin, ray.direction, g.origin, g.axisNormal) : null;
+        const edgeOn = !ray || Math.abs(vec3Dot(ray.direction, g.axisNormal)) < 0.12;
+        let dAngle = 0;
+
+        if (!edgeOn && hit && g.lastAngle !== null) {
+          const rel = [hit[0] - g.origin[0], hit[1] - g.origin[1], hit[2] - g.origin[2]];
+          const curAngle = Math.atan2(vec3Dot(rel, g.v), vec3Dot(rel, g.u));
+          dAngle = shortestAngleDelta(curAngle - g.lastAngle);
+          g.lastAngle = curAngle;
+        } else {
+          dAngle = (dx * g.fallbackTx + dy * g.fallbackTy) * 0.012;
+          if (hit) {
+            const rel = [hit[0] - g.origin[0], hit[1] - g.origin[1], hit[2] - g.origin[2]];
+            g.lastAngle = Math.atan2(vec3Dot(rel, g.v), vec3Dot(rel, g.u));
+          }
+        }
+
+        g.accumAngleRad += dAngle;
+        let nextDeg = (g.startRotation[g.axis] || 0) + (g.accumAngleRad * 180) / Math.PI;
+        if (e.shiftKey) nextDeg = Math.round(nextDeg / 15) * 15;
+        obj.transform.rotation[g.axis] = Number(nextDeg.toFixed(2));
+        this._applyObjectTransformToEditMesh(obj);
+        this.renderEditPreview();
+        return;
+      }
+
+      if (g.type === "scale" && obj.transform?.scale) {
+        if (g.axis === "all" || e.shiftKey) {
+          const totalDx = e.clientX - this.pointerState.startX;
+          const factor = Math.max(0.01, 1 + totalDx * 0.008);
+          for (const ax of ["x", "y", "z"]) {
+            const raw = (g.startScale[ax] ?? 1) * factor;
+            const safe = Math.abs(raw) < 0.01 ? (raw < 0 ? -0.01 : 0.01) : raw;
+            obj.transform.scale[ax] = Number(safe.toFixed(3));
+          }
+        } else {
+          const axisOffset = ray ? getRayAxisParameter(ray, g.origin, g.axisDirection) : null;
+          const totalScreenDelta =
+            (e.clientX - this.pointerState.startX) * g.ux +
+            (e.clientY - this.pointerState.startY) * g.uy;
+          const worldDelta =
+            axisOffset !== null && g.startAxisOffset !== null
+              ? axisOffset - g.startAxisOffset
+              : totalScreenDelta * g.worldPerPixel;
+          const startVal = g.startScale[g.axis] ?? 1;
+          const raw =
+            startVal + (worldDelta / Math.max(0.1, g.gizmoLen)) * Math.max(1, Math.abs(startVal));
+          const safe = Math.abs(raw) < 0.01 ? (raw < 0 ? -0.01 : 0.01) : raw;
+          obj.transform.scale[g.axis] = Number(safe.toFixed(3));
+        }
+        this._applyObjectTransformToEditMesh(obj);
+        this.renderEditPreview();
+        return;
+      }
+
+      if (obj.transform?.position) {
+        const axisOffset = ray ? getRayAxisParameter(ray, g.origin, g.axisDirection) : null;
+        const projectedDelta = (dx * g.ux + dy * g.uy) * g.worldPerPixel;
         const nextPosition =
           axisOffset !== null && g.startAxisOffset !== null
-            ? g.startPosition[g.axis] +
-              axisOffset -
-              g.startAxisOffset
-            : (obj.transform.position[g.axis] || 0) +
-              projectedDelta;
-    
-        obj.transform.position[g.axis] =
-          Number(nextPosition.toFixed(3));
-    
-        this._syncEditEngineScene();
+            ? g.startPosition[g.axis] + axisOffset - g.startAxisOffset
+            : (obj.transform.position[g.axis] || 0) + projectedDelta;
+
+        obj.transform.position[g.axis] = Number(nextPosition.toFixed(3));
+        this._applyObjectTransformToEditMesh(obj);
         this.renderEditPreview();
       }
-    
       return;
     }
 
@@ -3840,6 +3917,22 @@ class Viewport {
   _onWindowMouseUp() {
     if (!this.pointerState) return;
     cancelAnimationFrame(this._editorFlyRaf);
+
+    if (this.pointerState.viewCubeDrag) {
+      if (document.pointerLockElement === this.engineCanvas) {
+        document.exitPointerLock?.();
+      }
+      if (!this.pointerState.moved && this.pointerState.viewCubeFace) {
+        const face = this.pointerState.viewCubeFace;
+        if (face.yaw !== null) this.cam3D.yaw = face.yaw;
+        this.cam3D.pitch = face.pitch;
+        this._apply3DCamera();
+      }
+      this.pointerState = null;
+      this.engineCanvas.style.cursor = "grab";
+      this.renderEditPreview();
+      return;
+    }
 
     if (this.pointerState.gizmoDrag && this.pointerState.moved) {
       const scene = this.project?.getActiveScene();
@@ -3966,6 +4059,22 @@ Viewport.STYLES = `
   background: #eff6ff;
   border-color: #2563eb;
   color: #1d4ed8;
+}
+
+.glb-vp-mode-group {
+  display: inline-flex;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+}
+
+.glb-vp-mode-group .glb-vp-btn {
+  border: none;
+  border-radius: 0;
+}
+
+.glb-vp-mode-group .glb-vp-btn + .glb-vp-btn {
+  border-left: 1px solid #cbd5e1;
 }
 `;
 
