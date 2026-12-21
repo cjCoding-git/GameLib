@@ -356,6 +356,9 @@ class EditorPage {
         onLog: (msg, level) => this.consoleDrawer.log(msg, level)
       });
       await this.activeEditorInstance.mount(this.dom.editorHost);
+      if (targetKind === "loading") {
+        CustomSelect.enhanceAll(this.dom.editorHost);
+      }
     }
   }
 
