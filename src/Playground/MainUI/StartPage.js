@@ -586,7 +586,6 @@ class StartPage {
     this.#root = root;
     this.#buildShell();
     root.appendChild(this.#container);
-    CustomSelect.enhanceAll(this.#root);
 
     await this.refresh();
     return this;
@@ -789,6 +788,7 @@ class StartPage {
     const sortSelect = document.createElement("select");
     sortSelect.className = "pg-start-sort";
     sortSelect.setAttribute("aria-label", "Sort projects");
+    CustomSelect.enhance(sortSelect);
 
     const sortRecentOpt = document.createElement("option");
     sortRecentOpt.value = "updatedAt";
