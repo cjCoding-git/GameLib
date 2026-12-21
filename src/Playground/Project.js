@@ -74,6 +74,7 @@ function normalizeLoadingScreenConfig(raw = {}) {
 function createDefaultConfig(engineType, overrides = {}) {
   const is2D = engineType === "2d";
   const baseConfig = {
+    loadingScreen: { ...DEFAULT_LOADING_SCREEN },
     viewport: {
       width: 1280,
       height: 720,
@@ -123,6 +124,7 @@ function createDefaultConfig(engineType, overrides = {}) {
 
   return {
     ...baseConfig,
+    loadingScreen: normalizeLoadingScreenConfig(overrides.loadingScreen),
     ...overrides,
     viewport: {
       ...baseConfig.viewport,
@@ -570,7 +572,29 @@ class Project {
       this.metadata.thumbnailAssetId = null;
     }
 
+    if (this.config?.loadingScreen) {
+      if (this.config.loadingScreen.logoAssetId === assetId) {
+        this.config.loadingScreen.logoAssetId = null;
+      }
+      if (this.config.loadingScreen.backgroundImageAssetId === assetId) {
+        this.config.loadingScreen.backgroundImageAssetId = null;
+      }
+    }
+
     return true;
+  }
+
+  getLoadingScreenConfig() {
+    this.config.loadingScreen = normalizeLoadingScreenConfig(this.config.loadingScreen);
+    return this.config.loadingScreen;
+  }
+  
+  updateLoadingScreenConfig(patch = {}) {
+    this.config.loadingScreen = normalizeLoadingScreenConfig({
+      ...(this.config.loadingScreen || {}),
+      ...(patch || {})
+    });
+    return this.config.loadingScreen;
   }
 
   toJSON() {
@@ -616,4 +640,4 @@ class Project {
   }
 }
 
-export { Project };
+export { Project, DEFAULT_LOADING_SCREEN, normalizeLoadingScreenConfig };
