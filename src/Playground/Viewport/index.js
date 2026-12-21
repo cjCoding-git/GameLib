@@ -1109,8 +1109,16 @@ class Viewport {
 
   _destroyEditEngine() {
     this._destroyGLResources();
+    const engineType = this._editEngineType;
+    const EngineCtor =
+      engineType === "2d"
+        ? globalThis.GameLib2D?.GameLib
+        : engineType === "3d"
+          ? globalThis.GameLib3D?.GameLib
+          : null;
+
     if (this.editGame) {
-      const label = this._editEngineType === "2d" ? "2D" : "3D";
+      const label = engineType === "2d" ? "2D" : "3D";
       try {
         this.editGame.setActive?.(false);
         this.editGame.setRendering?.(false);
@@ -1118,6 +1126,11 @@ class Viewport {
         this.editGame.destroy?.();
       } catch {
         // Ignore cleanup errors on edit instance
+      }
+      try {
+        EngineCtor?.destroy?.();
+      } catch {
+        // Ignore static singleton reset errors
       }
       this.onLog?.(`Closed ${label} viewport.`, "info");
     }
