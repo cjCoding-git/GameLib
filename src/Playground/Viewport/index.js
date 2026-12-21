@@ -915,7 +915,7 @@ class Viewport {
     this.selectedObjectId = scene?.objects?.[0]?.id || null;
 
     this._resetCamera();
-    this.();
+    this._bindEvents();
     this._bootEditEngine();
 
     if (typeof ResizeObserver !== "undefined") {
