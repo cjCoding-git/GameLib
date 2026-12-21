@@ -92,7 +92,9 @@ class EditorPage {
         this.render();
       },
       onTransport: (mode) => this.setTransportMode(mode),
-      onSave: () => this.saveProject()
+      onSave: () => this.saveProject(),
+      onExportBundle: () => this.exportProjectBundle(),
+      onImportBundle: (file) => this.importProjectBundleFile(file)
     });
 
     this.leftSidebar = new LeftSidebar({
@@ -146,6 +148,20 @@ class EditorPage {
     if (!container) return this;
     if (options.project) this.project = options.project;
     if (options.onExitToStart) this.onExitToStart = options.onExitToStart;
+
+    if (options.project && options.project !== this.project) {
+     this.project = options.project;
+     const firstScene = this.project.getActiveScene?.();
+     this.activeWorkspace = "scene";
+     this.splitView = false;
+     this.transportMode = "stopped";
+     this._prePlayWorkspace = null;
+     this.dirty = false;
+     this.selectedObjectId = firstScene?.objects?.[0]?.id || null;
+     this.activeResource = null;
+     this.selectedNode = null;
+     this.activeBlockDef = null;
+   }
 
     EditorPage.ensureStyles();
     this.destroy();
