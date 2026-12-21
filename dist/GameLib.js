@@ -3260,6 +3260,9 @@
         _GameLib._instance = this;
       }
     }
+    static destroy() {
+      GameLib2D2.GameLib._instance = void 0;
+    }
     updateFPS() {
       var currentTime = GameLibCore2.Utils.getPreciseTimestamp();
       var deltaTime = currentTime - this._lastTimestamp;
@@ -6920,6 +6923,9 @@ ${nodesText}`;
         this._gl.clearColor(...this._clearColor);
         GameLib3D.GameLib._instance = this;
       }
+    }
+    static destroy() {
+      GameLib3D.GameLib._instance = void 0;
     }
     updateFPS() {
       var currentTime = GameLibCore2.Utils.getPreciseTimestamp();
