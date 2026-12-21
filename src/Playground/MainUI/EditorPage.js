@@ -7,6 +7,7 @@ import { CustomSlider } from "./CustomSlider.js";
 import { ScriptEditor } from "../ScriptEditor/index.js";
 import { ImageEditor } from "../ImageEditor/index.js";
 import { ModelEditor } from "../ModelEditor/index.js";
+import { LoadingScreenEditor } from "./LoadingScreenEditor.js";
 import { downloadProjectBundle, importProjectBundle } from "../ProjectBundle.js";
 
 class EditorPage {
@@ -323,7 +324,8 @@ class EditorPage {
       image: ImageEditor,
       model: ModelEditor,
       shader: globalThis.Playground?.ShaderEditor,
-      terrain: globalThis.Playground?.TerrainEditor
+      terrain: globalThis.Playground?.TerrainEditor,
+      loading: LoadingScreenEditor
     };
 
     const EditorClass = EditorMap[targetKind];
@@ -398,6 +400,8 @@ class EditorPage {
       if (this.activeResource?.kind === "terrain") return;
       const entry = this.project.terrains[0] || this.project.addTerrain({ name: "Terrain_1" });
       this.activeResource = { kind: "terrain", id: entry.id };
+    } else if (workspace === "loading") {
+      return { id: "loading_screen", name: "Loading Screen" };
     }
   }
 
@@ -567,6 +571,15 @@ class EditorPage {
           if (obj.appearance?.textureId === id) obj.appearance.textureId = null;
         }
       }
+    }
+
+    const ls = this.project?.config?.loadingScreen;
+    if (ls) {
+      if (ls.logoAssetId === id) ls.logoAssetId = null;
+      if (ls.backgroundImageAssetId === id) ls.backgroundImageAssetId = null;
+    }
+    if (this.activeWorkspace === "loading") {
+      this.activeEditor?.refresh?.();
     }
   
     // Fallback active resource if the deleted item was currently open
@@ -742,7 +755,7 @@ class EditorPage {
   _applyGridLayout() {
     if (!this.dom.ideBody) return;
     const isGraphOnly =
-      !this.splitView && ["logic", "shader", "terrain"].includes(this.activeWorkspace);
+      !this.splitView && ["logic", "shader", "terrain", "loading"].includes(this.activeWorkspace);
 
     this.dom.leftSlot.hidden = isGraphOnly;
     this.dom.leftResizer.hidden = isGraphOnly;
