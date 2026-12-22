@@ -8,8 +8,48 @@ const PROJECT_SETTINGS_CSS = `
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    background: var(--pg-bg-subtle);
-    color: var(--pg-text-primary);
+    background: var(--pg-bg-subtle, #f8fafc);
+    color: var(--pg-text-primary, #0f172a);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  .pg-settings-root .pg-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: var(--pg-radius-sm, 6px);
+    border: 1px solid var(--pg-border-strong, #cbd5e1);
+    background: var(--pg-bg-surface, #ffffff);
+    color: var(--pg-text-primary, #0f172a);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+  }
+
+  .pg-settings-root .pg-btn:hover:not(:disabled) {
+    border-color: var(--pg-accent, #2563eb);
+    background: var(--pg-bg-subtle, #f8fafc);
+  }
+
+  .pg-settings-root .pg-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .pg-settings-root .pg-btn-primary {
+    background: var(--pg-accent, #2563eb);
+    border-color: var(--pg-accent, #2563eb);
+    color: #ffffff;
+  }
+
+  .pg-settings-root .pg-btn-primary:hover:not(:disabled) {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
   }
 
   .pg-settings-topbar {
@@ -19,8 +59,8 @@ const PROJECT_SETTINGS_CSS = `
     flex-wrap: wrap;
     gap: 12px;
     padding: 14px 24px;
-    background: var(--pg-bg-surface);
-    border-bottom: 1px solid var(--pg-border);
+    background: var(--pg-bg-surface, #ffffff);
+    border-bottom: 1px solid var(--pg-border, #e2e8f0);
     flex-shrink: 0;
   }
 
@@ -42,13 +82,13 @@ const PROJECT_SETTINGS_CSS = `
     margin: 0;
     font-size: 16px;
     font-weight: 700;
-    color: var(--pg-text-primary);
+    color: var(--pg-text-primary, #0f172a);
   }
 
   .pg-settings-subtitle {
     margin: 0;
     font-size: 12px;
-    color: var(--pg-text-secondary);
+    color: var(--pg-text-secondary, #475569);
   }
 
   .pg-settings-dirty-badge {
@@ -78,15 +118,6 @@ const PROJECT_SETTINGS_CSS = `
     flex-wrap: wrap;
   }
 
-  .pg-settings-actions .pg-btn {
-    height: 32px;
-    padding: 0 12px;
-    font-size: 12.5px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
   .pg-settings-scroll {
     flex: 1;
     min-height: 0;
@@ -104,7 +135,7 @@ const PROJECT_SETTINGS_CSS = `
 
   .pg-settings-status {
     padding: 10px 14px;
-    border-radius: var(--pg-radius-sm);
+    border-radius: var(--pg-radius-sm, 6px);
     font-size: 12.5px;
     background: #ecfdf5;
     color: #047857;
@@ -113,17 +144,17 @@ const PROJECT_SETTINGS_CSS = `
 
   .pg-settings-error {
     padding: 10px 14px;
-    border-radius: var(--pg-radius-sm);
+    border-radius: var(--pg-radius-sm, 6px);
     font-size: 12.5px;
     background: #fef2f2;
-    color: var(--pg-danger);
+    color: var(--pg-danger, #dc2626);
     border: 1px solid #fecaca;
   }
 
   .pg-settings-card {
-    background: var(--pg-bg-surface);
-    border: 1px solid var(--pg-border);
-    border-radius: var(--pg-radius-md);
+    background: var(--pg-bg-surface, #ffffff);
+    border: 1px solid var(--pg-border, #e2e8f0);
+    border-radius: var(--pg-radius-md, 10px);
     padding: 18px 20px;
     display: flex;
     flex-direction: column;
@@ -136,26 +167,32 @@ const PROJECT_SETTINGS_CSS = `
     justify-content: space-between;
     gap: 12px;
     padding-bottom: 10px;
-    border-bottom: 1px solid var(--pg-border);
+    border-bottom: 1px solid var(--pg-border, #e2e8f0);
   }
 
   .pg-settings-card-title {
     margin: 0;
     font-size: 13.5px;
     font-weight: 700;
-    color: var(--pg-text-primary);
+    color: var(--pg-text-primary, #0f172a);
   }
 
   .pg-settings-card-desc {
     margin: 2px 0 0;
     font-size: 12px;
-    color: var(--pg-text-secondary);
+    color: var(--pg-text-secondary, #475569);
   }
 
   .pg-settings-grid-2 {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
+  }
+
+  .pg-settings-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .pg-settings-field {
@@ -175,12 +212,12 @@ const PROJECT_SETTINGS_CSS = `
   .pg-settings-label {
     font-size: 12px;
     font-weight: 600;
-    color: var(--pg-text-primary);
+    color: var(--pg-text-primary, #0f172a);
   }
 
   .pg-settings-hint {
     font-size: 11px;
-    color: var(--pg-text-secondary);
+    color: var(--pg-text-secondary, #475569);
   }
 
   .pg-settings-input,
@@ -188,10 +225,10 @@ const PROJECT_SETTINGS_CSS = `
   .pg-settings-select {
     width: 100%;
     padding: 0 10px;
-    border: 1px solid var(--pg-border-strong);
-    border-radius: var(--pg-radius-sm);
-    background: var(--pg-bg-surface);
-    color: var(--pg-text-primary);
+    border: 1px solid var(--pg-border-strong, #cbd5e1);
+    border-radius: var(--pg-radius-sm, 6px);
+    background: var(--pg-bg-surface, #ffffff);
+    color: var(--pg-text-primary, #0f172a);
     font-family: inherit;
     font-size: 13px;
     transition: border-color 0.12s ease, box-shadow 0.12s ease;
@@ -201,6 +238,12 @@ const PROJECT_SETTINGS_CSS = `
   .pg-settings-input,
   .pg-settings-select {
     height: 34px;
+  }
+
+  .pg-settings-input:disabled {
+    opacity: 0.55;
+    background: var(--pg-bg-subtle, #f8fafc);
+    cursor: not-allowed;
   }
 
   .pg-settings-textarea {
@@ -214,18 +257,18 @@ const PROJECT_SETTINGS_CSS = `
   .pg-settings-textarea:focus,
   .pg-settings-select:focus {
     outline: none;
-    border-color: var(--pg-accent);
+    border-color: var(--pg-accent, #2563eb);
     box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
   }
 
   .pg-settings-input.is-invalid {
-    border-color: var(--pg-danger);
+    border-color: var(--pg-danger, #dc2626);
   }
 
   .pg-settings-field-error {
     margin: 0;
     font-size: 11.5px;
-    color: var(--pg-danger);
+    color: var(--pg-danger, #dc2626);
   }
 
   .pg-settings-meta-row {
@@ -240,15 +283,15 @@ const PROJECT_SETTINGS_CSS = `
     align-items: center;
     gap: 5px;
     padding: 3px 9px;
-    border-radius: var(--pg-radius-sm);
-    background: var(--pg-bg-subtle);
-    border: 1px solid var(--pg-border);
+    border-radius: var(--pg-radius-sm, 6px);
+    background: var(--pg-bg-subtle, #f8fafc);
+    border: 1px solid var(--pg-border, #e2e8f0);
     font-size: 11.5px;
-    color: var(--pg-text-secondary);
+    color: var(--pg-text-secondary, #475569);
   }
 
   .pg-settings-chip strong {
-    color: var(--pg-text-primary);
+    color: var(--pg-text-primary, #0f172a);
     font-weight: 600;
   }
 
@@ -258,9 +301,9 @@ const PROJECT_SETTINGS_CSS = `
     justify-content: space-between;
     gap: 16px;
     padding: 10px 12px;
-    border: 1px solid var(--pg-border);
-    border-radius: var(--pg-radius-sm);
-    background: var(--pg-bg-subtle);
+    border: 1px solid var(--pg-border, #e2e8f0);
+    border-radius: var(--pg-radius-sm, 6px);
+    background: var(--pg-bg-subtle, #f8fafc);
   }
 
   .pg-settings-toggle-row.is-disabled {
@@ -284,7 +327,7 @@ const PROJECT_SETTINGS_CSS = `
   .pg-settings-toggle-title {
     font-size: 13px;
     font-weight: 600;
-    color: var(--pg-text-primary);
+    color: var(--pg-text-primary, #0f172a);
   }
 
   .pg-settings-dialect-pill {
@@ -292,16 +335,16 @@ const PROJECT_SETTINGS_CSS = `
     font-weight: 700;
     padding: 1px 6px;
     border-radius: 4px;
-    background: var(--pg-accent-soft);
-    color: var(--pg-accent);
-    border: 1px solid var(--pg-border-strong);
+    background: var(--pg-accent-soft, #eff6ff);
+    color: var(--pg-accent, #2563eb);
+    border: 1px solid var(--pg-border-strong, #cbd5e1);
   }
 
   .pg-settings-toggle-desc {
     margin: 0;
     font-size: 11.5px;
     line-height: 1.4;
-    color: var(--pg-text-secondary);
+    color: var(--pg-text-secondary, #475569);
   }
 
   .pg-settings-switch {
@@ -328,7 +371,7 @@ const PROJECT_SETTINGS_CSS = `
     width: 40px;
     height: 22px;
     border-radius: 999px;
-    background: var(--pg-border-strong);
+    background: var(--pg-border-strong, #cbd5e1);
     position: relative;
     transition: background-color 0.14s ease;
   }
@@ -347,7 +390,7 @@ const PROJECT_SETTINGS_CSS = `
   }
 
   .pg-settings-switch-input:checked + .pg-settings-switch-track {
-    background: var(--pg-accent);
+    background: var(--pg-accent, #2563eb);
   }
 
   .pg-settings-switch-input:checked + .pg-settings-switch-track::after {
@@ -355,7 +398,7 @@ const PROJECT_SETTINGS_CSS = `
   }
 
   .pg-settings-switch-input:focus-visible + .pg-settings-switch-track {
-    outline: 2px solid var(--pg-accent);
+    outline: 2px solid var(--pg-accent, #2563eb);
     outline-offset: 2px;
   }
 
@@ -369,9 +412,9 @@ const PROJECT_SETTINGS_CSS = `
     width: 36px;
     height: 34px;
     padding: 2px;
-    border: 1px solid var(--pg-border-strong);
-    border-radius: var(--pg-radius-sm);
-    background: var(--pg-bg-surface);
+    border: 1px solid var(--pg-border-strong, #cbd5e1);
+    border-radius: var(--pg-radius-sm, 6px);
+    background: var(--pg-bg-surface, #ffffff);
     cursor: pointer;
     flex-shrink: 0;
   }
@@ -381,9 +424,9 @@ const PROJECT_SETTINGS_CSS = `
     margin: 48px auto;
     padding: 28px;
     text-align: center;
-    background: var(--pg-bg-surface);
-    border: 1px solid var(--pg-border);
-    border-radius: var(--pg-radius-md);
+    background: var(--pg-bg-surface, #ffffff);
+    border: 1px solid var(--pg-border, #e2e8f0);
+    border-radius: var(--pg-radius-md, 10px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -400,7 +443,7 @@ const PROJECT_SETTINGS_CSS = `
     margin: 0;
     font-size: 12.5px;
     line-height: 1.5;
-    color: var(--pg-text-secondary);
+    color: var(--pg-text-secondary, #475569);
   }
 
   @media (max-width: 680px) {
@@ -408,20 +451,21 @@ const PROJECT_SETTINGS_CSS = `
       padding: 14px;
     }
 
-    .pg-settings-grid-2 {
+    .pg-settings-grid-2,
+    .pg-settings-grid-3 {
       grid-template-columns: 1fr;
     }
   }
 `;
 
-const DEFAULT_SETTINGS = Object.freeze({
+const DEFAULT_VIEWPORT_SETTINGS = Object.freeze({
   webgl2: true,
   antialias: true,
   preserveDrawingBuffer: false,
-  clearColor: "#0f172a",
-  pixelRatio: "auto",
-  canvasWidth: 1280,
-  canvasHeight: 720,
+  backgroundColor: "#000000",
+  pixelRatio: 1,
+  width: 1280,
+  height: 720,
   targetFps: 60,
   autoPauseOnBlur: true
 });
@@ -448,21 +492,19 @@ function createSvgIcon(paths, size = 14) {
 }
 
 function clampInt(val, min, max, fallback) {
+  if (val === "" || val === null || val === undefined) return fallback;
   const n = Math.round(Number(val));
   if (!Number.isFinite(n)) return fallback;
   return Math.max(min, Math.min(max, n));
 }
 
-function normalizeHex(val, fallback = DEFAULT_SETTINGS.clearColor) {
-  if (Array.isArray(val) && val.length >= 3) {
-    const toByte = (c) => {
-      const n = Number(c);
-      if (!Number.isFinite(n)) return 0;
-      const clamped = n <= 1 ? Math.round(Math.max(0, n) * 255) : Math.round(Math.min(255, Math.max(0, n)));
-      return clamped.toString(16).padStart(2, "0");
-    };
-    return `#${toByte(val[0])}${toByte(val[1])}${toByte(val[2])}`;
-  }
+function toFiniteNum(val, fallback) {
+  if (val === "" || val === null || val === undefined) return fallback;
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function normalizeHex(val, fallback = DEFAULT_VIEWPORT_SETTINGS.backgroundColor) {
   const str = String(val || "").trim();
   if (/^#[0-9a-fA-F]{6}$/.test(str)) return str.toLowerCase();
   if (/^#[0-9a-fA-F]{3}$/.test(str)) {
@@ -474,40 +516,35 @@ function normalizeHex(val, fallback = DEFAULT_SETTINGS.clearColor) {
   return fallback;
 }
 
-function hexToRgbaArray(hex, alpha = 1) {
-  const normalized = normalizeHex(hex);
-  const r = parseInt(normalized.slice(1, 3), 16) / 255;
-  const g = parseInt(normalized.slice(3, 5), 16) / 255;
-  const b = parseInt(normalized.slice(5, 7), 16) / 255;
-  return [
-    Number(r.toFixed(4)),
-    Number(g.toFixed(4)),
-    Number(b.toFixed(4)),
-    Number.isFinite(alpha) ? alpha : 1
-  ];
-}
-
 function getProjectGLSLVersion(project) {
-  return project?.config?.webgl2 !== false ? 300 : 100;
+  return project?.config?.viewport?.webgl2 !== false ? 300 : 100;
 }
 
 function readProjectState(project) {
   const meta = project?.metadata || {};
-  const cfg = project?.config || {};
+  const vp = project?.config?.viewport || {};
+  const phys = project?.config?.physics || {};
+  const is2D = project?.engineType === "2d";
+
   return {
     name: String(meta.name || ""),
     description: String(meta.description || ""),
     author: String(meta.author || ""),
-    version: String(meta.version || "1.0.0"),
-    webgl2: cfg.webgl2 !== false,
-    antialias: cfg.antialias !== false,
-    preserveDrawingBuffer: Boolean(cfg.preserveDrawingBuffer),
-    clearColor: normalizeHex(cfg.clearColor, DEFAULT_SETTINGS.clearColor),
-    pixelRatio: String(cfg.pixelRatio ?? DEFAULT_SETTINGS.pixelRatio),
-    canvasWidth: clampInt(cfg.canvasWidth ?? cfg.width, 128, 4096, DEFAULT_SETTINGS.canvasWidth),
-    canvasHeight: clampInt(cfg.canvasHeight ?? cfg.height, 128, 4096, DEFAULT_SETTINGS.canvasHeight),
-    targetFps: String(cfg.targetFps ?? DEFAULT_SETTINGS.targetFps),
-    autoPauseOnBlur: cfg.autoPauseOnBlur !== false
+    version: String(meta.version || "0.1.0"),
+    tags: Array.isArray(meta.tags) ? meta.tags.join(", ") : "",
+    webgl2: vp.webgl2 !== false,
+    antialias: vp.antialias !== false,
+    preserveDrawingBuffer: Boolean(vp.preserveDrawingBuffer),
+    backgroundColor: normalizeHex(vp.backgroundColor, DEFAULT_VIEWPORT_SETTINGS.backgroundColor),
+    pixelRatio: String(vp.pixelRatio ?? DEFAULT_VIEWPORT_SETTINGS.pixelRatio),
+    width: clampInt(vp.width, 128, 4096, DEFAULT_VIEWPORT_SETTINGS.width),
+    height: clampInt(vp.height, 128, 4096, DEFAULT_VIEWPORT_SETTINGS.height),
+    targetFps: String(vp.targetFps ?? DEFAULT_VIEWPORT_SETTINGS.targetFps),
+    autoPauseOnBlur: vp.autoPauseOnBlur !== false,
+    physicsEnabled: phys.enabled !== false,
+    gravityX: toFiniteNum(phys.gravity?.x, 0),
+    gravityY: toFiniteNum(phys.gravity?.y, is2D ? 9.81 : -9.81),
+    gravityZ: toFiniteNum(phys.gravity?.z, 0)
   };
 }
 
@@ -555,6 +592,18 @@ class ProjectSettings {
     this.#render();
   }
 
+  syncExternalName(name) {
+    if (!this.#draft || !this.#snapshot) return;
+    const next = String(name || "");
+    this.#draft.name = next;
+    this.#snapshot.name = next;
+    if (this.#dom.nameInput && document.activeElement !== this.#dom.nameInput) {
+      this.#dom.nameInput.value = next;
+    }
+    if (next.trim()) this.#setNameError("");
+    this.#syncActionState();
+  }
+
   refresh() {
     if (!this.#container || !this.#project) return;
     if (!this.isDirty()) {
@@ -577,7 +626,11 @@ class ProjectSettings {
     if (!this.#project || !this.#draft) {
       return { ok: false, changed: false, error: "No active project." };
     }
-    if (this.#project.config?.projectType === "pure") {
+    const isPure =
+      typeof this.#project.isPure === "function"
+        ? this.#project.isPure()
+        : this.#project.config?.projectType === "pure";
+    if (isPure) {
       return { ok: false, changed: false, error: "Project settings are disabled for Pure projects." };
     }
 
@@ -588,22 +641,30 @@ class ProjectSettings {
       return { ok: false, changed: false, error: "Project name cannot be empty." };
     }
 
+    const is2D = this.#project.engineType === "2d";
     const changed = this.isDirty();
-    const prevClearColor = this.#project.config?.clearColor;
-    const width = clampInt(this.#draft.canvasWidth, 128, 4096, DEFAULT_SETTINGS.canvasWidth);
-    const height = clampInt(this.#draft.canvasHeight, 128, 4096, DEFAULT_SETTINGS.canvasHeight);
-    const clearColorHex = normalizeHex(this.#draft.clearColor, DEFAULT_SETTINGS.clearColor);
-    const clearColorValue = Array.isArray(prevClearColor)
-      ? hexToRgbaArray(clearColorHex, Number(prevClearColor[3] ?? 1))
-      : clearColorHex;
+    const width = clampInt(this.#draft.width, 128, 4096, DEFAULT_VIEWPORT_SETTINGS.width);
+    const height = clampInt(this.#draft.height, 128, 4096, DEFAULT_VIEWPORT_SETTINGS.height);
+    const bgHex = normalizeHex(this.#draft.backgroundColor, DEFAULT_VIEWPORT_SETTINGS.backgroundColor);
+    const parsedTags = this.#draft.tags
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const gravityX = toFiniteNum(this.#draft.gravityX, 0);
+    const gravityY = toFiniteNum(this.#draft.gravityY, is2D ? 9.81 : -9.81);
+    const gravityZ = is2D ? 0 : toFiniteNum(this.#draft.gravityZ, 0);
 
     this.#draft.name = name;
     this.#draft.description = this.#draft.description.trim();
     this.#draft.author = this.#draft.author.trim();
-    this.#draft.version = this.#draft.version.trim() || "1.0.0";
-    this.#draft.canvasWidth = width;
-    this.#draft.canvasHeight = height;
-    this.#draft.clearColor = clearColorHex;
+    this.#draft.version = this.#draft.version.trim() || "0.1.0";
+    this.#draft.tags = parsedTags.join(", ");
+    this.#draft.width = width;
+    this.#draft.height = height;
+    this.#draft.backgroundColor = bgHex;
+    this.#draft.gravityX = gravityX;
+    this.#draft.gravityY = gravityY;
+    this.#draft.gravityZ = gravityZ;
 
     this.#project.metadata = {
       ...(this.#project.metadata || {}),
@@ -611,24 +672,35 @@ class ProjectSettings {
       description: this.#draft.description,
       author: this.#draft.author,
       version: this.#draft.version,
+      tags: parsedTags,
       updatedAt: Date.now()
     };
 
     const pixelRatioValue =
-      this.#draft.pixelRatio === "auto" ? "auto" : Number(this.#draft.pixelRatio) || 1;
+      this.#draft.pixelRatio === "auto"
+        ? "auto"
+        : Number(this.#draft.pixelRatio) || DEFAULT_VIEWPORT_SETTINGS.pixelRatio;
     const targetFpsValue = Number(this.#draft.targetFps);
 
     this.#project.config = {
       ...(this.#project.config || {}),
-      webgl2: Boolean(this.#draft.webgl2),
-      antialias: Boolean(this.#draft.antialias),
-      preserveDrawingBuffer: Boolean(this.#draft.preserveDrawingBuffer),
-      clearColor: clearColorValue,
-      pixelRatio: pixelRatioValue,
-      canvasWidth: width,
-      canvasHeight: height,
-      targetFps: Number.isFinite(targetFpsValue) ? targetFpsValue : DEFAULT_SETTINGS.targetFps,
-      autoPauseOnBlur: Boolean(this.#draft.autoPauseOnBlur)
+      viewport: {
+        ...(this.#project.config?.viewport || {}),
+        webgl2: Boolean(this.#draft.webgl2),
+        width,
+        height,
+        backgroundColor: bgHex,
+        pixelRatio: pixelRatioValue,
+        antialias: Boolean(this.#draft.antialias),
+        preserveDrawingBuffer: Boolean(this.#draft.preserveDrawingBuffer),
+        targetFps: Number.isFinite(targetFpsValue) ? targetFpsValue : DEFAULT_VIEWPORT_SETTINGS.targetFps,
+        autoPauseOnBlur: Boolean(this.#draft.autoPauseOnBlur)
+      },
+      physics: {
+        ...(this.#project.config?.physics || {}),
+        enabled: Boolean(this.#draft.physicsEnabled),
+        gravity: { x: gravityX, y: gravityY, z: gravityZ }
+      }
     };
 
     this.#snapshot = { ...this.#draft };
@@ -667,9 +739,9 @@ class ProjectSettings {
   #bindGlobalKeys() {
     this.#handleKeyDown = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-        if (!this.#rootEl || !this.#container?.contains(document.activeElement) && document.activeElement !== document.body) {
-          return;
-        }
+        if (!this.#rootEl) return;
+        const active = document.activeElement;
+        if (active && active !== document.body && !this.#container?.contains(active)) return;
         event.preventDefault();
         if (!this.#isSaving) {
           void this.#handleSave();
@@ -691,7 +763,10 @@ class ProjectSettings {
     root.className = "pg-settings-root";
     this.#rootEl = root;
 
-    const isPure = this.#project?.config?.projectType === "pure";
+    const isPure =
+      typeof this.#project?.isPure === "function"
+        ? this.#project.isPure()
+        : this.#project?.config?.projectType === "pure";
     const is2D = this.#project?.engineType === "2d";
 
     if (!this.#project || isPure) {
@@ -699,9 +774,7 @@ class ProjectSettings {
       empty.className = "pg-settings-empty";
 
       const h3 = document.createElement("h3");
-      h3.textContent = isPure
-        ? "Project Settings Unavailable"
-        : "No Project Loaded";
+      h3.textContent = isPure ? "Project Settings Unavailable" : "No Project Loaded";
 
       const p = document.createElement("p");
       p.textContent = isPure
@@ -748,7 +821,7 @@ class ProjectSettings {
 
     const subtitle = document.createElement("p");
     subtitle.className = "pg-settings-subtitle";
-    subtitle.textContent = "Rename your project, edit metadata, and configure rendering defaults.";
+    subtitle.textContent = "Rename your project, edit metadata, and configure rendering and physics defaults.";
 
     headingWrap.append(titleRow, subtitle);
 
@@ -810,7 +883,8 @@ class ProjectSettings {
       errorBanner,
       this.#buildGeneralCard(is2D),
       this.#buildRenderingCard(is2D),
-      this.#buildDisplayCard()
+      this.#buildDisplayCard(),
+      this.#buildPhysicsCard(is2D)
     );
 
     scroll.appendChild(form);
@@ -826,10 +900,8 @@ class ProjectSettings {
   #buildGeneralCard(is2D) {
     const card = this.#createCard("General", "Project identity and metadata shown on the start page.");
 
-    // Project Name
     const nameField = document.createElement("div");
     nameField.className = "pg-settings-field";
-
     const nameLabel = document.createElement("label");
     nameLabel.className = "pg-settings-label";
     nameLabel.htmlFor = "pg-settings-name";
@@ -855,22 +927,17 @@ class ProjectSettings {
 
     nameField.append(nameLabel, nameInput, nameError);
 
-    // Description
     const descField = document.createElement("div");
     descField.className = "pg-settings-field";
-
     const descLabelRow = document.createElement("div");
     descLabelRow.className = "pg-settings-label-row";
-
     const descLabel = document.createElement("label");
     descLabel.className = "pg-settings-label";
     descLabel.htmlFor = "pg-settings-desc";
     descLabel.textContent = "Description";
-
     const descCount = document.createElement("span");
     descCount.className = "pg-settings-hint";
     this.#dom.descCount = descCount;
-
     descLabelRow.append(descLabel, descCount);
 
     const descInput = document.createElement("textarea");
@@ -884,10 +951,8 @@ class ProjectSettings {
       this.#markDraftChanged();
     });
     this.#dom.descInput = descInput;
-
     descField.append(descLabelRow, descInput);
 
-    // Author & Version
     const metaGrid = document.createElement("div");
     metaGrid.className = "pg-settings-grid-2";
 
@@ -921,7 +986,7 @@ class ProjectSettings {
     versionInput.type = "text";
     versionInput.className = "pg-settings-input";
     versionInput.maxLength = 32;
-    versionInput.placeholder = "1.0.0";
+    versionInput.placeholder = "0.1.0";
     versionInput.addEventListener("input", () => {
       this.#draft.version = versionInput.value;
       this.#markDraftChanged();
@@ -931,7 +996,25 @@ class ProjectSettings {
 
     metaGrid.append(authorField, versionField);
 
-    // Read-only info chips
+    const tagsField = document.createElement("div");
+    tagsField.className = "pg-settings-field";
+    const tagsLabel = document.createElement("label");
+    tagsLabel.className = "pg-settings-label";
+    tagsLabel.htmlFor = "pg-settings-tags";
+    tagsLabel.textContent = "Tags (comma-separated)";
+    const tagsInput = document.createElement("input");
+    tagsInput.id = "pg-settings-tags";
+    tagsInput.type = "text";
+    tagsInput.className = "pg-settings-input";
+    tagsInput.maxLength = 160;
+    tagsInput.placeholder = "e.g. arcade, prototype, multiplayer";
+    tagsInput.addEventListener("input", () => {
+      this.#draft.tags = tagsInput.value;
+      this.#markDraftChanged();
+    });
+    this.#dom.tagsInput = tagsInput;
+    tagsField.append(tagsLabel, tagsInput);
+
     const metaRow = document.createElement("div");
     metaRow.className = "pg-settings-meta-row";
 
@@ -940,13 +1023,12 @@ class ProjectSettings {
       ? new Date(this.#project.metadata.updatedAt).toLocaleString()
       : "—";
 
-    const chips = [
+    for (const [k, v] of [
       ["ID", this.#project.id],
       ["Engine", is2D ? "2D Engine" : "3D Engine"],
       ["Scripting", modeLabel],
       ["Last Saved", updatedAt]
-    ];
-    for (const [k, v] of chips) {
+    ]) {
       const chip = document.createElement("span");
       chip.className = "pg-settings-chip";
       chip.innerHTML = `${k}: <strong></strong>`;
@@ -954,7 +1036,7 @@ class ProjectSettings {
       metaRow.appendChild(chip);
     }
 
-    card.append(nameField, descField, metaGrid, metaRow);
+    card.append(nameField, descField, metaGrid, tagsField, metaRow);
     return card;
   }
 
@@ -964,11 +1046,11 @@ class ProjectSettings {
     resetBtn.className = "pg-btn";
     resetBtn.textContent = "Reset Defaults";
     resetBtn.addEventListener("click", () => {
-      this.#draft.webgl2 = DEFAULT_SETTINGS.webgl2;
-      this.#draft.antialias = DEFAULT_SETTINGS.antialias;
-      this.#draft.preserveDrawingBuffer = DEFAULT_SETTINGS.preserveDrawingBuffer;
-      this.#draft.clearColor = DEFAULT_SETTINGS.clearColor;
-      this.#draft.pixelRatio = DEFAULT_SETTINGS.pixelRatio;
+      this.#draft.webgl2 = DEFAULT_VIEWPORT_SETTINGS.webgl2;
+      this.#draft.antialias = DEFAULT_VIEWPORT_SETTINGS.antialias;
+      this.#draft.preserveDrawingBuffer = DEFAULT_VIEWPORT_SETTINGS.preserveDrawingBuffer;
+      this.#draft.backgroundColor = DEFAULT_VIEWPORT_SETTINGS.backgroundColor;
+      this.#draft.pixelRatio = String(DEFAULT_VIEWPORT_SETTINGS.pixelRatio);
       this.#populateFields();
       this.#markDraftChanged();
     });
@@ -979,7 +1061,6 @@ class ProjectSettings {
       resetBtn
     );
 
-    // WebGL 2 toggle (ON by default)
     const webglRow = this.#createToggleRow({
       id: "pg-settings-webgl2",
       title: "Use WebGL 2",
@@ -997,11 +1078,10 @@ class ProjectSettings {
     this.#dom.webgl2Input = webglRow.input;
     this.#dom.webgl2Badge = webglRow.badge;
 
-    // Antialiasing toggle
     const aaRow = this.#createToggleRow({
       id: "pg-settings-antialias",
       title: "Antialiasing",
-      description: "Smooths jagged polygon edges when creating the rendering context.",
+      description: "Smooths jagged polygon edges when supported by the rendering context (stored in viewport config).",
       onToggle: (checked) => {
         this.#draft.antialias = checked;
         this.#markDraftChanged();
@@ -1009,11 +1089,10 @@ class ProjectSettings {
     });
     this.#dom.antialiasInput = aaRow.input;
 
-    // Preserve Drawing Buffer toggle
     const preserveRow = this.#createToggleRow({
       id: "pg-settings-preserve-buffer",
       title: "Preserve Drawing Buffer",
-      description: "Keeps the previous frame available for screenshots or canvas reads (may reduce performance on some GPUs).",
+      description: "Keeps the previous frame available for screenshots or canvas reads when supported by the context.",
       disabled: is2D,
       onToggle: (checked) => {
         this.#draft.preserveDrawingBuffer = checked;
@@ -1022,7 +1101,6 @@ class ProjectSettings {
     });
     this.#dom.preserveBufferInput = preserveRow.input;
 
-    // Clear Color & Pixel Ratio
     const grid = document.createElement("div");
     grid.className = "pg-settings-grid-2";
 
@@ -1030,8 +1108,8 @@ class ProjectSettings {
     colorField.className = "pg-settings-field";
     const colorLabel = document.createElement("label");
     colorLabel.className = "pg-settings-label";
-    colorLabel.htmlFor = "pg-settings-clear-color-text";
-    colorLabel.textContent = "Default Clear Color";
+    colorLabel.htmlFor = "pg-settings-bg-color-text";
+    colorLabel.textContent = "Viewport Background Color";
 
     const colorWrap = document.createElement("div");
     colorWrap.className = "pg-settings-color-wrap";
@@ -1039,40 +1117,41 @@ class ProjectSettings {
     const colorSwatch = document.createElement("input");
     colorSwatch.type = "color";
     colorSwatch.className = "pg-settings-color-swatch";
-    colorSwatch.setAttribute("aria-label", "Pick clear color");
+    colorSwatch.setAttribute("aria-label", "Pick viewport background color");
 
     const colorText = document.createElement("input");
-    colorText.id = "pg-settings-clear-color-text";
+    colorText.id = "pg-settings-bg-color-text";
     colorText.type = "text";
     colorText.className = "pg-settings-input";
     colorText.maxLength = 7;
     colorText.spellcheck = false;
-    colorText.placeholder = "#0f172a";
+    colorText.placeholder = "#000000";
 
     colorSwatch.addEventListener("input", () => {
-      this.#draft.clearColor = colorSwatch.value.toLowerCase();
-      colorText.value = this.#draft.clearColor;
+      this.#draft.backgroundColor = colorSwatch.value.toLowerCase();
+      colorText.value = this.#draft.backgroundColor;
       this.#markDraftChanged();
     });
 
     colorText.addEventListener("input", () => {
       const val = colorText.value.trim();
       if (/^#[0-9a-fA-F]{6}$/.test(val)) {
-        this.#draft.clearColor = val.toLowerCase();
-        colorSwatch.value = this.#draft.clearColor;
+        this.#draft.backgroundColor = val.toLowerCase();
+        colorSwatch.value = this.#draft.backgroundColor;
         this.#markDraftChanged();
       }
     });
 
     colorText.addEventListener("blur", () => {
-      const normalized = normalizeHex(colorText.value, this.#draft.clearColor);
-      this.#draft.clearColor = normalized;
+      const normalized = normalizeHex(colorText.value, this.#draft.backgroundColor);
+      this.#draft.backgroundColor = normalized;
       colorText.value = normalized;
       colorSwatch.value = normalized;
+      this.#markDraftChanged();
     });
 
-    this.#dom.clearColorSwatch = colorSwatch;
-    this.#dom.clearColorText = colorText;
+    this.#dom.bgColorSwatch = colorSwatch;
+    this.#dom.bgColorText = colorText;
     colorWrap.append(colorSwatch, colorText);
     colorField.append(colorLabel, colorWrap);
 
@@ -1081,16 +1160,16 @@ class ProjectSettings {
     const dprLabel = document.createElement("label");
     dprLabel.className = "pg-settings-label";
     dprLabel.htmlFor = "pg-settings-dpr";
-    dprLabel.textContent = "Pixel Ratio Cap";
+    dprLabel.textContent = "Pixel Ratio";
 
     const dprSelect = document.createElement("select");
     dprSelect.id = "pg-settings-dpr";
     dprSelect.className = "pg-settings-select";
     for (const [value, label] of [
-      ["auto", "Auto (Device Default)"],
-      ["1", "1x (Performance)"],
+      ["1", "1x (Default)"],
       ["1.5", "1.5x (Balanced)"],
-      ["2", "2x (Sharp)"]
+      ["2", "2x (Sharp)"],
+      ["auto", "Auto (Device Default)"]
     ]) {
       const opt = document.createElement("option");
       opt.value = value;
@@ -1132,13 +1211,14 @@ class ProjectSettings {
     widthInput.step = "1";
     widthInput.className = "pg-settings-input";
     widthInput.addEventListener("input", () => {
-      this.#draft.canvasWidth = Number(widthInput.value) || DEFAULT_SETTINGS.canvasWidth;
+      this.#draft.width = widthInput.value === "" ? "" : Number(widthInput.value);
       this.#markDraftChanged();
     });
     widthInput.addEventListener("blur", () => {
-      const clamped = clampInt(widthInput.value, 128, 4096, DEFAULT_SETTINGS.canvasWidth);
-      this.#draft.canvasWidth = clamped;
+      const clamped = clampInt(widthInput.value, 128, 4096, DEFAULT_VIEWPORT_SETTINGS.width);
+      this.#draft.width = clamped;
       widthInput.value = String(clamped);
+      this.#markDraftChanged();
     });
     this.#dom.widthInput = widthInput;
     widthField.append(widthLabel, widthInput);
@@ -1157,13 +1237,14 @@ class ProjectSettings {
     heightInput.step = "1";
     heightInput.className = "pg-settings-input";
     heightInput.addEventListener("input", () => {
-      this.#draft.canvasHeight = Number(heightInput.value) || DEFAULT_SETTINGS.canvasHeight;
+      this.#draft.height = heightInput.value === "" ? "" : Number(heightInput.value);
       this.#markDraftChanged();
     });
     heightInput.addEventListener("blur", () => {
-      const clamped = clampInt(heightInput.value, 128, 4096, DEFAULT_SETTINGS.canvasHeight);
-      this.#draft.canvasHeight = clamped;
+      const clamped = clampInt(heightInput.value, 128, 4096, DEFAULT_VIEWPORT_SETTINGS.height);
+      this.#draft.height = clamped;
       heightInput.value = String(clamped);
+      this.#markDraftChanged();
     });
     this.#dom.heightInput = heightInput;
     heightField.append(heightLabel, heightInput);
@@ -1209,6 +1290,66 @@ class ProjectSettings {
     this.#dom.autoPauseInput = pauseRow.input;
 
     card.append(grid, fpsField, pauseRow.el);
+    return card;
+  }
+
+  #buildPhysicsCard(is2D) {
+    const card = this.#createCard(
+      "Physics",
+      "Default simulation toggle and world gravity vector stored in project.config.physics."
+    );
+
+    const enabledRow = this.#createToggleRow({
+      id: "pg-settings-physics-enabled",
+      title: "Enable Physics",
+      description: "Controls whether rigid bodies are added when launching the project.",
+      onToggle: (checked) => {
+        this.#draft.physicsEnabled = checked;
+        this.#markDraftChanged();
+      }
+    });
+    this.#dom.physicsEnabledInput = enabledRow.input;
+
+    const gravGrid = document.createElement("div");
+    gravGrid.className = "pg-settings-grid-3";
+
+    const makeAxisInput = (axis, disabled = false) => {
+      const key = `gravity${axis}`;
+      const field = document.createElement("div");
+      field.className = "pg-settings-field";
+      const label = document.createElement("label");
+      label.className = "pg-settings-label";
+      label.htmlFor = `pg-settings-grav-${axis.toLowerCase()}`;
+      label.textContent = `Gravity ${axis}`;
+      const input = document.createElement("input");
+      input.id = `pg-settings-grav-${axis.toLowerCase()}`;
+      input.type = "number";
+      input.step = "0.01";
+      input.className = "pg-settings-input";
+      input.disabled = disabled;
+      input.addEventListener("input", () => {
+        this.#draft[key] = input.value === "" ? "" : Number(input.value);
+        this.#markDraftChanged();
+      });
+      input.addEventListener("blur", () => {
+        const fallback = axis === "Y" ? (is2D ? 9.81 : -9.81) : 0;
+        const val = toFiniteNum(input.value, fallback);
+        this.#draft[key] = val;
+        input.value = String(val);
+        this.#markDraftChanged();
+      });
+      this.#dom[`${key}Input`] = input;
+      field.append(label, input);
+      return field;
+    };
+
+    gravGrid.append(
+      makeAxisInput("X"),
+      makeAxisInput("Y"),
+      makeAxisInput("Z", is2D)
+    );
+
+    card.append(enabledRow.el, gravGrid);
     return card;
   }
 
@@ -1296,6 +1437,7 @@ class ProjectSettings {
     this.#dom.descInput.value = this.#draft.description;
     this.#dom.authorInput.value = this.#draft.author;
     this.#dom.versionInput.value = this.#draft.version;
+    this.#dom.tagsInput.value = this.#draft.tags;
     this.#syncDescCount();
 
     this.#dom.webgl2Input.checked = this.#draft.webgl2;
@@ -1308,20 +1450,26 @@ class ProjectSettings {
     this.#dom.preserveBufferInput.checked = this.#draft.preserveDrawingBuffer;
     this.#dom.preserveBufferInput.setAttribute("aria-checked", this.#draft.preserveDrawingBuffer ? "true" : "false");
 
-    this.#dom.clearColorSwatch.value = this.#draft.clearColor;
-    this.#dom.clearColorText.value = this.#draft.clearColor;
+    this.#dom.bgColorSwatch.value = this.#draft.backgroundColor;
+    this.#dom.bgColorText.value = this.#draft.backgroundColor;
 
     this.#dom.dprSelect.value = this.#draft.pixelRatio;
     this.#dom.dprSelect._customSelect?.sync();
 
-    this.#dom.widthInput.value = String(this.#draft.canvasWidth);
-    this.#dom.heightInput.value = String(this.#draft.canvasHeight);
+    this.#dom.widthInput.value = String(this.#draft.width);
+    this.#dom.heightInput.value = String(this.#draft.height);
 
     this.#dom.fpsSelect.value = this.#draft.targetFps;
     this.#dom.fpsSelect._customSelect?.sync();
 
     this.#dom.autoPauseInput.checked = this.#draft.autoPauseOnBlur;
     this.#dom.autoPauseInput.setAttribute("aria-checked", this.#draft.autoPauseOnBlur ? "true" : "false");
+
+    this.#dom.physicsEnabledInput.checked = this.#draft.physicsEnabled;
+    this.#dom.physicsEnabledInput.setAttribute("aria-checked", this.#draft.physicsEnabled ? "true" : "false");
+    this.#dom.gravityXInput.value = String(this.#draft.gravityX);
+    this.#dom.gravityYInput.value = String(this.#draft.gravityY);
+    this.#dom.gravityZInput.value = String(this.#draft.gravityZ);
   }
 
   #syncDescCount() {
@@ -1410,9 +1558,13 @@ class ProjectSettings {
       if (this.#autoSave && typeof this.#project.save === "function") {
         await this.#project.save();
       }
+      const saved = await this.#onSave?.(this.#project);
+      if (saved === false) {
+        this.#showError("Failed to save project settings.");
+        return;
+      }
       this.#showStatus("Project settings saved.");
       this.#onChange?.(this.#draft, { dirty: false });
-      await this.#onSave?.(this.#project);
     } catch (err) {
       console.error("[Playground] Failed to save project settings:", err);
       this.#showError(err instanceof Error ? err.message : "Failed to save project settings.");
@@ -1423,4 +1575,4 @@ class ProjectSettings {
   }
 }
 
-export { ProjectSettings, DEFAULT_SETTINGS, getProjectGLSLVersion };
+export { ProjectSettings, DEFAULT_VIEWPORT_SETTINGS, getProjectGLSLVersion };
