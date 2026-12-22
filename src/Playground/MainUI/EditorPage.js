@@ -255,10 +255,34 @@ class EditorPage {
     if ((workspace === "shader" || workspace === "terrain") && this.project?.engineType === "2d") {
       return;
     }
+    if ((workspace === "settings" || workspace === "loading") && this._isPureProject()) {
+      return;
+    }
+
+    if (this.mountedEditorKind === "settings" && workspace !== "settings") {
+      const res = this.activeEditorInstance?.flush?.();
+      if (res && res.ok === false) {
+        this.consoleDrawer.log(res.error || "Fix invalid project settings before leaving.", "warn");
+        return;
+      }
+      if (res?.changed) {
+        this._markDirty(false);
+        this._syncViewportToConfig();
+      }
+    }
+
+    if (workspace === "settings" && this.activeWorkspace !== "settings") {
+      this._lastWorkspace = this.activeWorkspace;
+    }
+
     this.activeWorkspace = workspace;
     this.selectedNode = null;
     await this._syncCenterEditors();
     this.render();
+  }
+
+  _syncViewportToConfig() {
+    this.viewportInstance?.applyViewportSettings?.();
   }
 
   async _mountViewport() {
@@ -297,8 +321,9 @@ class EditorPage {
   }
 
   async _syncCenterEditors() {
-    const showScene = this.activeWorkspace === "scene" || this.splitView;
-    const showEditor = this.activeWorkspace !== "scene" || this.splitView;
+    const isSettings = this.activeWorkspace === "settings";
+    const showScene = !isSettings && (this.activeWorkspace === "scene" || this.splitView);
+    const showEditor = isSettings || this.activeWorkspace !== "scene" || this.splitView;
 
     this.dom.sceneHost.hidden = !showScene;
     this.dom.editorHost.hidden = !showEditor;
@@ -332,35 +357,48 @@ class EditorPage {
       model: ModelEditor,
       shader: globalThis.Playground?.ShaderEditor,
       terrain: globalThis.Playground?.TerrainEditor,
-      loading: LoadingScreenEditor
+      loading: LoadingScreenEditor,
+      settings: ProjectSettings
     };
 
     const EditorClass = EditorMap[targetKind];
     if (typeof EditorClass === "function") {
-      this.activeEditorInstance = new EditorClass({
-        project: this.project,
-        resource: this.activeResource,
-        onChange: (compiledText) => {
-          if (typeof compiledText === "string") {
-            this.consoleDrawer.setCompiledOutput(compiledText);
-          }
-          this._markDirty();
-        },
-        onRun: () => {
-          if (this.transportMode !== "running") {
-            this.setTransportMode("running");
-          }
-        },
-        onSave: () => {
-          this.saveProject();
-        },
-        onSelectNode: (node, blockDef) => {
-          this.selectedNode = node;
-          this.activeBlockDef = blockDef || null;
-          this.render();
-        },
-        onLog: (msg, level) => this.consoleDrawer.log(msg, level)
-      });
+      const editorOptions =
+        targetKind === "settings"
+          ? {
+              project: this.project,
+              autoSave: false,
+              onChange: () => this._markDirty(false),
+              onSave: () => this.saveProject(),
+              onBack: () => this.setWorkspace(this._lastWorkspace || "scene"),
+              onLog: (msg, level) => this.consoleDrawer.log(msg, level)
+            }
+          : {
+              project: this.project,
+              resource: this.activeResource,
+              onChange: (compiledText) => {
+                if (typeof compiledText === "string") {
+                  this.consoleDrawer.setCompiledOutput(compiledText);
+                }
+                this._markDirty();
+              },
+              onRun: () => {
+                if (this.transportMode !== "running") {
+                  this.setTransportMode("running");
+                }
+              },
+              onSave: () => {
+                this.saveProject();
+              },
+              onSelectNode: (node, blockDef) => {
+                this.selectedNode = node;
+                this.activeBlockDef = blockDef || null;
+                this.render();
+              },
+              onLog: (msg, level) => this.consoleDrawer.log(msg, level)
+            };
+
+      this.activeEditorInstance = new EditorClass(editorOptions);
       await this.activeEditorInstance.mount(this.dom.editorHost);
       if (targetKind === "loading") {
         CustomSelect.enhanceAll(this.dom.editorHost);
@@ -420,6 +458,8 @@ class EditorPage {
       this.activeResource = { kind: "terrain", id: entry.id };
     } else if (kind === "loading") {
       this.activeResource = { kind: "loading", id: "loading_screen", name: "Loading Screen" };
+    } else if (kind === "settings") {
+      this.activeResource = { kind: "settings", id: "project_settings", name: "Project Settings" };
     }
   }
 
@@ -672,7 +712,17 @@ class EditorPage {
     this.transportMode = mode;
 
     if (mode === "running") {
-      this.activeEditorInstance?.flush?.();
+      const flushRes = this.activeEditorInstance?.flush?.();
+      if (this.mountedEditorKind === "settings" && flushRes && flushRes.ok === false) {
+        this.transportMode = "stopped";
+        this.consoleDrawer.log(flushRes.error || "Fix invalid project settings before running.", "warn");
+        this.render();
+        return;
+      }
+      if (this.mountedEditorKind === "settings" && flushRes?.changed) {
+        this._markDirty(false);
+        this._syncViewportToConfig();
+      }
 
       this.activeEditorInstance?.setRunning?.(true);
       this.consoleDrawer.log("Running game...");
@@ -691,17 +741,26 @@ class EditorPage {
   }
 
   async saveProject() {
-    if (!this.project || this.isSaving) return;
+    if (!this.project || this.isSaving) return false;
     this.isSaving = true;
     this.render();
 
     try {
-      this.activeEditorInstance?.flush?.();
+      const flushRes = this.activeEditorInstance?.flush?.();
+      if (this.mountedEditorKind === "settings" && flushRes && flushRes.ok === false) {
+        this.consoleDrawer.log(flushRes.error || "Fix invalid project settings before saving.", "warn");
+        return false;
+      }
+      if (this.mountedEditorKind === "settings") {
+        this._syncViewportToConfig();
+      }
       await this.project.save();
       this.dirty = false;
       this.consoleDrawer.log(`Saved "${this.project.metadata.name}".`);
+      return true;
     } catch (err) {
       this.consoleDrawer.log(`Save failed: ${err.message}`, "error");
+      return false;
     } finally {
       this.isSaving = false;
       this.render();
@@ -772,15 +831,22 @@ class EditorPage {
 
   _applyGridLayout() {
     if (!this.dom.ideBody) return;
+    const isFullWidth = this.activeWorkspace === "settings";
     const isGraphOnly =
       !this.splitView && ["logic", "shader", "terrain", "loading"].includes(this.activeWorkspace);
 
-    this.dom.leftSlot.hidden = isGraphOnly;
-    this.dom.leftResizer.hidden = isGraphOnly;
+    this.dom.leftSlot.hidden = isGraphOnly || isFullWidth;
+    this.dom.leftResizer.hidden = isGraphOnly || isFullWidth;
+    this.dom.rightSlot.hidden = isFullWidth;
+    if (this.dom.rightResizer) this.dom.rightResizer.hidden = isFullWidth;
 
-    this.dom.ideBody.style.gridTemplateColumns = isGraphOnly
-      ? `1fr 4px ${this.rightWidth}px`
-      : `${this.leftWidth}px 4px 1fr 4px ${this.rightWidth}px`;
+    if (isFullWidth) {
+      this.dom.ideBody.style.gridTemplateColumns = "1fr";
+    } else if (isGraphOnly) {
+      this.dom.ideBody.style.gridTemplateColumns = `1fr 4px ${this.rightWidth}px`;
+    } else {
+      this.dom.ideBody.style.gridTemplateColumns = `${this.leftWidth}px 4px 1fr 4px ${this.rightWidth}px`;
+    }
 
     const bottomH = this.consoleDrawer.collapsed ? 32 : this.bottomHeight;
     this.dom.bottomSlot.style.height = `${bottomH}px`;
