@@ -106,6 +106,22 @@ const PROJECT_WIZARD_CSS = `
     gap: 7px;
   }
 
+  .pg-wizard-field[hidden],
+  .pg-wizard-note[hidden] {
+    display: none;
+  }
+
+  .pg-wizard-note {
+    margin: 0;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--pg-text-secondary);
+    background: var(--pg-bg-subtle);
+    border: 1px solid var(--pg-border);
+    border-radius: var(--pg-radius-sm);
+  }
+
   .pg-wizard-label {
     font-size: 12px;
     font-weight: 600;
@@ -275,6 +291,30 @@ const PROJECT_WIZARD_CSS = `
   }
 `;
 
+const PROJECT_TYPE_CHOICES = [
+  {
+    id: "standard",
+    title: "Standard Project",
+    description: "Full scene editor, hierarchy, visual blocks or scripts, and edit-mode viewport.",
+    iconPaths: [
+      "M3 5H21V19H3V5Z",
+      "M9 5V19",
+      "M9 12H21"
+    ]
+  },
+  {
+    id: "pure",
+    title: "Pure Project",
+    description: "Single main.js entry script launched directly in a canvas window with no scene editor.",
+    iconPaths: [
+      "M4 5H20V19H4V5Z",
+      "M9 9.5L7 12L9 14.5",
+      "M15 9.5L17 12L15 14.5",
+      "M12.8 8.5L11.2 15.5"
+    ]
+  }
+];
+
 const ENGINE_CHOICES = [
   {
     id: "2d",
@@ -351,9 +391,13 @@ class ProjectWizard {
   #submitBtn = null;
   #cancelBtn = null;
   #closeBtn = null;
+  #projectTypeButtons = new Map();
   #engineButtons = new Map();
   #scriptingButtons = new Map();
+  #scriptField = null;
+  #pureNote = null;
 
+  #projectType = "standard";
   #engineType = "3d";
   #scriptingMode = "visual";
   #isSubmitting = false;
@@ -363,6 +407,9 @@ class ProjectWizard {
   #handleKeyDown = null;
 
   constructor(options = {}) {
+    if (options.projectType === "standard" || options.projectType === "pure") {
+      this.#projectType = options.projectType;
+    }
     if (options.engineType === "2d" || options.engineType === "3d") {
       this.#engineType = options.engineType;
     }
@@ -441,7 +488,7 @@ class ProjectWizard {
 
     const subtitle = document.createElement("p");
     subtitle.className = "pg-wizard-subtitle";
-    subtitle.textContent = "Configure the engine dimension and primary scripting workflow.";
+    subtitle.textContent = "Configure the project type, engine dimension, and scripting workflow.";
 
     titleGroup.append(title, subtitle);
 
@@ -491,6 +538,39 @@ class ProjectWizard {
     errorEl.hidden = true;
 
     nameField.append(nameLabel, nameInput, errorEl);
+
+    const projectTypeField = document.createElement("div");
+    projectTypeField.className = "pg-wizard-field";
+
+    const projectTypeLabel = document.createElement("span");
+    projectTypeLabel.className = "pg-wizard-label";
+    projectTypeLabel.id = "pg-wizard-type-label";
+    projectTypeLabel.textContent = "Project Type";
+
+    const projectTypeGroup = document.createElement("div");
+    projectTypeGroup.className = "pg-wizard-options";
+    projectTypeGroup.setAttribute("role", "radiogroup");
+    projectTypeGroup.setAttribute("aria-labelledby", "pg-wizard-type-label");
+
+    this.#projectTypeButtons.clear();
+    for (const choice of PROJECT_TYPE_CHOICES) {
+      const btn = this.#createChoiceCard(
+        choice,
+        choice.id === this.#projectType,
+        () => {
+          if (this.#isSubmitting) {
+            return;
+          }
+          this.#projectType = choice.id;
+          this.#syncChoiceSelection(this.#projectTypeButtons, this.#projectType);
+          this.#syncProjectTypeUI();
+        }
+      );
+      this.#projectTypeButtons.set(choice.id, btn);
+      projectTypeGroup.appendChild(btn);
+    }
+
+    projectTypeField.append(projectTypeLabel, projectTypeGroup);
 
     // 2. Engine Type (2D / 3D)
     const engineField = document.createElement("div");
@@ -558,7 +638,12 @@ class ProjectWizard {
 
     scriptField.append(scriptLabel, scriptGroup);
 
-    form.append(nameField, engineField, scriptField);
+    const pureNote = document.createElement("p");
+    pureNote.className = "pg-wizard-note";
+    pureNote.textContent =
+      "Pure projects start with a single main.js JavaScript file (no visual blocks, scene hierarchy, or edit-mode viewport). Click Play in the editor to launch the canvas window.";
+
+    form.append(nameField, projectTypeField, engineField, scriptField, pureNote);
 
     // Footer
     const footer = document.createElement("div");
@@ -596,6 +681,10 @@ class ProjectWizard {
     this.#submitBtn = submitBtn;
     this.#cancelBtn = cancelBtn;
     this.#closeBtn = closeBtn;
+
+    this.#scriptField = scriptField;
+    this.#pureNote = pureNote;
+    this.#syncProjectTypeUI();
   }
 
   #createChoiceCard(choice, isSelected, onSelect) {
@@ -641,6 +730,16 @@ class ProjectWizard {
       const active = id === selectedId;
       btn.classList.toggle("is-selected", active);
       btn.setAttribute("aria-checked", active ? "true" : "false");
+    }
+  }
+
+  #syncProjectTypeUI() {
+    const isPure = this.#projectType === "pure";
+    if (this.#scriptField) {
+      this.#scriptField.hidden = isPure;
+    }
+    if (this.#pureNote) {
+      this.#pureNote.hidden = !isPure;
     }
   }
 
@@ -694,10 +793,15 @@ class ProjectWizard {
     this.#setSubmitting(true);
 
     try {
+      const isPure = this.#projectType === "pure";
       const project = Project.create({
         name,
         engineType: this.#engineType,
-        scriptingMode: this.#scriptingMode
+        scriptingMode: isPure ? "text" : this.#scriptingMode,
+        projectType: this.#projectType,
+        config: {
+          projectType: this.#projectType
+        }
       });
       await project.save();
 
@@ -736,8 +840,11 @@ class ProjectWizard {
     this.#submitBtn = null;
     this.#cancelBtn = null;
     this.#closeBtn = null;
+    this.#projectTypeButtons.clear();
     this.#engineButtons.clear();
     this.#scriptingButtons.clear();
+    this.#scriptField = null;
+    this.#pureNote = null;
     this.#isSubmitting = false;
     this.#root = null;
   }
