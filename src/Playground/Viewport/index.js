@@ -855,6 +855,10 @@ class Viewport {
     this.onLog?.(message, level);
   }
 
+  _isPureProject() {
+    return this.project?.config?.projectType === "pure";
+  }
+
   async mount(container) {
     if (!container) return this;
     Viewport.ensureStyles();
@@ -862,6 +866,29 @@ class Viewport {
     this.container = container;
 
     const is2D = this.project?.engineType === "2d";
+
+    if (this._isPureProject()) {
+      container.innerHTML = `
+        <div class="glb-vp-root" style="display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:13px;padding:24px;text-align:center;">
+          Pure ${is2D ? "2D" : "3D"} Project — Click <strong style="margin:0 4px;color:#e2e8f0;">Play</strong> to launch the canvas window.
+        </div>
+      `;
+      this.dom = {};
+      this.engineCanvas = null;
+      this.overlayCanvas = null;
+      this.overlayCtx = null;
+      this.selectedObjectId = null;
+
+      window.addEventListener("message", this._boundPopupMessage);
+      window.addEventListener("beforeunload", this._boundBeforeUnload);
+
+      this.onLog?.(
+        `Pure ${is2D ? "2D" : "3D"} launcher ready (no edit-mode scene viewport).`,
+        "info"
+      );
+      void this.compileProjectCode();
+      return this;
+    }
 
     container.innerHTML = `
       <div class="glb-vp-root">
@@ -994,7 +1021,7 @@ class Viewport {
     window.removeEventListener("keyup", this._boundEditorKeyUp);
     window.removeEventListener("message", this._boundPopupMessage);
     window.removeEventListener("beforeunload", this._boundBeforeUnload);
-    if (document.pointerLockElement === this.engineCanvas) {
+    if (this.engineCanvas && document.pointerLockElement === this.engineCanvas) {
       document.exitPointerLock?.();
     }
     document.removeEventListener("pointerlockchange", this._boundPointerLockChange);
@@ -2105,7 +2132,7 @@ class Viewport {
   }
 
   renderEditPreview() {
-    if (!this.project) return;
+    if (!this.project || this._isPureProject()) return;
     if (this.project.engineType === "2d") {
       this._syncEditEngineScene();
     }
@@ -2856,7 +2883,9 @@ class Viewport {
     lines.push(`const canvas = document.getElementById("game-canvas");`);
     lines.push(`canvas.width = ${Number(vp.width || 1280)};`);
     lines.push(`canvas.height = ${Number(vp.height || 720)};`);
-    lines.push(`var game = null;`);
+    if (!this._isPureProject()) {
+      lines.push(`var game = null;`);
+    }
     lines.push(``);
 
     const embeddedAssets = {};
@@ -2877,6 +2906,96 @@ class Viewport {
     lines.push(`const EMBEDDED_ASSETS = ${JSON.stringify(embeddedAssets, null, 2)};`);
     lines.push(requestOverrides);
     lines.push(``);
+
+    if (this._isPureProject()) {
+      const entryScript = project.scripts?.[0]?.source || "";
+      const pureResources = is2D
+        ? {}
+        : {
+            materials: project.materials || [],
+            models: project.models || []
+          };
+
+      lines.push(`// --- Pure Project Resources & Embedded Asset Helpers ---`);
+      lines.push(`const PROJECT_RESOURCES = ${JSON.stringify(pureResources, null, 2)};`);
+      lines.push(`const ProjectAssets = (() => {`);
+      lines.push(`  const _isExternalUrl = (v) => /^(?:https?:)?\\/\\//i.test(String(v || "").trim());`);
+      lines.push(`  const resolveAssetId = (idOrName) => {`);
+      lines.push(`    const key = String(idOrName || "").trim();`);
+      lines.push(`    if (!key || _isExternalUrl(key)) return null;`);
+      lines.push(`    if (EMBEDDED_ASSETS[key]) return key;`);
+      lines.push(`    for (const [id, entry] of Object.entries(EMBEDDED_ASSETS)) {`);
+      lines.push(`      if (entry?.name === key) return id;`);
+      lines.push(`    }`);
+      lines.push(`    return null;`);
+      lines.push(`  };`);
+      lines.push(`  const resolveEmbeddedAssetUrl = (idOrName) => {`);
+      lines.push(`    if (_isExternalUrl(idOrName)) throw new Error("External URLs are disabled. Use a project asset ID or name.");`);
+      lines.push(`    const id = resolveAssetId(idOrName);`);
+      lines.push(`    const dataUrl = id ? EMBEDDED_ASSETS[id]?.dataUrl : null;`);
+      lines.push(`    if (!dataUrl) throw new Error("Embedded asset not found: " + String(idOrName || ""));`);
+      lines.push(`    return { id, dataUrl };`);
+      lines.push(`  };`);
+      lines.push(`  const getAssetDataUrl = (idOrName) => resolveEmbeddedAssetUrl(idOrName).dataUrl;`);
+      lines.push(`  const getAssetBlob = (idOrName) => {`);
+      lines.push(`    const { dataUrl } = resolveEmbeddedAssetUrl(idOrName);`);
+      lines.push(`    const [header, b64] = dataUrl.split(",");`);
+      lines.push(`    const mime = header.match(/:(.*?);/)?.[1] || "application/octet-stream";`);
+      lines.push(`    const bin = atob(b64);`);
+      lines.push(`    const bytes = new Uint8Array(bin.length);`);
+      lines.push(`    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);`);
+      lines.push(`    return new Blob([bytes], { type: mime });`);
+      lines.push(`  };`);
+      lines.push(`  const loadAssetImage = (idOrName) => {`);
+      lines.push(`    const { dataUrl } = resolveEmbeddedAssetUrl(idOrName);`);
+      lines.push(`    return new Promise((resolve, reject) => {`);
+      lines.push(`      const img = new Image();`);
+      lines.push(`      img.onload = () => resolve(img);`);
+      lines.push(`      img.onerror = () => reject(new Error("Failed to decode image asset: " + String(idOrName || "")));`);
+      lines.push(`      img.src = dataUrl;`);
+      lines.push(`    });`);
+      lines.push(`  };`);
+      lines.push(`  const loadProjectAsset = async (type, idOrName) => {`);
+      lines.push(`    const { id, dataUrl } = resolveEmbeddedAssetUrl(idOrName);`);
+      lines.push(`    const mgr = globalThis.GameLibCore?.AssetManager?.shared;`);
+      lines.push(`    if (typeof mgr?.load === "function") return mgr.load(type, dataUrl);`);
+      lines.push(`    if (type === "image") return loadAssetImage(id);`);
+      lines.push(`    const blob = getAssetBlob(id);`);
+      lines.push(`    if (type === "json") return JSON.parse(await blob.text());`);
+      lines.push(`    if (type === "text") return blob.text();`);
+      lines.push(`    if (type === "arraybuffer") return blob.arrayBuffer();`);
+      lines.push(`    return blob;`);
+      lines.push(`  };`);
+      lines.push(`  return { resolveAssetId, resolveEmbeddedAssetUrl, getAssetDataUrl, getAssetBlob, loadAssetImage, loadProjectAsset };`);
+      lines.push(`})();`);
+      lines.push(`globalThis.ProjectAssets = ProjectAssets;`);
+      lines.push(``);
+      lines.push(`// Pause / Resume bridge (works when the script assigns globalThis.game = game)`);
+      lines.push(`window.addEventListener("message", (e) => {`);
+      lines.push(`  const msg = e.data;`);
+      lines.push(`  if (!msg || msg.source !== "gamelib-ide") return;`);
+      lines.push(`  const g = globalThis.game;`);
+      lines.push(`  if (!g) return;`);
+      lines.push(`  if (msg.type === "pause") {`);
+      lines.push(`    g.pause?.();`);
+      lines.push(`    g.setActive?.(false);`);
+      lines.push(`    g.setRendering?.(false);`);
+      lines.push(`    g.inputManager?.setActive?.(false);`);
+      lines.push(`  } else if (msg.type === "resume") {`);
+      lines.push(`    g.resume?.();`);
+      lines.push(`    g.setActive?.(true);`);
+      lines.push(`    g.setRendering?.(true);`);
+      lines.push(`    g.inputManager?.setActive?.(true);`);
+      lines.push(`  }`);
+      lines.push(`});`);
+      lines.push(``);
+      lines.push(`// --- Single Project Script ---`);
+      lines.push(entryScript);
+
+      const fullCode = lines.join("\n");
+      this.onCompiledCode?.(fullCode);
+      return fullCode;
+    }
 
     if (is2D) {
       lines.push(`const renderCanvas = document.createElement("canvas");`);
