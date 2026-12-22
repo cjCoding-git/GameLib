@@ -989,16 +989,6 @@ EditorPage.STYLES = `
   outline: none;
 }
 
-.glb-ide-dirty-dot {
-  display: inline-block;
-  margin-left: 7px;
-  margin-right: 12px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #f59e0b;
-}
-
 .glb-ide-tabs {
   display: flex;
   align-items: center;
