@@ -57,7 +57,7 @@ class Header {
         </div>
 
         <nav class="glb-ide-tabs" aria-label="Editor Workspaces">
-          <button type="button" class="glb-ide-tab" data-workspace="scene">Scene</button>
+          <button type="button" class="glb-ide-tab" data-workspace="scene" data-ref="tabScene">Scene</button>
           <button type="button" class="glb-ide-tab" data-workspace="logic" data-ref="tabLogic">Logic</button>
           <button type="button" class="glb-ide-tab" data-workspace="text" data-ref="tabText">Script</button>
           <button type="button" class="glb-ide-tab" data-workspace="image" data-ref="tabImage">Image</button>
@@ -195,24 +195,48 @@ class Header {
     if (!this.container || !state?.project) return;
     const { project, activeWorkspace, splitView, transportMode, dirty, isSaving, isExporting } = state;
     const is2D = project.engineType === "2d";
-
-    this.dom.engineBadge.textContent = project.engineType.toUpperCase();
+    const isPure = project.config?.projectType === "pure";
+  
+    this.dom.engineBadge.textContent = isPure
+      ? `PURE ${project.engineType.toUpperCase()}`
+      : project.engineType.toUpperCase();
     this.dom.engineBadge.classList.toggle("is-2d", is2D);
-
+    this.dom.engineBadge.classList.toggle("is-pure", isPure);
+  
     if (document.activeElement !== this.dom.projectTitle) {
       this.dom.projectTitle.value = project.metadata?.name || "Untitled Project";
     }
     this.dom.dirtyDot.hidden = !dirty;
-
-    // Keep the scripting workspace aligned with the project's selected mode.
-    const isVisualProject = project.scriptingMode !== "text";
+  
+    // No scene picker or split view in Pure mode
+    this.dom.scenePicker.hidden = isPure;
+    this.dom.btnSplit.hidden = isPure;
+  
+    // Pure mode is always single-script; hide visual Scene & Logic tabs
+    const isVisualProject = !isPure && project.scriptingMode !== "text";
+    this.dom.tabScene.hidden = isPure;
     this.dom.tabLogic.hidden = !isVisualProject;
     this.dom.tabText.hidden = isVisualProject;
-
-    // Engine-specific asset/world editors
+  
+    // Keep image (2D/3D) and model (3D only); hide shader, terrain, and loading screen
+    this.dom.tabImage.hidden = false;
     this.dom.tabModel.hidden = is2D;
-    this.dom.tabShader.hidden = is2D;
-    this.dom.tabTerrain.hidden = is2D;
+    this.dom.tabShader.hidden = is2D || isPure;
+    this.dom.tabTerrain.hidden = is2D || isPure;
+    this.dom.tabLoading.hidden = isPure;
+  
+    const scenes = project.scenes || [];
+    const activeSceneId = project.config?.activeSceneId;
+    this.dom.sceneSelect.innerHTML = "";
+    scenes.forEach((scene) => {
+      const opt = document.createElement("option");
+      opt.value = scene.id;
+      opt.textContent = scene.name;
+      opt.selected = scene.id === activeSceneId;
+      this.dom.sceneSelect.appendChild(opt);
+    });
+    this.dom.sceneSelect._customSelect?.sync();
+    this.dom.btnDeleteScene.disabled = isPure || scenes.length <= 1;
 
     const activeSceneId = project.config.activeSceneId;
     this.dom.sceneSelect.innerHTML = "";
