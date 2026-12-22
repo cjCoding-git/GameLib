@@ -71,6 +71,63 @@ function normalizeLoadingScreenConfig(raw = {}) {
   };
 }
 
+function createDefaultPureScript(engineType) {
+  if (engineType === "2d") {
+    return [
+      "// Pure 2D entry script",
+      "// Available: canvas, EMBEDDED_ASSETS, PROJECT_RESOURCES, ProjectAssets",
+      "",
+      "const renderCanvas = document.createElement('canvas');",
+      "renderCanvas.width = canvas.width;",
+      "renderCanvas.height = canvas.height;",
+      "const renderCtx = GameLib2D.GameLib.getContext(renderCanvas);",
+      "const viewportCtx = GameLib2D.GameLib.getContext(canvas);",
+      "",
+      "const game = new GameLib2D.GameLib(renderCanvas, renderCtx, canvas, viewportCtx, {",
+      "  canvas,",
+      "  width: canvas.width,",
+      "  height: canvas.height",
+      "});",
+      "globalThis.game = game;",
+      "",
+      "game.setScene?.('init');",
+      "game.setClearColor?.('#0f172a');",
+      "game.setActive?.(true);",
+      "game.setRendering?.(true);",
+      "game.inputManager?.setActive?.(true);"
+    ].join("\n");
+  }
+
+  return [
+    "// Pure 3D entry script",
+    "// Available: canvas, EMBEDDED_ASSETS, PROJECT_RESOURCES, ProjectAssets",
+    "",
+    "let gl = GameLib3D.GameLib.getContext(canvas, true);",
+    "let webGL2 = true;",
+    "if (!gl) {",
+    "  gl = GameLib3D.GameLib.getContext(canvas, false);",
+    "  webGL2 = false;",
+    "}",
+    "",
+    "const game = new GameLib3D.GameLib(canvas, gl, {",
+    "  canvas,",
+    "  width: canvas.width,",
+    "  height: canvas.height,",
+    "  webGL2",
+    "});",
+    "globalThis.game = game;",
+    "",
+    "const bg = [0.06, 0.09, 0.16, 1];",
+    "if (typeof game.setClearColor === 'function') {",
+    "  if (game.setClearColor.length >= 3) game.setClearColor(...bg);",
+    "  else game.setClearColor(bg);",
+    "}",
+    "game.setActive?.(true);",
+    "game.setRendering?.(true);",
+    "game.inputManager?.setActive?.(true);"
+  ].join("\n");
+}
+
 function createDefaultConfig(engineType, overrides = {}) {
   const is2D = engineType === "2d";
   const baseConfig = {
@@ -250,7 +307,8 @@ class Project {
 
     this.id = data.id || generateId("proj");
     this.engineType = data.engineType === "2d" ? "2d" : "3d";
-    this.scriptingMode = data.scriptingMode === "text" ? "text" : "visual";
+    const isPure = data.projectType === "pure" || data.config?.projectType === "pure";
+    this.scriptingMode = isPure ? "text" : data.scriptingMode === "text" ? "text" : "visual";
 
     this.metadata = {
       name: data.metadata?.name || data.name || "Untitled Project",
@@ -263,18 +321,29 @@ class Project {
       thumbnailAssetId: data.metadata?.thumbnailAssetId || null
     };
 
-    this.config = createDefaultConfig(this.engineType, data.config || {});
+    this.config = createDefaultConfig(this.engineType, {
+      ...(data.config || {}),
+      projectType: isPure ? "pure" : "standard"
+    });
 
     this.scenes = Array.isArray(data.scenes) && data.scenes.length > 0
       ? cloneData(data.scenes)
-      : [createDefaultScene(this.engineType)];
+      : isPure
+        ? [{ id: generateId("scene"), name: "Main Scene", objects: [], environment: {} }]
+        : [createDefaultScene(this.engineType)];
 
     if (!this.config.activeSceneId || !this.scenes.some((s) => s.id === this.config.activeSceneId)) {
-      this.config.activeSceneId = this.scenes[0].id;
+      this.config.activeSceneId = this.scenes[0]?.id || null;
     }
 
     this.codeBlocks = Array.isArray(data.codeBlocks) ? cloneData(data.codeBlocks) : [];
     this.scripts = Array.isArray(data.scripts) ? cloneData(data.scripts) : [];
+    if (isPure && this.scripts.length === 0) {
+      this.addScript({
+        name: "main.js",
+        source: createDefaultPureScript(this.engineType)
+      });
+    }
     this.shaders = Array.isArray(data.shaders) ? cloneData(data.shaders) : [];
     this.models = Array.isArray(data.models) ? cloneData(data.models) : [];
     this.terrains = Array.isArray(data.terrains) ? cloneData(data.terrains) : [];
@@ -381,6 +450,10 @@ class Project {
       this.lastProjectId = null;
       await Storage.removeItem(LAST_PROJECT_KEY);
     }
+  }
+
+  isPure() {
+    return this.config?.projectType === "pure";
   }
 
   getActiveScene() {
