@@ -4,6 +4,7 @@ import { RightSidebar } from "./RightSidebar.js";
 import { ConsoleDrawer } from "./ConsoleDrawer.js";
 import { CustomSelect } from "./CustomSelect.js";
 import { CustomSlider } from "./CustomSlider.js";
+import { ProjectSettings } from "./ProjectSettings.js";
 import { ScriptEditor } from "../ScriptEditor/index.js";
 import { ImageEditor } from "../ImageEditor/index.js";
 import { ModelEditor } from "../ModelEditor/index.js";
@@ -25,7 +26,8 @@ class EditorPage {
     this.onExitToStart = typeof options.onExitToStart === "function" ? options.onExitToStart : null;
 
     // Workspace & selection state
-    this.activeWorkspace = "scene"; // "scene" | "logic" | "shader" | "terrain" | "text"
+    this.activeWorkspace = "scene"; // "scene" | "logic" | "shader" | "terrain" | "text" | "loading" | "settings"
+    this._lastWorkspace = "scene";
     this.splitView = false;
     this.transportMode = "stopped"; // "stopped" | "running" | "paused"
     this.dirty = false;
@@ -49,7 +51,10 @@ class EditorPage {
       onRenameProject: (name) => {
         if (!this.project) return;
         this.project.metadata.name = name.trim() || "Untitled Project";
-        this._markDirty();
+        if (this.mountedEditorKind === "settings") {
+          this.activeEditorInstance?.syncExternalName?.(this.project.metadata.name);
+        }
+        this._markDirty(false);
       },
       onSelectScene: (sceneId) => {
         if (!this.project) return;
@@ -87,6 +92,7 @@ class EditorPage {
       },
       onSelectWorkspace: (ws) => this.setWorkspace(ws),
       onToggleSplit: () => {
+        if (this.activeWorkspace === "settings") return;
         this.splitView = !this.splitView;
         if (this.splitView && this.activeWorkspace === "scene") {
           this.activeWorkspace = this.project?.scriptingMode === "text" ? "text" : "logic";
@@ -188,7 +194,7 @@ class EditorPage {
             <div data-ref="bottomSlot"></div>
           </main>
 
-          <div class="glb-ide-resizer-v" data-resize="right"></div>
+          <div class="glb-ide-resizer-v" data-resize="right" data-ref="rightResizer"></div>
           <div class="glb-ide-right-slot" data-ref="rightSlot"></div>
         </div>
       </div>
