@@ -810,6 +810,7 @@ class Viewport {
     this._boundResize = this.resize.bind(this);
     this._boundWindowMouseMove = this._onWindowMouseMove.bind(this);
     this._boundWindowMouseUp = this._onWindowMouseUp.bind(this);
+    this._boundWindowBlur = this._cancelPointerInteraction.bind(this);
     this._boundEditorKeyDown = (e) => {
       if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
       this._editorKeysDown.add(e.code);
@@ -850,6 +851,17 @@ class Viewport {
     this._boundPointerLockError = () => {};
   }
 
+  _cancelPointerInteraction() {
+    cancelAnimationFrame(this._editorFlyRaf);
+    this._editorFlyRaf = null;
+    this._editorKeysDown.clear();
+    if (this.engineCanvas && document.pointerLockElement === this.engineCanvas) {
+      document.exitPointerLock?.();
+    }
+    this.pointerState = null;
+    if (this.engineCanvas) this.engineCanvas.style.cursor = "grab";
+  }
+
   _logOnce(key, message, level = "warn") {
     if (this._loggedViewportKeys.has(key)) return;
     this._loggedViewportKeys.add(key);
@@ -886,9 +898,7 @@ class Viewport {
 
   _recreateEditCanvasAndBoot() {
     if (!this.container || !this.engineCanvas) return;
-    if (document.pointerLockElement === this.engineCanvas) {
-      document.exitPointerLock?.();
-    }
+    this._cancelPointerInteraction();
     this._destroyEditEngine();
 
     const freshCanvas = document.createElement("canvas");
@@ -1054,7 +1064,7 @@ class Viewport {
 
   destroy() {
     this.stop();
-    cancelAnimationFrame(this._editorFlyRaf);
+    this._cancelPointerInteraction();
     if (this._resizeObserver) {
       this._resizeObserver.disconnect();
       this._resizeObserver = null;
@@ -1062,13 +1072,11 @@ class Viewport {
     window.removeEventListener("resize", this._boundResize);
     window.removeEventListener("mousemove", this._boundWindowMouseMove);
     window.removeEventListener("mouseup", this._boundWindowMouseUp);
+    window.removeEventListener("blur", this._boundWindowBlur);
     window.removeEventListener("keydown", this._boundEditorKeyDown);
     window.removeEventListener("keyup", this._boundEditorKeyUp);
     window.removeEventListener("message", this._boundPopupMessage);
     window.removeEventListener("beforeunload", this._boundBeforeUnload);
-    if (this.engineCanvas && document.pointerLockElement === this.engineCanvas) {
-      document.exitPointerLock?.();
-    }
     document.removeEventListener("pointerlockchange", this._boundPointerLockChange);
     document.removeEventListener("pointerlockerror", this._boundPointerLockError);
 
@@ -3928,6 +3936,7 @@ class Viewport {
     window.addEventListener("resize", this._boundResize);
     window.addEventListener("mousemove", this._boundWindowMouseMove);
     window.addEventListener("mouseup", this._boundWindowMouseUp);
+    window.addEventListener("blur", this._boundWindowBlur);
     window.addEventListener("keydown", this._boundEditorKeyDown);
     window.addEventListener("keyup", this._boundEditorKeyUp);
     window.addEventListener("message", this._boundPopupMessage);
@@ -3953,9 +3962,8 @@ class Viewport {
 
     this._bindCanvasEvents(this.engineCanvas);
   }
-_bindCanvasEvents(canvas) {
-    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
-
+  
+  _bindCanvasEvents(canvas) {
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
     canvas.addEventListener("mousedown", (e) => {
@@ -4152,6 +4160,11 @@ _bindCanvasEvents(canvas) {
       return;
     }
 
+    if (e.buttons === 0 && document.pointerLockElement !== this.engineCanvas) {
+      this._onWindowMouseUp();
+      return;
+    }
+
     // ViewCube pointer-locked orbit (uses movementX/movementY because clientX/Y freeze during lock)
     if (this.pointerState.viewCubeDrag) {
       const locked = document.pointerLockElement === this.engineCanvas;
@@ -4315,47 +4328,51 @@ _bindCanvasEvents(canvas) {
     this.renderEditPreview();
   }
 
-  _onWindowMouseUp() {
-    if (!this.pointerState) return;
-    cancelAnimationFrame(this._editorFlyRaf);
+  _onWindowMouseUp(e) {
+    const ps = this.pointerState;
+    if (!ps) return;
+    if (e && typeof e.button === "number" && e.button !== ps.button && e.buttons !== 0) {
+      return;
+    }
 
-    if (this.pointerState.viewCubeDrag) {
+    this.pointerState = null;
+    cancelAnimationFrame(this._editorFlyRaf);
+    this._editorFlyRaf = null;
+    if (this.engineCanvas) this.engineCanvas.style.cursor = "grab";
+
+    if (ps.viewCubeDrag) {
       if (document.pointerLockElement === this.engineCanvas) {
         document.exitPointerLock?.();
       }
-      if (!this.pointerState.moved && this.pointerState.viewCubeFace) {
-        const face = this.pointerState.viewCubeFace;
+      if (!ps.moved && ps.viewCubeFace) {
+        const face = ps.viewCubeFace;
         if (face.yaw !== null) this.cam3D.yaw = face.yaw;
         this.cam3D.pitch = face.pitch;
         this._apply3DCamera();
       }
-      this.pointerState = null;
-      this.engineCanvas.style.cursor = "grab";
       this.renderEditPreview();
       return;
     }
 
-    if (this.pointerState.gizmoDrag && this.pointerState.moved) {
+    if (ps.gizmoDrag && ps.moved) {
       const scene = this.project?.getActiveScene();
-      const obj = scene?.objects.find((o) => o.id === this.pointerState.gizmoDrag.objectId);
+      const obj = scene?.objects.find((o) => o.id === ps.gizmoDrag.objectId);
       if (obj) {
         this.onObjectChanged?.(obj);
         void this.compileProjectCode();
       }
-    } else if (this.pointerState.dragging2DObject && this.pointerState.moved) {
+    } else if (ps.dragging2DObject && ps.moved) {
       const scene = this.project?.getActiveScene();
-      const obj = scene?.objects.find((o) => o.id === this.pointerState.hitId);
+      const obj = scene?.objects.find((o) => o.id === ps.hitId);
       if (obj) {
         this.onObjectChanged?.(obj);
         void this.compileProjectCode();
       }
-    } else if (!this.pointerState.moved && this.pointerState.button === 0 && !this.pointerState.gizmoDrag) {
-      this.selectedObjectId = this.pointerState.hitId;
-      this.onSelectObject?.(this.pointerState.hitId);
+    } else if (!ps.moved && ps.button === 0 && !ps.gizmoDrag) {
+      this.selectedObjectId = ps.hitId;
       this.renderEditPreview();
+      this.onSelectObject?.(ps.hitId);
     }
-
-    this.pointerState = null;
   }
 }
 
