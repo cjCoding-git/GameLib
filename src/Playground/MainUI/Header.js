@@ -37,7 +37,6 @@ class Header {
           </button>
           <span class="glb-ide-engine-badge" data-ref="engineBadge">3D</span>
           <input type="text" class="glb-ide-project-title" data-ref="projectTitle" aria-label="Project Name" />
-          <span class="glb-ide-dirty-dot" data-ref="dirtyDot" title="Unsaved changes" hidden></span>
 
           <div class="glb-ide-scene-picker" data-ref="scenePicker">
             <div class="glb-ide-scene-select-wrap" data-ref="sceneSelectWrap">
@@ -95,6 +94,8 @@ class Header {
             ${ICONS.save}
             <span data-ref="saveLabel">Save</span>
           </button>
+          
+          <span class="glb-ide-dirty-dot" data-ref="dirtyDot" title="Unsaved changes" hidden></span>
         </div>
       </header>
     `;
