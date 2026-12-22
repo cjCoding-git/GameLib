@@ -91,20 +91,6 @@ const PROJECT_SETTINGS_CSS = `
     color: var(--pg-text-secondary, #475569);
   }
 
-  .pg-settings-dirty-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 11px;
-    font-weight: 600;
-    background: #fef3c7;
-    color: #b45309;
-    border: 1px solid #fde68a;
-  }
-
-  .pg-settings-dirty-badge[hidden],
   .pg-settings-status[hidden],
   .pg-settings-error[hidden],
   .pg-settings-field-error[hidden] {
@@ -622,7 +608,13 @@ class ProjectSettings {
     return this.#draft?.webgl2 !== false ? 300 : 100;
   }
 
-  flush() {
+  markSaved() {
+    if (!this.#draft) return;
+    this.#snapshot = { ...this.#draft };
+    this.#syncActionState();
+  }
+
+  flush({ commitSnapshot = true } = {}) {
     if (!this.#project || !this.#draft) {
       return { ok: false, changed: false, error: "No active project." };
     }
@@ -703,7 +695,9 @@ class ProjectSettings {
       }
     };
 
-    this.#snapshot = { ...this.#draft };
+    if (commitSnapshot) {
+      this.#snapshot = { ...this.#draft };
+    }
     this.#populateFields();
     this.#syncActionState();
     return { ok: true, changed, error: null };
@@ -811,13 +805,7 @@ class ProjectSettings {
     title.className = "pg-settings-title";
     title.textContent = "Project Settings";
 
-    const dirtyBadge = document.createElement("span");
-    dirtyBadge.className = "pg-settings-dirty-badge";
-    dirtyBadge.textContent = "Unsaved changes";
-    dirtyBadge.hidden = true;
-    this.#dom.dirtyBadge = dirtyBadge;
-
-    titleRow.append(title, dirtyBadge);
+    titleRow.append(title);
 
     const subtitle = document.createElement("p");
     subtitle.className = "pg-settings-subtitle";
@@ -1492,11 +1480,15 @@ class ProjectSettings {
 
   #syncActionState() {
     const dirty = this.isDirty();
-    if (this.#dom.dirtyBadge) this.#dom.dirtyBadge.hidden = !dirty;
     if (this.#dom.revertBtn) this.#dom.revertBtn.disabled = !dirty || this.#isSaving;
     if (this.#dom.saveBtn) {
       this.#dom.saveBtn.disabled = !dirty || this.#isSaving;
       this.#dom.saveBtn.textContent = this.#isSaving ? "Saving..." : "Save Settings";
+      this.#dom.saveBtn.title = this.#isSaving
+        ? "Saving project settings..."
+        : dirty
+          ? "Save project settings (Ctrl+S)"
+          : "All changes saved";
     }
   }
 
@@ -1548,12 +1540,12 @@ class ProjectSettings {
 
   async #handleSave() {
     if (this.#isSaving) return;
-    const result = this.flush();
+    const result = this.flush({ commitSnapshot: false });
     if (!result.ok) return;
-
+  
     this.#isSaving = true;
     this.#syncActionState();
-
+  
     try {
       if (this.#autoSave && typeof this.#project.save === "function") {
         await this.#project.save();
@@ -1563,6 +1555,7 @@ class ProjectSettings {
         this.#showError("Failed to save project settings.");
         return;
       }
+      this.#snapshot = { ...this.#draft };
       this.#showStatus("Project settings saved.");
       this.#onChange?.(this.#draft, { dirty: false });
     } catch (err) {
