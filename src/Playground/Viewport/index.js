@@ -783,6 +783,7 @@ class Viewport {
 
     // WebGL Shader resources for non-selectable 3D coordinate grid & shader object outlines
     this._glResources = null;
+    this._editWebGL2Pref = null;
     this._loggedViewportKeys = new Set();
     this._outlineGeomCache = new WeakMap();
 
@@ -857,6 +858,50 @@ class Viewport {
 
   _isPureProject() {
     return this.project?.config?.projectType === "pure";
+  }
+
+  _getPreferredWebGL2() {
+    return this.project?.config?.viewport?.webgl2 !== false;
+  }
+
+  applyViewportSettings() {
+    if (!this.project || this._isPureProject()) return;
+    const is3D = this.project.engineType === "3d";
+    const preferWebGL2 = this._getPreferredWebGL2();
+
+    if (
+      is3D &&
+      this.engineCanvas &&
+      this._editWebGL2Pref !== null &&
+      this._editWebGL2Pref !== preferWebGL2
+    ) {
+      this._recreateEditCanvasAndBoot();
+      return;
+    }
+
+    this._syncEditEngineScene();
+    this.renderEditPreview();
+    void this.compileProjectCode();
+  }
+
+  _recreateEditCanvasAndBoot() {
+    if (!this.container || !this.engineCanvas) return;
+    if (document.pointerLockElement === this.engineCanvas) {
+      document.exitPointerLock?.();
+    }
+    this._destroyEditEngine();
+
+    const freshCanvas = document.createElement("canvas");
+    freshCanvas.className = "glb-vp-canvas";
+    freshCanvas.dataset.ref = "engineCanvas";
+    this.engineCanvas.replaceWith(freshCanvas);
+    this.engineCanvas = freshCanvas;
+    this.dom.engineCanvas = freshCanvas;
+
+    this._bindCanvasEvents(freshCanvas);
+    this._bootEditEngine();
+    this.resize();
+    void this.compileProjectCode();
   }
 
   async mount(container) {
@@ -1203,11 +1248,16 @@ class Viewport {
           height
         });
       } else {
-        let gl = EngineCtor.getContext(this.engineCanvas, true);
-        let webGL2 = true;
+        const preferWebGL2 = this._getPreferredWebGL2();
+        this._editWebGL2Pref = preferWebGL2;
+        let gl = preferWebGL2 ? EngineCtor.getContext(this.engineCanvas, true) : null;
+        let webGL2 = Boolean(gl);
         if (!gl) {
           gl = EngineCtor.getContext(this.engineCanvas, false);
           webGL2 = false;
+          if (preferWebGL2) {
+            this.onLog?.("WebGL 2 is unavailable; falling back to WebGL 1.", "warn");
+          }
         }
         if (!gl) throw new Error("Unable to create WebGL context for edit viewport.");
         game = new EngineCtor(this.engineCanvas, gl, {
@@ -3010,12 +3060,18 @@ class Viewport {
       lines.push(`});`);
       lines.push(`const gl = null;`);
     } else {
-      lines.push(`let gl = GameLib3D.GameLib.getContext(canvas, true);`);
-      lines.push(`let webGL2 = true;`);
-      lines.push(`if (!gl) {`);
-      lines.push(`  gl = GameLib3D.GameLib.getContext(canvas, false);`);
-      lines.push(`  webGL2 = false;`);
-      lines.push(`}`);
+      const preferWebGL2 = vp.webgl2 !== false;
+      if (preferWebGL2) {
+        lines.push(`let gl = GameLib3D.GameLib.getContext(canvas, true);`);
+        lines.push(`let webGL2 = true;`);
+        lines.push(`if (!gl) {`);
+        lines.push(`  gl = GameLib3D.GameLib.getContext(canvas, false);`);
+        lines.push(`  webGL2 = false;`);
+        lines.push(`}`);
+      } else {
+        lines.push(`const gl = GameLib3D.GameLib.getContext(canvas, false);`);
+        lines.push(`const webGL2 = false;`);
+      }
       lines.push(`game = new GameLib3D.GameLib(canvas, gl, {`);
       lines.push(`  canvas,`);
       lines.push(`  width: canvas.width,`);
@@ -3393,6 +3449,42 @@ class Viewport {
     lines.push(`for (const fn of startHandlers) {`);
     lines.push(`  await fn(game);`);
     lines.push(`}`);
+    lines.push(``);
+
+    lines.push(`let _idePaused = false;`);
+    lines.push(`window.addEventListener("message", (e) => {`);
+    lines.push(`  const msg = e.data;`);
+    lines.push(`  if (!msg || msg.source !== "gamelib-ide") return;`);
+    lines.push(`  if (msg.type === "pause") {`);
+    lines.push(`    _idePaused = true;`);
+    lines.push(`    game.pause?.();`);
+    lines.push(`    game.setActive?.(false);`);
+    lines.push(`    game.setRendering?.(false);`);
+    lines.push(`    game.inputManager?.setActive?.(false);`);
+    lines.push(`  } else if (msg.type === "resume") {`);
+    lines.push(`    _idePaused = false;`);
+    lines.push(`    game.resume?.();`);
+    lines.push(`    game.setActive?.(true);`);
+    lines.push(`    game.setRendering?.(true);`);
+    lines.push(`    game.inputManager?.setActive?.(true);`);
+    lines.push(`  }`);
+    lines.push(`});`);
+    if (vp.autoPauseOnBlur !== false) {
+      lines.push(`window.addEventListener("blur", () => {`);
+      lines.push(`  if (_idePaused) return;`);
+      lines.push(`  game.pause?.();`);
+      lines.push(`  game.setActive?.(false);`);
+      lines.push(`  game.setRendering?.(false);`);
+      lines.push(`  game.inputManager?.setActive?.(false);`);
+      lines.push(`});`);
+      lines.push(`window.addEventListener("focus", () => {`);
+      lines.push(`  if (_idePaused) return;`);
+      lines.push(`  game.resume?.();`);
+      lines.push(`  game.setActive?.(true);`);
+      lines.push(`  game.setRendering?.(true);`);
+      lines.push(`  game.inputManager?.setActive?.(true);`);
+      lines.push(`});`);
+    }
 
     const fullCode = lines.join("\n");
     this.onCompiledCode?.(fullCode);
@@ -3859,9 +3951,14 @@ class Viewport {
       this.renderEditPreview();
     });
 
-    this.engineCanvas.addEventListener("contextmenu", (e) => e.preventDefault());
+    this._bindCanvasEvents(this.engineCanvas);
+  }
+_bindCanvasEvents(canvas) {
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
-    this.engineCanvas.addEventListener("mousedown", (e) => {
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    canvas.addEventListener("mousedown", (e) => {
       const rect = this.engineCanvas.getBoundingClientRect();
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
@@ -3977,7 +4074,7 @@ class Viewport {
       }
     });
 
-    this.engineCanvas.addEventListener(
+    canvas.addEventListener(
       "wheel",
       (e) => {
         e.preventDefault();
