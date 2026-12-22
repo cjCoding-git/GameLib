@@ -58,7 +58,7 @@ class LeftSidebar {
 
     container.innerHTML = `
       <aside class="glb-ide-left">
-        <div class="glb-ide-dock-tabs">
+        <div class="glb-ide-dock-tabs" data-ref="dockTabs">
           <button type="button" class="glb-ide-dock-tab active" data-tab="hierarchy">Hierarchy</button>
           <button type="button" class="glb-ide-dock-tab" data-tab="resources">Resources</button>
         </div>
@@ -74,6 +74,9 @@ class LeftSidebar {
 
     this.container.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        if (this.lastState?.project?.config?.projectType === "pure" && btn.dataset.tab === "hierarchy") {
+          return;
+        }
         this.activeTab = btn.dataset.tab;
         if (this.lastState) this.update(this.lastState);
       });
@@ -86,11 +89,24 @@ class LeftSidebar {
     this.lastState = state;
     if (!this.container || !state?.project) return;
 
+    const isPure = state.project.config?.projectType === "pure";
+    if (state.project.id !== this._lastProjectId) {
+      this._lastProjectId = state.project.id;
+      this.activeTab = isPure ? "resources" : "hierarchy";
+    }
+    if (isPure) {
+      this.activeTab = "resources";
+    }
+
+    if (this.dom.dockTabs) {
+      this.dom.dockTabs.hidden = isPure;
+    }
+
     this.container.querySelectorAll("[data-tab]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === this.activeTab);
     });
 
-    if (this.activeTab === "hierarchy") {
+    if (!isPure && this.activeTab === "hierarchy") {
       this._renderHierarchy(state);
     } else {
       this._renderResources(state);
@@ -98,6 +114,7 @@ class LeftSidebar {
   }
 
   _renderHierarchy(state) {
+    if (this.dom.toolbar) this.dom.toolbar.hidden = false;
     const { project, selectedObjectId } = state;
     const is2D = project.engineType === "2d";
     const scene = project.getActiveScene();
@@ -241,36 +258,63 @@ class LeftSidebar {
   _renderResources(state) {
     const { project, activeResource } = state;
     const is2D = project.engineType === "2d";
+    const isPure = project.config?.projectType === "pure";
 
-    this.dom.toolbar.innerHTML = `
-      <div class="glb-ide-btn-row">
-        <button type="button" class="glb-ide-btn" data-create-res="codeBlock">${ICONS.plus}<span>Blocks</span></button>
-        <button type="button" class="glb-ide-btn" data-create-res="script">${ICONS.plus}<span>Script</span></button>
-        ${is2D ? "" : `<button type="button" class="glb-ide-btn" data-create-res="shader">${ICONS.plus}<span>Shader</span></button>`}
-      </div>
-    `;
+    if (this.dom.toolbar) {
+      this.dom.toolbar.hidden = isPure;
+    }
 
-    this.dom.toolbar.querySelectorAll("[data-create-res]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        this.callbacks.onCreateResource?.(btn.dataset.createRes);
+    if (isPure) {
+      this.dom.toolbar.innerHTML = "";
+    } else {
+      this.dom.toolbar.innerHTML = `
+        <div class="glb-ide-btn-row">
+          <button type="button" class="glb-ide-btn" data-create-res="codeBlock">${ICONS.plus}<span>Blocks</span></button>
+          <button type="button" class="glb-ide-btn" data-create-res="script">${ICONS.plus}<span>Script</span></button>
+          ${is2D ? "" : `<button type="button" class="glb-ide-btn" data-create-res="shader">${ICONS.plus}<span>Shader</span></button>`}
+        </div>
+      `;
+
+      this.dom.toolbar.querySelectorAll("[data-create-res]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          this.callbacks.onCreateResource?.(btn.dataset.createRes);
+        });
       });
-    });
+    }
 
     this.dom.content.innerHTML = "";
 
-    const sections = [
-      { kind: "codeBlock", label: "Block Graphs", items: project.codeBlocks, badge: "blocks" },
-      { kind: "script", label: "Scripts", items: project.scripts, badge: "js" },
-      ...(!is2D
-        ? [
-            { kind: "shader", label: "Shaders", items: project.shaders, badge: "glsl" },
-            { kind: "terrain", label: "Terrains", items: project.terrains, badge: "ast", canCreate: true },
-            { kind: "material", label: "Materials", items: project.materials, badge: "mat", canCreate: true },
-            { kind: "model", label: "Models", items: project.models, badge: "gml" }
-          ]
-        : []),
-      { kind: "asset", label: "Assets", items: project.assets, badge: null }
-    ];
+    const sections = isPure
+      ? [
+          {
+            kind: "script",
+            label: "Script",
+            items: (project.scripts || []).slice(0, 1),
+            badge: "js",
+            noDelete: true
+          },
+          ...(!is2D
+            ? [
+                // Remove this Materials line if you only want Images and Models in Pure 3D
+                { kind: "material", label: "Materials", items: project.materials || [], badge: "mat", canCreate: true },
+                { kind: "model", label: "Models", items: project.models || [], badge: "gml" }
+              ]
+            : []),
+          { kind: "asset", label: "Assets", items: project.assets || [], badge: null }
+        ]
+      : [
+          { kind: "codeBlock", label: "Block Graphs", items: project.codeBlocks || [], badge: "blocks" },
+          { kind: "script", label: "Scripts", items: project.scripts || [], badge: "js" },
+          ...(!is2D
+            ? [
+                { kind: "shader", label: "Shaders", items: project.shaders || [], badge: "glsl" },
+                { kind: "terrain", label: "Terrains", items: project.terrains || [], badge: "ast", canCreate: true },
+                { kind: "material", label: "Materials", items: project.materials || [], badge: "mat", canCreate: true },
+                { kind: "model", label: "Models", items: project.models || [], badge: "gml" }
+              ]
+            : []),
+          { kind: "asset", label: "Assets", items: project.assets || [], badge: null }
+        ];
 
     sections.forEach((sec) => {
       const group = document.createElement("div");
@@ -314,17 +358,21 @@ class LeftSidebar {
           tag.className = "glb-ide-tag";
           tag.textContent = sec.badge || item.category || "file";
 
-          const delBtn = document.createElement("button");
-          delBtn.type = "button";
-          delBtn.className = "glb-ide-mini-icon danger";
-          delBtn.title = `Delete ${item.name}`;
-          delBtn.innerHTML = ICONS.trash;
-          delBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            this._deleteResource(state, sec.kind, item.id);
-          });
+          actions.append(tag);
 
-          actions.append(tag, delBtn);
+          if (!sec.noDelete) {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "glb-ide-mini-icon danger";
+            delBtn.title = `Delete ${item.name}`;
+            delBtn.innerHTML = ICONS.trash;
+            delBtn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              this._deleteResource(state, sec.kind, item.id);
+            });
+            actions.append(delBtn);
+          }
+
           row.append(main, actions);
           row.addEventListener("click", () => {
             this.callbacks.onOpenResource?.(sec.kind, item.id);
@@ -345,6 +393,11 @@ class LeftSidebar {
 
     const project = state?.project;
     if (!project || !id) return;
+
+    const isPure = project.config?.projectType === "pure";
+    if (isPure && ["script", "codeBlock", "shader", "terrain"].includes(kind)) {
+      return;
+    }
 
     const detachFromObjects = (prop) => {
       for (const sc of project.scenes || []) {
@@ -389,8 +442,11 @@ class LeftSidebar {
     }
 
     if (state.activeResource?.kind === kind && state.activeResource?.id === id) {
-      const next =
-        project.codeBlocks?.[0]
+      const next = isPure
+        ? project.scripts?.[0]
+          ? { kind: "script", id: project.scripts[0].id }
+          : null
+        : project.codeBlocks?.[0]
           ? { kind: "codeBlock", id: project.codeBlocks[0].id }
           : project.scripts?.[0]
             ? { kind: "script", id: project.scripts[0].id }
