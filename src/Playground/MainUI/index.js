@@ -5,6 +5,7 @@ import { StartPage } from "./StartPage.js";
 import { ProjectWizard } from "./ProjectWizard.js";
 import { LoadingScreenCreator } from "./LoadingScreenCreator.js";
 import { EditorPage } from "./EditorPage.js";
+import { ExportWizard } from "./ExportWizard.js"
 import { Storage } from "../Storage.js";
 
 const INTRO_DISMISSED_KEY = "gamelib.playground.introDismissedDate";
@@ -26,6 +27,7 @@ class MainUI {
   static ProjectWizard = ProjectWizard;
   static LoadingScreenCreator = LoadingScreenCreator;
   static EditorPage = EditorPage;
+  static ExportWizard = ExportWizard;
 
   static root = null;
   static activeView = null;
