@@ -744,20 +744,21 @@ class LoadingScreenEditor {
       progress: this._previewIndeterminate ? null : this._previewProgress
     };
 
-    const renderer = globalThis.GameLibCore?.Loading?.render;
-    if (typeof renderer === "function") {
+    const loading = globalThis.GameLibCore?.Loading;
+    if (typeof loading?.render === "function") {
       try {
-        renderer(ctx, canvas.width, canvas.height, renderOptions);
+        loading.render(canvas, ctx, renderOptions);
         this._setRendererBadge("Core renderer", true);
+        if (this.dom.statusBanner?.textContent?.startsWith("Core renderer error")) {
+          this._setBanner("");
+        }
         return;
       } catch (err) {
         if (!this._rendererWarningLogged) {
           this._rendererWarningLogged = true;
-          this.onLog?.(
-            `GameLibCore.Loading.render threw (${err?.message || err}); using built-in preview.`,
-            "warn"
-          );
-          this._setBanner(`Core renderer error (${err?.message || err}); showing built-in preview.`);
+          const msg = `Core renderer error (${err?.message || err}); showing built-in preview.`;
+          this.onLog?.(msg, "warn");
+          this._setBanner(msg);
         }
       }
     }
