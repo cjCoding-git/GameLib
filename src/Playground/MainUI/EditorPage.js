@@ -894,7 +894,8 @@ EditorPage.STYLES = `
 }
 
 .glb-ide-dirty-dot {
-  margin-left: 12px;
+  display: inline-block;
+  margin-left: 14px;
   margin-right: 5px;
   width: 10px;
   height: 10px;
