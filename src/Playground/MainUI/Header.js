@@ -147,6 +147,7 @@ class Header {
     this.dom.btnProjects.addEventListener("click", () => this.callbacks.onBackToStart?.());
     this.dom.projectTitle.addEventListener("input", () => {
       this.callbacks.onRenameProject?.(this.dom.projectTitle.value);
+      this._syncProjectTitleWidth();
     });
     this.dom.sceneSelect.addEventListener("change", () => {
       this.callbacks.onSelectScene?.(this.dom.sceneSelect.value);
@@ -206,6 +207,7 @@ class Header {
     if (document.activeElement !== this.dom.projectTitle) {
       this.dom.projectTitle.value = project.metadata?.name || "Untitled Project";
     }
+    this._syncProjectTitleWidth();
     this.dom.dirtyDot.hidden = !dirty;
   
     // No scene picker or split view in Pure mode
@@ -257,7 +259,36 @@ class Header {
     this._tabOverflow?.update();
   }
 
+  _syncProjectTitleWidth() {
+    const input = this.dom.projectTitle;
+    if (!input) return;
+    const text = input.value || input.placeholder || "";
+    if (!this._titleSizer) {
+      const sizer = document.createElement("span");
+      const cs = getComputedStyle(input);
+      sizer.style.position = "fixed";
+      sizer.style.top = "-9999px";
+      sizer.style.visibility = "hidden";
+      sizer.style.whiteSpace = "pre";
+      sizer.style.font = cs.font;
+      sizer.style.letterSpacing = cs.letterSpacing;
+      sizer.style.paddingLeft = cs.paddingLeft;
+      sizer.style.paddingRight = cs.paddingRight;
+      sizer.style.borderLeft = cs.borderLeft;
+      sizer.style.borderRight = cs.borderRight;
+      sizer.style.boxSizing = "border-box";
+      document.body.appendChild(sizer);
+      this._titleSizer = sizer;
+    }
+    this._titleSizer.textContent = text;
+    const measured = Math.ceil(this._titleSizer.getBoundingClientRect().width) + 6;
+    const clamped = Math.max(48, Math.min(260, measured));
+    input.style.width = `${clamped}px`;
+  }
+
   destroy() {
+    this._titleSizer?.remove();
+    this._titleSizer = null;
     this._tabOverflow?.destroy();
     this._tabOverflow = null;
     this.dom.sceneSelect?._customSelect?.destroy();
