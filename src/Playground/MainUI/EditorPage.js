@@ -968,7 +968,7 @@ EditorPage.STYLES = `
 .glb-ide-dirty-dot {
   display: inline-block;
   margin-left: 7px;
-  margin-right: 5px;
+  margin-right: 12px;
   width: 10px;
   height: 10px;
   border-radius: 50%;
