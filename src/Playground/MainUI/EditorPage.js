@@ -30,6 +30,8 @@ class EditorPage {
     this._lastWorkspace = "scene";
     this.splitView = false;
     this.transportMode = "stopped"; // "stopped" | "running" | "paused"
+    this._projectDirty = false;
+    this._settingsDirty = false;
     this.dirty = false;
     this.isExporting = false;
     this.isSaving = false;
@@ -266,7 +268,9 @@ class EditorPage {
         return;
       }
       if (res?.changed) {
-        this._markDirty(false);
+        this._projectDirty = true;
+        this._settingsDirty = false;
+        this._syncDirty();
         this._syncViewportToConfig();
       }
     }
@@ -368,7 +372,10 @@ class EditorPage {
           ? {
               project: this.project,
               autoSave: false,
-              onChange: () => this._markDirty(false),
+              onChange: (_draft, meta) => {
+                this._settingsDirty = Boolean(meta?.dirty);
+                this._syncDirty();
+              },
               onSave: () => this.saveProject(),
               onBack: () => this.setWorkspace(this._lastWorkspace || "scene"),
               onLog: (msg, level) => this.consoleDrawer.log(msg, level)
@@ -742,20 +749,33 @@ class EditorPage {
 
   async saveProject() {
     if (!this.project || this.isSaving) return false;
-    this.isSaving = true;
-    this.render();
-
-    try {
-      const flushRes = this.activeEditorInstance?.flush?.();
-      if (this.mountedEditorKind === "settings" && flushRes && flushRes.ok === false) {
+  
+    const isSettings = this.mountedEditorKind === "settings";
+    if (isSettings) {
+      const flushRes = this.activeEditorInstance?.flush?.({ commitSnapshot: false });
+      if (flushRes && flushRes.ok === false) {
         this.consoleDrawer.log(flushRes.error || "Fix invalid project settings before saving.", "warn");
         return false;
       }
-      if (this.mountedEditorKind === "settings") {
+      if (flushRes?.changed) {
+        this._settingsDirty = true;
+      }
+    }
+  
+    if (!this.dirty) return true;
+  
+    this.isSaving = true;
+    this.render();
+  
+    try {
+      await this.project.save();
+      this._projectDirty = false;
+      this._settingsDirty = false;
+      this.dirty = false;
+      if (isSettings) {
+        this.activeEditorInstance?.markSaved?.();
         this._syncViewportToConfig();
       }
-      await this.project.save();
-      this.dirty = false;
       this.consoleDrawer.log(`Saved "${this.project.metadata.name}".`);
       return true;
     } catch (err) {
@@ -792,12 +812,16 @@ class EditorPage {
     }
   }
 
-  _markDirty(render = true) {
-    this.dirty = true;
-    if (render) {
-      this.render();
-    } else if (this.header?.dom?.dirtyDot) {
-      this.header.dom.dirtyDot.hidden = false;
+  _syncDirty() {
+    this.dirty = this._projectDirty || this._settingsDirty;
+    this.render();
+  }
+  
+  _markDirty(needsRecompile = true) {
+    this._projectDirty = true;
+    this._syncDirty();
+    if (needsRecompile) {
+      // Keep your existing recompile trigger here
     }
   }
 
