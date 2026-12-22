@@ -1,4 +1,3 @@
-// Project data structure
 import { Storage } from "./Storage.js";
 
 const LAST_PROJECT_KEY = "gamelib.playground.lastProjectId";
@@ -138,7 +137,10 @@ function createDefaultConfig(engineType, overrides = {}) {
       backgroundColor: "#000000",
       pixelRatio: 1,
       antialias: true,
-      targetFps: 60
+      preserveDrawingBuffer: false,
+      webgl2: true,
+      targetFps: 60,
+      autoPauseOnBlur: true
     },
     physics: {
       enabled: true,
@@ -185,11 +187,16 @@ function createDefaultConfig(engineType, overrides = {}) {
     ...overrides,
     viewport: {
       ...baseConfig.viewport,
-      ...(overrides.viewport || {})
+      ...(overrides.viewport || {}),
+      webgl2: overrides.viewport?.webgl2 !== false
     },
     physics: {
       ...baseConfig.physics,
-      ...(overrides.physics || {})
+      ...(overrides.physics || {}),
+      gravity: {
+        ...baseConfig.physics.gravity,
+        ...(overrides.physics?.gravity || {})
+      }
     },
     engine: {
       mode2d: {
