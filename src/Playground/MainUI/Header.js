@@ -226,18 +226,6 @@ class Header {
     this.dom.tabLoading.hidden = isPure;
   
     const scenes = project.scenes || [];
-    const activeSceneId = project.config?.activeSceneId;
-    this.dom.sceneSelect.innerHTML = "";
-    scenes.forEach((scene) => {
-      const opt = document.createElement("option");
-      opt.value = scene.id;
-      opt.textContent = scene.name;
-      opt.selected = scene.id === activeSceneId;
-      this.dom.sceneSelect.appendChild(opt);
-    });
-    this.dom.sceneSelect._customSelect?.sync();
-    this.dom.btnDeleteScene.disabled = isPure || scenes.length <= 1;
-
     const activeSceneId = project.config.activeSceneId;
     this.dom.sceneSelect.innerHTML = "";
     project.scenes.forEach((scene) => {
