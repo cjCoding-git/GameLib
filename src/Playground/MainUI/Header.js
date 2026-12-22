@@ -64,6 +64,7 @@ class Header {
           <button type="button" class="glb-ide-tab" data-workspace="shader" data-ref="tabShader">Shader</button>
           <button type="button" class="glb-ide-tab" data-workspace="terrain" data-ref="tabTerrain">Terrain</button>
           <button type="button" class="glb-ide-tab" data-workspace="loading" data-ref="tabLoading">Loading</button>
+          <button type="button" class="glb-ide-tab" data-workspace="settings" data-ref="tabSettings">Settings</button>
         </nav>
 
         <div class="glb-ide-header-right">
@@ -213,7 +214,7 @@ class Header {
   
     // No scene picker or split view in Pure mode
     this.dom.scenePicker.hidden = isPure;
-    this.dom.btnSplit.hidden = isPure;
+    this.dom.btnSplit.hidden = isPure || activeWorkspace === "settings";
   
     // Pure mode is always single-script; hide visual Scene & Logic tabs
     const isVisualProject = !isPure && project.scriptingMode !== "text";
@@ -227,6 +228,7 @@ class Header {
     this.dom.tabShader.hidden = is2D || isPure;
     this.dom.tabTerrain.hidden = is2D || isPure;
     this.dom.tabLoading.hidden = isPure;
+    this.dom.tabSettings.hidden = isPure;
   
     const scenes = project.scenes || [];
     const activeSceneId = project.config.activeSceneId;
