@@ -2933,7 +2933,7 @@ class Viewport {
     const loadingScreenConfig = project.config?.loadingScreen || {};
     lines.push(`// --- Loading Screen Config & Embedded Asset Helpers ---`);
     lines.push(`const { logoAssetId: _lsLogoId, backgroundImageAssetId: _lsBgId, ..._lsConfig } = ${JSON.stringify(loadingScreenConfig)};`);
-    lines.push(`if (Object.keys(_lsConfig).length) game.setLoadingConfig(_lsConfig);`);
+    lines.push(`if (Object.keys(_lsConfig).length) game.setLoadingConfig({ ..._lsConfig });`);
     lines.push(`const _isExternalUrl = (v) => /^(?:https?:)?\\/\\//i.test(String(v || "").trim());`);
     lines.push(`game.resolveAssetId = (idOrName) => {`);
     lines.push(`  const key = String(idOrName || "").trim();`);
