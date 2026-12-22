@@ -102,7 +102,7 @@ class ScriptEditor {
 
     container.innerHTML = `
       <div class="glb-script-root">
-        <div class="glb-script-bar">
+        <div class="glb-script-bar" data-ref="toolbar">
           <div class="glb-script-bar-group">
             <label class="glb-script-label">Script</label>
             <select class="glb-script-select" data-ref="scriptSelect" aria-label="Script File"></select>
@@ -196,6 +196,10 @@ class ScriptEditor {
     this.onChange?.(code);
   }
 
+  _isPureProject() {
+    return this.project?.config?.projectType === "pure";
+  }
+
   _ensureScriptSelected() {
     if (!this.project) return;
     if (this.project.scripts.length === 0) {
@@ -232,6 +236,11 @@ class ScriptEditor {
 
   _renderToolbar() {
     if (!this.container || !this.project) return;
+    const isPure = this._isPureProject();
+    if (this.dom.toolbar) {
+      this.dom.toolbar.hidden = isPure;
+    }
+    if (isPure) return;
     const script = this._getActiveScript();
 
     this.dom.scriptSelect.innerHTML = "";
@@ -285,7 +294,7 @@ class ScriptEditor {
     });
 
     this.dom.btnNewScript.addEventListener("click", () => {
-      if (!this.project) return;
+      if (!this.project || this._isPureProject()) return;
       this.flush();
       const nextName = `Script_${this.project.scripts.length + 1}.js`;
       const created = this.project.addScript({
@@ -300,7 +309,7 @@ class ScriptEditor {
     });
 
     this.dom.btnDeleteScript.addEventListener("click", () => {
-      if (!this.project || this.project.scripts.length <= 1) return;
+      if (!this.project || this._isPureProject() || this.project.scripts.length <= 1) return;
       const idx = this.project.scripts.findIndex((s) => s.id === this.activeScriptId);
       if (idx === -1) return;
       const [removed] = this.project.scripts.splice(idx, 1);
@@ -362,6 +371,10 @@ ScriptEditor.STYLES = `
   flex-wrap: wrap;
   gap: 8px 12px;
   flex-shrink: 0;
+}
+
+.glb-script-bar[hidden] {
+  display: none;
 }
 
 .glb-script-bar-group {
