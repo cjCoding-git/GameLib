@@ -91,12 +91,10 @@ class Header {
             <span data-ref="exportLabel">Export</span>
           </button>
 
-          <button type="button" class="glb-ide-btn glb-ide-btn-primary" data-ref="btnSave" title="Save Project">
+          <button type="button" class="glb-ide-btn glb-ide-btn-primary" data-ref="btnSave" title="All changes saved" disabled>
             ${ICONS.save}
             <span data-ref="saveLabel">Save</span>
           </button>
-          
-          <span class="glb-ide-dirty-dot" data-ref="dirtyDot" title="Unsaved changes" hidden></span>
         </div>
       </header>
     `;
@@ -256,8 +254,14 @@ class Header {
     this.dom.btnExport.disabled = Boolean(isExporting);
     this.dom.exportLabel.textContent = isExporting ? "Exporting..." : "Export";
 
-    this.dom.btnSave.disabled = Boolean(isSaving);
+    const canSave = Boolean(dirty) && !isSaving;
+    this.dom.btnSave.disabled = !canSave;
     this.dom.saveLabel.textContent = isSaving ? "Saving..." : "Save";
+    this.dom.btnSave.title = isSaving
+      ? "Saving project..."
+      : dirty
+        ? "Save project (Ctrl+S)"
+        : "All changes saved";
 
     this._tabOverflow?.update();
   }
