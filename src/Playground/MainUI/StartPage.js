@@ -293,6 +293,12 @@ const START_PAGE_CSS = `
     border: 1px solid #bfdbfe;
   }
 
+  .pg-start-badge-pure {
+    background: #fef3c7;
+    color: #b45309;
+    border: 1px solid #fde68a;
+  }
+
   .pg-start-badge-mode {
     background: var(--pg-bg-subtle);
     color: var(--pg-text-secondary);
@@ -763,7 +769,8 @@ class StartPage {
     const filterOptions = [
       { id: "all", label: "All" },
       { id: "2d", label: "2D" },
-      { id: "3d", label: "3D" }
+      { id: "3d", label: "3D" },
+      { id: "pure", label: "Pure" }
     ];
 
     for (const opt of filterOptions) {
@@ -864,6 +871,10 @@ class StartPage {
     }
   }
 
+  #isPureSummary(summary) {
+    return summary?.projectType === "pure" || summary?.config?.projectType === "pure";
+  }
+
   #renderStats() {
     if (!this.#statsContainer) {
       return;
@@ -872,8 +883,13 @@ class StartPage {
     const total = this.#projects.length;
     const count2D = this.#projects.filter((p) => p.engineType === "2d").length;
     const count3D = this.#projects.filter((p) => p.engineType === "3d").length;
-    const countVisual = this.#projects.filter((p) => p.scriptingMode === "visual").length;
-    const countText = this.#projects.filter((p) => p.scriptingMode === "text").length;
+    const countPure = this.#projects.filter((p) => this.#isPureSummary(p)).length;
+    const countVisual = this.#projects.filter(
+      (p) => !this.#isPureSummary(p) && p.scriptingMode === "visual"
+    ).length;
+    const countText = this.#projects.filter(
+      (p) => !this.#isPureSummary(p) && p.scriptingMode === "text"
+    ).length;
     const latest = total > 0 ? this.#projects[0] : null;
 
     const cards = [
@@ -889,8 +905,7 @@ class StartPage {
       },
       {
         label: "Scripting Modes",
-        value: `${countVisual} Visual / ${countText} Text`,
-        detail: "Blocks & JavaScript"
+        value: `${countVisual} Visual / ${countText} Text`,detail: countPure > 0 ? `${countPure} Pure single-script` : "Blocks & JavaScript"
       },
       {
         label: "Last Edited",
@@ -924,7 +939,11 @@ class StartPage {
   #getFilteredProjects() {
     const query = this.#searchQuery;
     const filtered = this.#projects.filter((project) => {
-      if (this.#engineFilter !== "all" && project.engineType !== this.#engineFilter) {
+      if (this.#engineFilter === "pure") {
+        if (!this.#isPureSummary(project)) {
+          return false;
+        }
+      } else if (this.#engineFilter !== "all" && project.engineType !== this.#engineFilter) {
         return false;
       }
 
@@ -1031,7 +1050,8 @@ class StartPage {
 
   #createProjectCard(summary) {
     const is2D = summary.engineType === "2d";
-    const isVisual = summary.scriptingMode !== "text";
+    const isPure = this.#isPureSummary(summary);
+    const isVisual = !isPure && summary.scriptingMode !== "text";
     const isConfirmingDelete = this.#confirmDeleteId === summary.id;
     const isBusy = this.#busyProjectId === summary.id;
 
@@ -1055,12 +1075,19 @@ class StartPage {
     const engineBadge = document.createElement("span");
     engineBadge.className = `pg-start-badge ${is2D ? "pg-start-badge-2d" : "pg-start-badge-3d"}`;
     engineBadge.textContent = is2D ? "2D Engine" : "3D Engine";
+    badges.append(engineBadge);
 
-    const scriptBadge = document.createElement("span");
-    scriptBadge.className = "pg-start-badge pg-start-badge-mode";
-    scriptBadge.textContent = isVisual ? "Visual Blocks" : "JavaScript";
-
-    badges.append(engineBadge, scriptBadge);
+    if (isPure) {
+      const pureBadge = document.createElement("span");
+      pureBadge.className = "pg-start-badge pg-start-badge-pure";
+      pureBadge.textContent = "Pure · Single Script";
+      badges.append(pureBadge);
+    } else {
+      const scriptBadge = document.createElement("span");
+      scriptBadge.className = "pg-start-badge pg-start-badge-mode";
+      scriptBadge.textContent = isVisual ? "Visual Blocks" : "JavaScript";
+      badges.append(scriptBadge);
+    }
 
     const title = document.createElement("h2");
     title.className = "pg-start-card-title";
