@@ -13,6 +13,7 @@ import { Analytics } from "./Analytics/index.js"
 import { ProceduralNoise } from "./ProceduralNoise.js"
 import { ScriptError } from "./ScriptError.js"
 import { TerrainFunctions } from "./TerrainFunctions.js"
+import { Loading } from "./Loading.js"
 class GameLibCore {
   constructor() {
     throw new GameLibError("Class GameLibCore may not be constructed!");
@@ -32,6 +33,7 @@ class GameLibCore {
   static ProceduralNoise = ProceduralNoise;
   static ScriptError = ScriptError;
   static TerrainFunctions = TerrainFunctions;
+  static Loading = Loading;
 }
 export {
   GameLibCore
