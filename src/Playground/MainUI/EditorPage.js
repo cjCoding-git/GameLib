@@ -362,6 +362,14 @@ class EditorPage {
     }
   }
 
+  _isPureProject(project = this.project) {
+    return project?.config?.projectType === "pure";
+  }
+
+  _getAllowedPureWorkspaces(project = this.project) {
+    return project?.engineType === "2d" ? ["text", "image"] : ["text", "image", "model"];
+  }
+
   _ensureDefaultResourceFor(kind) {
     if (!this.project) return;
     if (kind === "logic") {
