@@ -731,32 +731,67 @@ class LoadingScreenEditor {
     el.classList.toggle("is-core", Boolean(isCore));
   }
 
+  _isDrawableImage(img) {
+    return Boolean(img && img.complete !== false && (img.naturalWidth || img.width || 0) > 0);
+  }
+
+  _describeContext(canvas, ctx, loading) {
+    const fn = loading?.render;
+    return [
+      `canvas=${canvas ? `${canvas.tagName || typeof canvas}(${canvas.width}x${canvas.height})` : String(canvas)}`,
+      `ctx=${ctx ? `${ctx.constructor?.name || typeof ctx}` : String(ctx)}`,
+      `save=${typeof ctx?.save}`,
+      `roundRect=${typeof ctx?.roundRect}`,
+      `arity=${typeof fn === "function" ? fn.length : "none"}`
+    ].join(" | ");
+  }
+
   _renderPreviewFrame() {
-    const ctx = this.previewCtx;
     const canvas = this.previewCanvas;
-    if (!ctx || !canvas) return;
+    if (!canvas) return;
+
+    let ctx = this.previewCtx;
+    if (!ctx || typeof ctx.save !== "function" || (ctx.canvas && ctx.canvas !== canvas)) {
+      ctx = canvas.getContext("2d");
+      this.previewCtx = ctx;
+    }
+    if (!ctx || typeof ctx.save !== "function") {
+      const msg = `Canvas 2D context unavailable (${this._describeContext(canvas, ctx, null)}).`;
+      this._setBanner(msg);
+      this.onLog?.(msg, "error");
+      return;
+    }
 
     const cfg = this._getConfig();
+    const logoImg = this._imageCache.get("logo")?.image || null;
+    const bgImg = this._imageCache.get("backgroundImage")?.image || null;
     const renderOptions = {
       ...cfg,
-      logo: this._imageCache.get("logo")?.image || null,
-      backgroundImage: this._imageCache.get("backgroundImage")?.image || null,
+      logo: this._isDrawableImage(logoImg) ? logoImg : null,
+      backgroundImage: this._isDrawableImage(bgImg) ? bgImg : null,
       progress: this._previewIndeterminate ? null : this._previewProgress
     };
 
     const loading = globalThis.GameLibCore?.Loading;
     if (typeof loading?.render === "function") {
+      ctx.save();
       try {
         loading.render(canvas, ctx, renderOptions);
+        ctx.restore();
         this._setRendererBadge("Core renderer", true);
         if (this.dom.statusBanner?.textContent?.startsWith("Core renderer error")) {
           this._setBanner("");
         }
         return;
       } catch (err) {
+        // Clear outer guard plus any nested saves leaked by a mid-frame throw
+        for (let i = 0; i < 4; i += 1) ctx.restore();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = 1;
         if (!this._rendererWarningLogged) {
           this._rendererWarningLogged = true;
-          const msg = `Core renderer error (${err?.message || err}); showing built-in preview.`;
+          const sig = Function.prototype.toString.call(loading.render).slice(0, 220);
+          const msg = `Core renderer error (${err?.message || err}) | ${this._describeContext(canvas, ctx, loading)} | fn=${sig}`;
           this.onLog?.(msg, "warn");
           this._setBanner(msg);
         }
