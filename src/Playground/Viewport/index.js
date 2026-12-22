@@ -2969,11 +2969,17 @@ class Viewport {
     lines.push(`};`);
     lines.push(`if (_lsLogoId) {`);
     lines.push(`  const _logo = await game.loadAssetImage(_lsLogoId);`);
-    lines.push(`  if (_logo) game.setLoadingConfig({ logo: _logo });`);
+    lines.push(`  if (_logo) {`);
+    lines.push(`    _lsConfig.logo = _logo;`);
+    lines.push(`    game.setLoadingConfig({ ..._lsConfig });`);
+    lines.push(`  }`);
     lines.push(`}`);
     lines.push(`if (_lsBgId) {`);
     lines.push(`  const _bg = await game.loadAssetImage(_lsBgId);`);
-    lines.push(`  if (_bg) game.setLoadingConfig({ backgroundImage: _bg });`);
+    lines.push(`  if (_bg) {`);
+    lines.push(`    _lsConfig.backgroundImage = _bg;`);
+    lines.push(`    game.setLoadingConfig({ ..._lsConfig });`);
+    lines.push(`  }`);
     lines.push(`}`);
     lines.push(``);
 
