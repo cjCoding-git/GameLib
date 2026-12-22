@@ -208,7 +208,6 @@ class Header {
       this.dom.projectTitle.value = project.metadata?.name || "Untitled Project";
     }
     this._syncProjectTitleWidth();
-    this.dom.dirtyDot.hidden = !dirty;
   
     // No scene picker or split view in Pure mode
     this.dom.scenePicker.hidden = isPure;
